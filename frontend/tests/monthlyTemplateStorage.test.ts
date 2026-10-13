@@ -22,6 +22,7 @@ test('preserva nome, produtos, quantidade e centavos ao recarregar o modelo', ()
     name: 'Minha lista mensal',
     items: [{ id: 'coffee', name: 'Café', category: 'Mercearia', quantity: 2, price: 12.5 }],
   }
+
   assert.equal(saveMonthlyTemplate(template), true)
   assert.deepEqual(loadMonthlyTemplate(), template)
 })
@@ -45,6 +46,7 @@ test('preserva a marca principal e alternativa ao recarregar o modelo', () => {
       },
     ],
   }
+
   assert.equal(saveMonthlyTemplate(template), true)
   assert.deepEqual(loadMonthlyTemplate(), template)
 })
@@ -80,6 +82,7 @@ test('ignora categorias inválidas e normaliza espaços de categorias salvas', (
     })
     assert.deepEqual(loadMonthlyTemplate(), { name: 'Produtos do mês', items: [] })
   }
+
   stored = JSON.stringify({
     name: 'Mensal',
     items: [{ id: '1', name: 'Arroz', quantity: 1, price: 10, category: '  Minha   categoria  ' }],

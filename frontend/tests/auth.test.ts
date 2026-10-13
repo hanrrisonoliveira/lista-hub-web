@@ -7,17 +7,20 @@ test('autenticação usa cookies, proteção nas escritas e preserva erros da AP
   const user = { id: 'user-id', name: 'Maria', email: 'maria@example.com', createdAt: '2026-10-13' }
   const calls: { url: string; options?: RequestInit }[] = []
   let status = 200
+
   globalThis.fetch = async (url, options) => {
     calls.push({ url: String(url), options })
+
     return status === 204
       ? new Response(null, { status })
       : new Response(
-          JSON.stringify(
-            status === 401 ? { error: { message: 'E-mail ou senha inválidos.' } } : { user },
-          ),
-          { status },
-        )
+        JSON.stringify(
+          status === 401 ? { error: { message: 'E-mail ou senha inválidos.' } } : { user },
+        ),
+        { status },
+      )
   }
+
   try {
     assert.deepEqual(await auth.me(), user)
     assert.equal(calls[0].options?.credentials, 'include')

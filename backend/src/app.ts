@@ -23,12 +23,12 @@ export async function buildApp(
   const app = Fastify({
     logger: logger
       ? {
-          redact: [
-            "req.headers.cookie",
-            "req.headers.authorization",
-            'res.headers["set-cookie"]',
-          ],
-        }
+        redact: [
+          "req.headers.cookie",
+          "req.headers.authorization",
+          'res.headers["set-cookie"]',
+        ],
+      }
       : false,
     bodyLimit: 16384,
     ajv: {
@@ -41,14 +41,17 @@ export async function buildApp(
       },
     },
   });
+
   registerErrorHandler(app);
   await app.register(cookie);
   const origins = allowedOrigins(config);
+
   // The local Swagger UI is served by the API rather than the Vite origin.
   if (config.nodeEnv === "development") {
     for (const hostname of ["localhost", "127.0.0.1", "[::1]"])
       origins.push(`http://${hostname}:${config.port}`);
   }
+
   await app.register(cors, { origin: origins, credentials: true });
   await app.register(helmet);
   await app.register(rateLimit, { max: 100, timeWindow: "1 minute" });
@@ -57,6 +60,7 @@ export async function buildApp(
   app.addHook("onRequest", async (request, reply) => {
     if (request.url.startsWith("/api/"))
       reply.header("Cache-Control", "no-store");
+
     if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
       // CORS alone does not prevent requests from changing state. Check origin
       // and a custom header (which requires a browser preflight) before writes.
@@ -73,15 +77,18 @@ export async function buildApp(
     }
   });
   const auth = new AuthService(db, config.sessionTtlDays);
+
   authRoutes(app, auth, config);
   await listsRoutes(app, new ListsService(db), auth);
   app.get("/health", async () => ({ status: "ok" }));
   app.get("/health/ready", async () => {
     await db.$queryRaw`SELECT 1`;
+
     return { status: "ok" };
   });
   app.addHook("onClose", async () => {
     await db.$disconnect();
   });
+
   return app;
 }

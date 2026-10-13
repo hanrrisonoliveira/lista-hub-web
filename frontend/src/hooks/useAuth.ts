@@ -9,6 +9,7 @@ export function useAuth() {
 
   useEffect(() => {
     let active = true
+
     setLoading(true)
     setError('')
     auth
@@ -23,6 +24,7 @@ export function useAuth() {
       .finally(() => {
         if (active) setLoading(false)
       })
+
     return () => {
       active = false
     }
@@ -33,6 +35,7 @@ export function useAuth() {
       name === undefined
         ? await auth.login(email, password)
         : await auth.register(name, email, password)
+
     setUser(user)
   }
 

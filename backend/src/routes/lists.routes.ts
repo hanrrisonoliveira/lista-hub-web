@@ -3,6 +3,7 @@ import { requireAuth } from "../middlewares/auth.js";
 import type { AuthService } from "../services/auth.service.js";
 import type { ListsService } from "../services/lists.service.js";
 import { listsController } from "../controllers/lists.controller.js";
+
 const name = { type: "string", minLength: 1, maxLength: 80 };
 const money = {
   type: "number",
@@ -33,12 +34,14 @@ const params = (withItem = false) => ({
     ...(withItem ? { itemId: { type: "string", format: "uuid" } } : {}),
   },
 });
+
 export async function listsRoutes(
   app: FastifyInstance,
   service: ListsService,
   auth: AuthService,
 ) {
   const c = listsController(service);
+
   await app.register(async (routes) => {
     routes.addHook("onRequest", requireAuth(auth));
     routes.get("/api/lists", c.all);

@@ -16,20 +16,27 @@ export function BrandsScreen({ brands, saved, onCreate, onRename, onRemove }: Br
   const [removing, setRemoving] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
     const name = normalizeBrand(String(new FormData(event.currentTarget).get('name') ?? ''))
+
     if (!name || name.length > 80) {
       setError('Informe um nome de até 80 caracteres.')
+
       return
     }
+
     if (editing) {
       const failure = await onRename(editing, name)
+
       if (failure) {
         setError(failure)
+
         return
       }
+
       setEditing(null)
       setMessage('Marca atualizada nos produtos vinculados.')
     } else {
@@ -37,14 +44,18 @@ export function BrandsScreen({ brands, saved, onCreate, onRename, onRemove }: Br
         brands.some((brand) => brand.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'))
       ) {
         setError('Já existe uma marca com esse nome.')
+
         return
       }
+
       onCreate(name)
       form.reset()
       setMessage(`Marca ${name} criada.`)
     }
+
     setError('')
   }
+
   return (
     <div className="space-y-6">
       <div>
@@ -112,8 +123,10 @@ export function BrandsScreen({ brands, saved, onCreate, onRename, onRemove }: Br
                             await onRemove(brand)
                           } catch (e) {
                             setError(e instanceof Error ? e.message : 'Não foi possível excluir.')
+
                             return
                           }
+
                           setRemoving(null)
                           if (editing === brand) setEditing(null)
                           setError('')

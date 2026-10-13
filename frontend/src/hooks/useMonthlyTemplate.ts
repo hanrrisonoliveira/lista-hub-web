@@ -41,5 +41,6 @@ export function useMonthlyTemplate() {
       items: replaceItemBrand(existing.items, current, next),
     }))
   }
+
   return { template, saved, saveItem, removeItem, replaceCategory, replaceBrand }
 }

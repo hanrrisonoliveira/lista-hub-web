@@ -9,6 +9,7 @@ test("hash usa salt único e verifica a senha sem armazenar texto puro", async (
   const password = "senha longa de teste";
   const first = await hashPassword(password);
   const second = await hashPassword(password);
+
   assert.notEqual(first, second);
   assert.ok(!first.includes(password));
   assert.equal(await verifyPassword(password, first), true);

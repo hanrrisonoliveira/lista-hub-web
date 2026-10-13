@@ -24,6 +24,7 @@ import { MonthlyTemplateScreen } from './MonthlyTemplateScreen'
 import { DashboardScreen } from './DashboardScreen'
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+
 type Filter = 'all' | 'pending' | 'purchased'
 
 type HomeScreenProps = {
@@ -50,7 +51,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
     editItem,
     renameList,
     toggleItem,
-    useAlternativeBrand,
+    useAlternativeBrand: applyAlternativeBrand,
     setBudget,
     removeList,
     replaceCategory,
@@ -113,10 +114,12 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
 
   async function submit(data: FormData) {
     const name = String(data.get('name') ?? '').trim()
+
     if (dialog === 'rename-list') {
       await renameList(name)
       setAnnouncement('Nome da lista atualizado.')
     }
+
     if (dialog === 'edit-item' && editingItem) {
       await editItem(editingItem.id, {
         name,
@@ -130,10 +133,12 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
       })
       setAnnouncement('Produto atualizado.')
     }
+
     if (dialog === 'rename-item' && editingItem) {
       await renameItem(editingItem.id, name)
       setAnnouncement(`Nome do produto atualizado para ${name}.`)
     }
+
     if (dialog === 'list') {
       setView('list')
       await createList(name)
@@ -141,6 +146,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
       setFilter('all')
       setAnnouncement(`Lista ${name} criada.`)
     }
+
     if (dialog === 'item') {
       brandStore.registerBrands([
         String(data.get('brand') ?? ''),
@@ -160,6 +166,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
       setFilter('all')
       setAnnouncement(`${name} adicionado à lista.`)
     }
+
     if (dialog === 'budget') {
       await setBudget(Number(data.get('budget')))
       setAnnouncement('Orçamento atualizado.')
@@ -266,9 +273,11 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
                 onRename={async (current, name) => {
                   try {
                     const updated = renameBrand(brands, current, name)
+
                     await replaceBrand(current, normalizeBrand(name))
                     brandStore.updateBrands(updated)
                     monthly.replaceBrand(current, normalizeBrand(name))
+
                     return null
                   } catch (error) {
                     return error instanceof Error
@@ -291,9 +300,11 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
                   try {
                     const updated = renameCategory(categories, current, name)
                     const next = normalizeCategory(name)
+
                     await replaceCategory(current, next)
                     categoryStore.updateCategories(updated)
                     monthly.replaceCategory(current, next)
+
                     return null
                   } catch (error) {
                     return error instanceof Error
@@ -586,7 +597,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
                                         className="min-h-11 break-words rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-sage-700 hover:bg-sage-50"
                                         aria-label={`Usar a marca ${item.alternativeBrand} para ${item.name}`}
                                         onClick={() => {
-                                          void useAlternativeBrand(item.id).catch(() => {})
+                                          void applyAlternativeBrand(item.id).catch(() => {})
                                           setAnnouncement(
                                             `Marca de ${item.name} alterada para ${item.alternativeBrand}.`,
                                           )
@@ -664,11 +675,13 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
           if (!listToDelete) return
           await removeList(listToDelete.id)
           setDeleteId(null)
+
           if (selectedList?.id === listToDelete.id) {
             setView('dashboard')
             setQuery('')
             setFilter('all')
           }
+
           setAnnouncement(`Lista ${listToDelete.name} excluída.`)
           requestAnimationFrame(() => document.getElementById('main-content')?.focus())
         }}

@@ -7,6 +7,7 @@ export default function App() {
   const { user, loading, error, signIn, signOut, reload } = useAuth()
   const [leaving, setLeaving] = useState(false)
   const [logoutError, setLogoutError] = useState('')
+
   if (loading)
     return (
       <main className="flex min-h-dvh items-center justify-center" role="status">
@@ -23,9 +24,11 @@ export default function App() {
       </main>
     )
   if (!user) return <LoginScreen onSignIn={signIn} />
+
   async function logout() {
     setLeaving(true)
     setLogoutError('')
+
     try {
       await signOut()
     } catch {
@@ -34,6 +37,7 @@ export default function App() {
       setLeaving(false)
     }
   }
+
   return (
     <HomeScreen
       key={user.id}

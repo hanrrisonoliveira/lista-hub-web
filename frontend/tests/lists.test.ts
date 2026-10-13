@@ -7,19 +7,22 @@ test('listas enviam a sessão e preservam erros sem confirmar gravações', asyn
   const calls: { url: string; options?: RequestInit }[] = []
   let status = 200
   const list = { id: 'list-id', name: 'Compras', budget: 100.15, items: [] }
+
   globalThis.fetch = async (url, options) => {
     calls.push({ url: String(url), options })
+
     return status === 204
       ? new Response(null, { status })
       : new Response(
-          JSON.stringify(
-            status === 404
-              ? { error: { message: 'Lista ou produto não encontrado.' } }
-              : { lists: [list], list },
-          ),
-          { status },
-        )
+        JSON.stringify(
+          status === 404
+            ? { error: { message: 'Lista ou produto não encontrado.' } }
+            : { lists: [list], list },
+        ),
+        { status },
+      )
   }
+
   try {
     assert.deepEqual((await listsApi.all()).lists, [list])
     await listsApi.create('Compras', [
@@ -38,6 +41,7 @@ test('listas enviam a sessão e preservam erros sem confirmar gravações', asyn
       purchased: true,
       brand: null,
     })
+
     for (const call of calls) {
       assert.equal(call.options?.credentials, 'include')
       assert.equal(
@@ -45,6 +49,7 @@ test('listas enviam a sessão e preservam erros sem confirmar gravações', asyn
         'Listahub',
       )
     }
+
     status = 404
     await assert.rejects(
       listsApi.update(list.id, { name: 'Outra' }),

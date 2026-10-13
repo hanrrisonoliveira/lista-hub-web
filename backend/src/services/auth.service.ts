@@ -29,14 +29,17 @@ export class AuthService {
   private sessionData() {
     const token = randomBytes(32).toString("base64url");
     const expiresAt = new Date(Date.now() + this.ttlDays * 86400000);
+
     return { token, expiresAt, tokenHash: tokenHash(token) };
   }
 
   async register(input: RegisterInput) {
     const name = input.name.trim();
+
     if (!name) throw new AppError(400, "VALIDATION_ERROR", "Informe seu nome.");
     const passwordHash = await hashPassword(input.password);
     const session = this.sessionData();
+
     try {
       const user = await this.db.user.create({
         data: {
@@ -52,6 +55,7 @@ export class AuthService {
         },
         select: publicUser,
       });
+
       return { user, token: session.token, expiresAt: session.expiresAt };
     } catch (error) {
       if (
@@ -64,6 +68,7 @@ export class AuthService {
           "Este e-mail já está cadastrado.",
         );
       }
+
       throw error;
     }
   }
@@ -76,6 +81,7 @@ export class AuthService {
       input.password,
       user?.passwordHash ?? (await this.dummyHash),
     );
+
     if (!user || !valid)
       throw new AppError(
         401,
@@ -83,6 +89,7 @@ export class AuthService {
         "E-mail ou senha inválidos.",
       );
     const session = this.sessionData();
+
     await this.db.$transaction([
       this.db.session.deleteMany({
         where: { userId: user.id, expiresAt: { lte: new Date() } },
@@ -96,6 +103,7 @@ export class AuthService {
       }),
     ]);
     const { id, name, email, createdAt } = user;
+
     return {
       user: { id, name, email, createdAt },
       token: session.token,
@@ -110,8 +118,10 @@ export class AuthService {
       where: { tokenHash: tokenHash(token) },
       include: { user: { select: publicUser } },
     });
+
     if (!session || session.expiresAt <= new Date())
       throw new AppError(401, "UNAUTHORIZED", "Sessão inválida ou expirada.");
+
     return session.user;
   }
 

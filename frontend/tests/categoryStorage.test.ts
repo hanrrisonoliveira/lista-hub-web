@@ -43,6 +43,7 @@ test('recupera categorias válidas sem falhar com armazenamento inválido', () =
     stored = value
     assert.deepEqual(loadCategories(), predefinedCategories)
   }
+
   stored = JSON.stringify([...predefinedCategories, null, 1, 'Bebê', 'limpeza'])
   assert.deepEqual(loadCategories(), [...predefinedCategories, 'Bebê'])
 })
@@ -50,6 +51,7 @@ test('recupera categorias válidas sem falhar com armazenamento inválido', () =
 test('persiste a edição e exclusão de categorias predefinidas ao recarregar', () => {
   const renamed = renameCategory(predefinedCategories, 'Limpeza', 'Casa')
   const updated = renamed.filter((category) => category !== 'Bebidas')
+
   assert.equal(saveCategories(updated), true)
   assert.deepEqual(loadCategories(), updated)
   assert.ok(!loadCategories().includes('Limpeza'))
@@ -70,6 +72,7 @@ test('renomeia e desvincula categorias sem perder dados dos produtos', () => {
     { id: '2', category: 'Bebidas', name: 'Suco', quantity: 1, price: 8, purchased: false },
   ]
   const renamed = replaceItemCategory(items, 'Limpeza', 'Casa')
+
   assert.deepEqual(renamed, [{ ...items[0], category: 'Casa' }, items[1]])
   assert.deepEqual(replaceItemCategory(renamed, 'Casa', 'Sem categoria'), [
     { ...items[0], category: 'Sem categoria' },
@@ -95,6 +98,7 @@ test('agrupa produtos por categoria sem alterar a lista ou perder o estado de co
     { id: '2', category: 'Bebidas', purchased: false },
     { id: '3', category: 'Limpeza', purchased: false },
   ]
+
   assert.deepEqual(groupItemsByCategory(items), [
     { category: 'Bebidas', items: [items[1]] },
     { category: 'Limpeza', items: [items[0], items[2]] },

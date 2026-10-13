@@ -124,6 +124,7 @@ export async function registerDocumentation(app: FastifyInstance) {
         ? route.method[0]
         : route.method;
       const operation = operations[`${method} ${url}`];
+
       if (!operation) return { schema: { ...schema, hide: true }, url };
       const lists = url.startsWith("/api/lists");
       const health = url.startsWith("/health");
@@ -137,12 +138,14 @@ export async function registerDocumentation(app: FastifyInstance) {
         },
         500: { ...error, description: "Falha interna (INTERNAL_ERROR)." },
       };
+
       if (write || schema.params)
         response[400] = {
           ...error,
           description:
             "Campos ou requisição inválidos (VALIDATION_ERROR ou BAD_REQUEST).",
         };
+
       if (write) {
         response[403] = {
           ...error,
@@ -154,6 +157,7 @@ export async function registerDocumentation(app: FastifyInstance) {
             "Corpo excede 16 KiB, ou 256 KiB na criação de lista (BAD_REQUEST).",
         };
       }
+
       if (authenticated || url === "/api/auth/login")
         response[401] = {
           ...error,
@@ -180,10 +184,10 @@ export async function registerDocumentation(app: FastifyInstance) {
         response[method === "POST" ? 201 : 200] =
           method === "GET" && url === "/api/lists"
             ? {
-                type: "object",
-                required: ["lists"],
-                properties: { lists: { type: "array", items: list } },
-              }
+              type: "object",
+              required: ["lists"],
+              properties: { lists: { type: "array", items: list } },
+            }
             : listResponse;
       } else if (health)
         response[200] = {
@@ -191,6 +195,7 @@ export async function registerDocumentation(app: FastifyInstance) {
           required: ["status"],
           properties: { status: { type: "string", enum: ["ok"] } },
         };
+
       return {
         url,
         schema: {
@@ -199,28 +204,28 @@ export async function registerDocumentation(app: FastifyInstance) {
           summary: operation[1],
           ...(schema.body
             ? {
-                body: {
-                  ...(schema.body as object),
-                  example: examples[operation[0]],
-                },
-              }
+              body: {
+                ...(schema.body as object),
+                example: examples[operation[0]],
+              },
+            }
             : {}),
           tags: [lists ? "Listas" : health ? "Saúde" : "Autenticação"],
           security: authenticated ? [{ session: [] }] : [],
           ...(write
             ? {
-                headers: {
-                  type: "object",
-                  required: ["X-Requested-With"],
-                  properties: {
-                    "X-Requested-With": {
-                      type: "string",
-                      enum: ["Listahub"],
-                      default: "Listahub",
-                    },
+              headers: {
+                type: "object",
+                required: ["X-Requested-With"],
+                properties: {
+                  "X-Requested-With": {
+                    type: "string",
+                    enum: ["Listahub"],
+                    default: "Listahub",
                   },
                 },
-              }
+              },
+            }
             : {}),
           response,
         },
@@ -240,10 +245,12 @@ export async function registerDocumentation(app: FastifyInstance) {
           headers?: Record<string, string>;
         };
         const method = (outgoing.method ?? "GET").toUpperCase();
+
         if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
           outgoing.headers ??= {};
           outgoing.headers["X-Requested-With"] = "Listahub";
         }
+
         return request;
       },
     },

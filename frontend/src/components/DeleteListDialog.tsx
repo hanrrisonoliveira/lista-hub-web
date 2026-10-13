@@ -21,6 +21,7 @@ export function DeleteListDialog({ list, onCancel, onConfirm, busy }: DeleteList
       setLastList(list)
       setError('')
     }
+
     if (list && !dialog.current?.open) dialog.current?.showModal()
     if (!list && dialog.current?.open) dialog.current.close()
   }, [list])

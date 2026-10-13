@@ -29,6 +29,7 @@ export function DashboardScreen({
 
   function scrollLists(direction: number) {
     const carousel = carouselRef.current
+
     if (!carousel) return
     carousel.scrollBy({
       left: direction * ((carousel.firstElementChild?.clientWidth ?? carousel.clientWidth) + 16),
@@ -158,15 +159,19 @@ export function DashboardScreen({
               }}
               onPointerMove={(event) => {
                 const start = drag.current
+
                 if (!start) return
                 const distance = event.clientX - start.x
+
                 if (!start.moved && Math.abs(distance) < 6) return
+
                 if (!start.moved) {
                   start.moved = true
                   event.currentTarget.setPointerCapture(event.pointerId)
                   event.currentTarget.style.scrollSnapType = 'none'
                   event.currentTarget.style.cursor = 'grabbing'
                 }
+
                 suppressClick.current = true
                 event.currentTarget.scrollLeft = start.scrollLeft - distance
               }}
@@ -206,6 +211,7 @@ export function DashboardScreen({
                   : progress === 100
                     ? 'Concluída'
                     : 'Em andamento'
+
                 return (
                   <li
                     key={list.id}

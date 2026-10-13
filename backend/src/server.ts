@@ -3,6 +3,7 @@ import { loadConfig } from "./config.js";
 
 const config = loadConfig();
 const app = await buildApp(config);
+
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
     void app.close().catch((error) => {
@@ -11,6 +12,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     });
   });
 }
+
 try {
   await app.listen({ host: config.host, port: config.port });
 } catch (error) {

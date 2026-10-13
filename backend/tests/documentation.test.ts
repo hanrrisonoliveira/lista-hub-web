@@ -20,14 +20,17 @@ test("Swagger documenta as rotas e mantém proteção nas escritas", async () =>
     } as unknown as PrismaClient,
     false,
   );
+
   try {
     const result = await app.inject({ method: "GET", url: "/docs/json" });
+
     assert.equal(result.statusCode, 200);
     const spec = result.json();
+
     assert.equal(spec.openapi, "3.0.3");
     assert.equal(
       Object.values(spec.paths).reduce(
-        (count: number, path: any) => count + Object.keys(path).length,
+        (count: number, path) => count + Object.keys(path as object).length,
         0,
       ),
       14,
@@ -47,12 +50,14 @@ test("Swagger documenta as rotas e mantém proteção nas escritas", async () =>
       undefined,
     );
     const page = await app.inject({ method: "GET", url: "/docs/" });
+
     assert.equal(page.statusCode, 200);
     assert.match(page.body, /swagger-ui/);
     const script = await app.inject({
       method: "GET",
       url: "/docs/static/swagger-initializer.js",
     });
+
     assert.equal(script.statusCode, 200);
     assert.match(script.body, /X-Requested-With/);
     // Exercise the function serialized into the browser's initializer, where
@@ -60,18 +65,21 @@ test("Swagger documenta as rotas e mantém proteção nas escritas", async () =>
     const serialized = script.body.match(
       /function\s*\(request\)\s*\{[\s\S]*?return request;?\s*\}/,
     );
+
     assert.ok(serialized);
     const intercept = runInNewContext(`(${serialized[0]})`) as (request: {
       method?: string;
       headers?: Record<string, string>;
     }) => { method?: string; headers?: Record<string, string> };
     const specificationRequest = {};
+
     assert.equal(intercept(specificationRequest), specificationRequest);
     assert.equal(intercept({ method: "get" }).headers, undefined);
     const writeRequest = {
       method: "post",
       headers: { "Content-Type": "application/json" },
     };
+
     assert.equal(
       intercept(writeRequest).headers?.["X-Requested-With"],
       "Listahub",
@@ -90,6 +98,7 @@ test("Swagger documenta as rotas e mantém proteção nas escritas", async () =>
         "x-requested-with": "Listahub",
       },
     };
+
     assert.equal((await app.inject(logout)).statusCode, 204);
     assert.equal(
       (

@@ -14,6 +14,7 @@ const config: Config = {
 
 test("desenvolvimento permite aliases locais apenas na porta e protocolo configurados", () => {
   const origins = allowedOrigins(config);
+
   assert.ok(origins.includes("http://127.0.0.1:5173"));
   assert.ok(origins.includes("http://[::1]:5173"));
   assert.ok(!origins.includes("http://localhost:5174"));

@@ -20,6 +20,7 @@ export function PlanningCards({
   onEditBudget,
 }: PlanningCardsProps) {
   const progress = count ? Math.round((purchased / count) * 100) : 0
+
   return (
     <aside aria-label="Planejamento da compra" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
       <section className="rounded-2xl border border-slate-200 bg-white p-5">

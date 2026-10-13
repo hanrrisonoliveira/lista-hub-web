@@ -16,8 +16,10 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
     event.preventDefault()
     if (pending) return
     const data = new FormData(event.currentTarget)
+
     setPending(true)
     setError('')
+
     try {
       await onSignIn(
         String(data.get('email')).trim(),

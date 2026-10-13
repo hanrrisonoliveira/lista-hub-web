@@ -2,6 +2,7 @@
 import { listsApi } from '../services/lists'
 import { swapProductBrand } from '../services/productBrands'
 import type { MonthlyTemplate, ShoppingItem, ShoppingList } from '../types/shopping'
+
 export function useShoppingLists() {
   const [lists, setLists] = useState<ShoppingList[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -12,9 +13,11 @@ export function useShoppingLists() {
   const active = useRef(true)
   const locked = useRef(false)
   const selectedList = lists.find((list) => list.id === selectedId) ?? null
+
   useEffect(() => {
     active.current = true
     let current = true
+
     setLoading(true)
     setError('')
     listsApi
@@ -29,16 +32,19 @@ export function useShoppingLists() {
       .finally(() => {
         if (current) setLoading(false)
       })
+
     return () => {
       current = false
       active.current = false
     }
   }, [retry])
+
   async function mutate(work: () => Promise<void>) {
     if (locked.current) throw new Error('Aguarde a operação em andamento.')
     locked.current = true
     setBusy(true)
     setError('')
+
     try {
       await work()
     } catch (e) {
@@ -50,13 +56,16 @@ export function useShoppingLists() {
       if (active.current) setBusy(false)
     }
   }
+
   function accept(list: ShoppingList) {
     if (active.current)
       setLists((current) => current.map((entry) => (entry.id === list.id ? list : entry)))
   }
+
   const create = (name: string, items: Omit<ShoppingItem, 'id' | 'purchased'>[] = []) =>
     mutate(async () => {
       const { list } = await listsApi.create(name, items)
+
       if (active.current) {
         setLists((current) => [...current, list])
         setSelectedId(list.id)
@@ -70,6 +79,7 @@ export function useShoppingLists() {
       if (!selectedList) throw new Error('Selecione uma lista.')
       accept((await listsApi.updateItem(selectedList.id, id, data)).list)
     })
+
   async function replace(field: 'category' | 'brand', current: string, next?: string) {
     await mutate(async () => {
       for (const list of lists)
@@ -80,19 +90,21 @@ export function useShoppingLists() {
                 ? { category: next! }
                 : null
               : {
-                  ...(item.brand?.toLocaleLowerCase('pt-BR') === current.toLocaleLowerCase('pt-BR')
-                    ? { brand: next ?? null }
-                    : {}),
-                  ...(item.alternativeBrand?.toLocaleLowerCase('pt-BR') ===
+                ...(item.brand?.toLocaleLowerCase('pt-BR') === current.toLocaleLowerCase('pt-BR')
+                  ? { brand: next ?? null }
+                  : {}),
+                ...(item.alternativeBrand?.toLocaleLowerCase('pt-BR') ===
                   current.toLocaleLowerCase('pt-BR')
-                    ? { alternativeBrand: next ?? null }
-                    : {}),
-                }
+                  ? { alternativeBrand: next ?? null }
+                  : {}),
+              }
+
           if (data && Object.keys(data).length)
             accept((await listsApi.updateItem(list.id, item.id, data)).list)
         }
     })
   }
+
   return {
     lists,
     selectedList,
@@ -123,8 +135,10 @@ export function useShoppingLists() {
       updateItem(id, { purchased: !selectedList?.items.find((item) => item.id === id)?.purchased }),
     useAlternativeBrand: (id: string) => {
       const item = selectedList?.items.find((item) => item.id === id)
+
       if (!item || item.purchased) return Promise.resolve()
       const swapped = swapProductBrand(item)
+
       return updateItem(id, {
         brand: swapped.brand ?? null,
         alternativeBrand: swapped.alternativeBrand ?? null,
@@ -138,6 +152,7 @@ export function useShoppingLists() {
     removeList: (id: string) =>
       mutate(async () => {
         await listsApi.remove(id)
+
         if (active.current) {
           setLists((current) => current.filter((list) => list.id !== id))
           setSelectedId((current) => (current === id ? null : current))

@@ -13,11 +13,13 @@ function derive(password: string, salt: string): Promise<Buffer> {
 export async function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
   const key = await derive(password, salt);
+
   return `scrypt$${salt}$${key.toString("hex")}`;
 }
 
 export async function verifyPassword(password: string, hash: string) {
   const [algorithm, salt, stored, extra] = hash.split("$");
+
   if (
     algorithm !== "scrypt" ||
     !salt ||
@@ -28,5 +30,6 @@ export async function verifyPassword(password: string, hash: string) {
   )
     return false;
   const key = await derive(password, salt);
+
   return timingSafeEqual(key, Buffer.from(stored, "hex"));
 }

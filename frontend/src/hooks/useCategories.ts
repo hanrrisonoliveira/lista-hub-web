@@ -17,12 +17,15 @@ export function useCategories() {
 
   function createCategory(name: string): string {
     const normalized = normalizeCategory(name)
+
     if (!normalized || normalized.length > 80) return defaultCategory
     const existing = categories.find(
       (category) => category.toLocaleLowerCase('pt-BR') === normalized.toLocaleLowerCase('pt-BR'),
     )
     const category = existing ?? normalized
+
     setCategories((current) => mergeCategories([...current, category]))
+
     return category
   }
 

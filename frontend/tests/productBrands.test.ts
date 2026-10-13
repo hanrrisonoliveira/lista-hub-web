@@ -13,6 +13,7 @@ test('usa a marca alternativa preservando os dados e permitindo voltar à marca 
     purchased: false,
   }
   const swapped = swapProductBrand(item)
+
   assert.deepEqual(swapped, { ...item, brand: 'Alternativa', alternativeBrand: 'Principal' })
   assert.deepEqual(swapProductBrand(swapped), item)
   assert.equal(item.brand, 'Principal')
@@ -20,5 +21,6 @@ test('usa a marca alternativa preservando os dados e permitindo voltar à marca 
 
 test('preserva produtos sem marca alternativa', () => {
   const item = { brand: 'Principal' }
+
   assert.equal(swapProductBrand(item), item)
 })

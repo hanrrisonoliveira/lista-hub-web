@@ -45,12 +45,15 @@ export function MonthlyTemplateScreen({
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     let selectedBrands: { brand?: string; alternativeBrand?: string }
+
     try {
       selectedBrands = resolveProductBrands(data, brands)
     } catch (error) {
       setBrandError(error instanceof Error ? error.message : 'Verifique as marcas selecionadas.')
+
       return
     }
+
     setBrandError('')
     onSaveItem(
       {
@@ -149,10 +152,12 @@ export function MonthlyTemplateScreen({
                           aria-label={`Remover ${item.name} da lista padrão`}
                           onClick={() => {
                             onRemoveItem(item.id)
+
                             if (editing?.id === item.id) {
                               setEditing(null)
                               setFormVersion((value) => value + 1)
                             }
+
                             setMessage(`${item.name} removido do modelo.`)
                           }}
                         >
@@ -172,8 +177,10 @@ export function MonthlyTemplateScreen({
               event.preventDefault()
               if (generating) return
               const name = String(new FormData(event.currentTarget).get('listName')).trim()
+
               setGenerating(true)
               setGenerateError('')
+
               try {
                 await onGenerate(name)
               } catch (e) {

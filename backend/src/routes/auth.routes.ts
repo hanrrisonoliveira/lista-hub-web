@@ -33,6 +33,7 @@ export function authRoutes(
   config: Config,
 ) {
   const controller = authController(service, config);
+
   app.post(
     "/api/auth/register",
     {

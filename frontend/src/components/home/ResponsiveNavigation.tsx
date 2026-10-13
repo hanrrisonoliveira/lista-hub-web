@@ -31,6 +31,7 @@ export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
     }
 
     desktop.addEventListener('change', closeOnDesktop)
+
     return () => desktop.removeEventListener('change', closeOnDesktop)
   }, [])
 
@@ -38,7 +39,9 @@ export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
     if (!isOpen) return
 
     const previousOverflow = document.body.style.overflow
+
     document.body.style.overflow = 'hidden'
+
     return () => {
       document.body.style.overflow = previousOverflow
     }

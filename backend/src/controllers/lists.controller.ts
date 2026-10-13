@@ -4,8 +4,10 @@ import type {
   ListInput,
   ListsService,
 } from "../services/lists.service.js";
+
 type Params = { id: string; itemId: string };
 type Request<B = never> = FastifyRequest<{ Params: Params; Body: B }>;
+
 export function listsController(service: ListsService) {
   return {
     all: async (req: Request) => ({
@@ -23,6 +25,7 @@ export function listsController(service: ListsService) {
     }),
     remove: async (req: Request, reply: FastifyReply) => {
       await service.remove(req.authUser!.id, req.params.id);
+
       return reply.code(204).send();
     },
     addItem: async (req: Request<ItemInput>, reply: FastifyReply) =>
@@ -43,6 +46,7 @@ export function listsController(service: ListsService) {
         req.params.id,
         req.params.itemId,
       );
+
       return reply.code(204).send();
     },
   };

@@ -4,14 +4,17 @@ const storageKey = 'listahub.monthly-template.v1'
 
 export function loadMonthlyTemplate(): MonthlyTemplate {
   const fallback: MonthlyTemplate = { name: 'Produtos do mês', items: [] }
+
   try {
     const value: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
+
     if (!value || typeof value !== 'object' || !('name' in value) || !('items' in value))
       return fallback
     if (typeof value.name !== 'string' || !value.name.trim() || !Array.isArray(value.items))
       return fallback
     const valid = value.items.every((item: unknown) => {
       if (!item || typeof item !== 'object') return false
+
       return (
         'id' in item &&
         typeof item.id === 'string' &&
@@ -35,21 +38,22 @@ export function loadMonthlyTemplate(): MonthlyTemplate {
         item.price >= 0
       )
     })
+
     return valid
       ? {
-          name: value.name,
-          items: value.items.map((item) => ({
-            ...item,
-            ...('brand' in item ? { brand: item.brand.trim() } : {}),
-            ...('alternativeBrand' in item
-              ? { alternativeBrand: item.alternativeBrand.trim() }
-              : {}),
-            category:
+        name: value.name,
+        items: value.items.map((item) => ({
+          ...item,
+          ...('brand' in item ? { brand: item.brand.trim() } : {}),
+          ...('alternativeBrand' in item
+            ? { alternativeBrand: item.alternativeBrand.trim() }
+            : {}),
+          category:
               typeof item.category === 'string'
                 ? item.category.trim().replace(/\s+/g, ' ')
                 : 'Sem categoria',
-          })),
-        }
+        })),
+      }
       : fallback
   } catch {
     return fallback
@@ -59,6 +63,7 @@ export function loadMonthlyTemplate(): MonthlyTemplate {
 export function saveMonthlyTemplate(template: MonthlyTemplate): boolean {
   try {
     localStorage.setItem(storageKey, JSON.stringify(template))
+
     return true
   } catch {
     return false

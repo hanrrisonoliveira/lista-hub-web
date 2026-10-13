@@ -43,12 +43,14 @@ export function ShoppingDialog({
   const [openVersion, setOpenVersion] = useState(0)
   const [brandError, setBrandError] = useState('')
   const contentMode = mode ?? lastMode
+
   useEffect(() => {
     if (mode) {
       setBrandError('')
       setLastMode(mode)
       setOpenVersion((version) => version + 1)
     }
+
     if (mode && !dialog.current?.open) dialog.current?.showModal()
     if (!mode && dialog.current?.open) dialog.current.close()
   }, [mode])
@@ -57,16 +59,20 @@ export function ShoppingDialog({
     event.preventDefault()
     if (busy) return
     const data = new FormData(event.currentTarget)
+
     if (contentMode === 'item' || contentMode === 'edit-item') {
       try {
         const selected = resolveProductBrands(data, brands)
+
         data.set('brand', selected.brand ?? '')
         data.set('alternativeBrand', selected.alternativeBrand ?? '')
       } catch (error) {
         setBrandError(error instanceof Error ? error.message : 'Verifique as marcas selecionadas.')
+
         return
       }
     }
+
     try {
       await onSubmit(data)
       onClose()

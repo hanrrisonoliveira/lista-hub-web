@@ -166,6 +166,22 @@ verificação de email e compartilhamento também ficam para entregas posteriore
 
 ## Verificação
 
+Backend e frontend usam ESLint com regras de TypeScript e ESLint Stylistic
+para indentação de 2 espaços, aspas e ponto e vírgula conforme o padrão de
+cada pasta. No frontend, também são verificadas as regras de Hooks do React.
+Execute dentro de cada pasta:
+
+```sh
+npm run lint
+npm run lint:fix
+```
+
+`lint:fix` corrige automaticamente os problemas que suportam correção.
+O ESLint verifica JavaScript e TypeScript; Markdown, JSON e CSS não são
+formatados por esses comandos. A configuração `.editorconfig` permanece.
+O frontend usa TypeScript 5.9 para compatibilidade com `typescript-eslint`.
+Ao usar Docker, reconstrua as imagens após atualizar as dependências.
+
 `npm test` no backend verifica hashing. `npm run test:integration` exige o banco
 com migrations aplicadas e testa autenticação, listas, itens, validação, isolamento entre contas e persistência real com Fastify inject.
 Execute apenas em banco de desenvolvimento/teste. Os registros criados têm email

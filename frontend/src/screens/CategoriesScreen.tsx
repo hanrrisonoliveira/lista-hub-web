@@ -27,16 +27,22 @@ export function CategoriesScreen({
     event.preventDefault()
     const form = event.currentTarget
     const name = normalizeCategory(String(new FormData(event.currentTarget).get('name') ?? ''))
+
     if (!name || name.length > 80) {
       setError('Informe um nome de até 80 caracteres.')
+
       return
     }
+
     if (editing) {
       const failure = await onRename(editing, name)
+
       if (failure) {
         setError(failure)
+
         return
       }
+
       setMessage('Categoria atualizada. Os produtos vinculados também foram atualizados.')
       setEditing(null)
     } else {
@@ -46,12 +52,15 @@ export function CategoriesScreen({
         )
       ) {
         setError('Já existe uma categoria com esse nome.')
+
         return
       }
+
       onCreate(name)
       setMessage(`Categoria ${name} criada.`)
       form.reset()
     }
+
     setError('')
   }
 
@@ -125,8 +134,10 @@ export function CategoriesScreen({
                             await onRemove(category)
                           } catch (e) {
                             setError(e instanceof Error ? e.message : 'Não foi possível excluir.')
+
                             return
                           }
+
                           setRemoving(null)
                           if (editing === category) setEditing(null)
                           setError('')

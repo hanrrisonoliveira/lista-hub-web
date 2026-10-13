@@ -10,6 +10,7 @@ import {
 } from '../src/services/brandStorage.ts'
 
 let stored: string | null
+
 beforeEach(() => {
   stored = null
   Object.defineProperty(globalThis, 'localStorage', {
@@ -44,6 +45,7 @@ test('recupera cadastro inválido e funciona com armazenamento bloqueado', () =>
     stored = value
     assert.deepEqual(loadBrands(), [])
   }
+
   stored = JSON.stringify([null, 123, 'A'])
   assert.deepEqual(loadBrands(), ['A'])
   Object.defineProperty(globalThis, 'localStorage', {
@@ -62,9 +64,11 @@ test('atualiza preferência e alternativa preservando os produtos', () => {
     { id: '2', brand: 'C', alternativeBrand: 'a', purchased: false, price: 5 },
   ]
   const renamed = replaceItemBrand(items, 'A', 'Nova')
+
   assert.equal(renamed[0].brand, 'Nova')
   assert.equal(renamed[1].alternativeBrand, 'Nova')
   const removed = replaceItemBrand(renamed, 'Nova')
+
   assert.equal(removed[0].brand, undefined)
   assert.equal(removed[0].alternativeBrand, 'B')
   assert.equal(removed[1].brand, 'C')
@@ -76,6 +80,7 @@ test('atualiza preferência e alternativa preservando os produtos', () => {
 
 test('permite campos opcionais e criar marcas direto no produto', () => {
   const data = new FormData()
+
   assert.deepEqual(resolveProductBrands(data, []), {
     brand: undefined,
     alternativeBrand: undefined,

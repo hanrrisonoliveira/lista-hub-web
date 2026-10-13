@@ -18,6 +18,7 @@ export interface ListInput {
 const include = {
   items: { orderBy: [{ createdAt: "asc" as const }, { id: "asc" as const }] },
 };
+
 type StoredList = Prisma.ShoppingListGetPayload<{ include: typeof include }>;
 const present = (list: StoredList) => ({
   id: list.id,
@@ -47,8 +48,10 @@ const present = (list: StoredList) => ({
 });
 const missing = () =>
   new AppError(404, "NOT_FOUND", "Lista ou produto não encontrado.");
+
 function clean(input: Partial<ItemInput>) {
   const data = { ...input };
+
   for (const key of [
     "name",
     "category",
@@ -57,19 +60,25 @@ function clean(input: Partial<ItemInput>) {
   ] as const) {
     if (typeof data[key] === "string") {
       const value = data[key]!.trim().replace(/\s+/g, " ");
+
       if (!value)
         throw new AppError(400, "VALIDATION_ERROR", "Informe um nome válido.");
       data[key] = value;
     }
   }
+
   return data;
 }
+
 function listName(name: string) {
   const value = name.trim();
+
   if (!value)
     throw new AppError(400, "VALIDATION_ERROR", "Informe o nome da lista.");
+
   return value;
 }
+
 export class ListsService {
   constructor(private db: PrismaClient) {}
   async all(userId: string) {
@@ -86,7 +95,9 @@ export class ListsService {
       where: { id, userId },
       include,
     });
+
     if (!list) throw missing();
+
     return present(list);
   }
   async create(userId: string, input: ListInput) {
@@ -110,7 +121,9 @@ export class ListsService {
         ...(input.budget !== undefined ? { budget: input.budget } : {}),
       },
     });
+
     if (!result.count) throw missing();
+
     return this.get(userId, id);
   }
   async remove(userId: string, id: string) {
@@ -125,11 +138,13 @@ export class ListsService {
       const owned = await tx.$queryRaw<
         { id: string }[]
       >`SELECT id FROM "ShoppingList" WHERE id = ${id}::uuid AND "userId" = ${userId}::uuid FOR UPDATE`;
+
       if (!owned.length) throw missing();
       await tx.shoppingItem.create({
         data: { ...(clean(input) as ItemInput), listId: id },
       });
     });
+
     return this.get(userId, id);
   }
   async updateItem(
@@ -147,6 +162,7 @@ export class ListsService {
       ).count
     )
       throw missing();
+
     return this.get(userId, id);
   }
   async removeItem(userId: string, id: string, itemId: string) {

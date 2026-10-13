@@ -1,5 +1,7 @@
 ﻿import type { ShoppingItem, ShoppingList } from '../types/shopping'
+
 export type ItemInput = Omit<ShoppingItem, 'id'>
+
 async function request<T>(path = '', method = 'GET', body?: unknown): Promise<T> {
   const response = await fetch(`/api/lists${path}`, {
     method,
@@ -10,11 +12,15 @@ async function request<T>(path = '', method = 'GET', body?: unknown): Promise<T>
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
+
   if (response.status === 204) return undefined as T
   const data = await response.json()
+
   if (!response.ok) throw new Error(data.error?.message ?? 'Não foi possível salvar os dados.')
+
   return data as T
 }
+
 export const listsApi = {
   all: () => request<{ lists: ShoppingList[] }>(),
   create: (name: string, items: Omit<ItemInput, 'purchased'>[] = []) =>

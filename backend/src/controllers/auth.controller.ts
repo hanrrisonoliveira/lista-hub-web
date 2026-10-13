@@ -14,6 +14,7 @@ export function authController(service: AuthService, config: Config) {
     sameSite: "lax" as const,
     path: "/",
   };
+
   async function respond(
     reply: FastifyReply,
     result: Awaited<ReturnType<AuthService["login"]>>,
@@ -23,40 +24,31 @@ export function authController(service: AuthService, config: Config) {
       ...cookieOptions,
       expires: result.expiresAt,
     });
+
     return reply.code(status).send({ user: result.user });
   }
+
   return {
     async register(
       request: FastifyRequest<{ Body: RegisterInput }>,
       reply: FastifyReply,
     ) {
-      try {
-        return await respond(reply, await service.register(request.body), 201);
-      } catch (error) {
-        throw error;
-      }
+      return respond(reply, await service.register(request.body), 201);
     },
     async login(
       request: FastifyRequest<{ Body: LoginInput }>,
       reply: FastifyReply,
     ) {
-      try {
-        return await respond(reply, await service.login(request.body), 200);
-      } catch (error) {
-        throw error;
-      }
+      return respond(reply, await service.login(request.body), 200);
     },
     async me(request: FastifyRequest, reply: FastifyReply) {
       return reply.send({ user: request.authUser });
     },
     async logout(request: FastifyRequest, reply: FastifyReply) {
-      try {
-        await service.logout(request.cookies[sessionCookie]);
-        reply.clearCookie(sessionCookie, cookieOptions);
-        return reply.code(204).send();
-      } catch (error) {
-        throw error;
-      }
+      await service.logout(request.cookies[sessionCookie]);
+      reply.clearCookie(sessionCookie, cookieOptions);
+
+      return reply.code(204).send();
     },
   };
 }

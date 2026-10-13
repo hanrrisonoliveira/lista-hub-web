@@ -34,6 +34,7 @@ export function MoneyInput({ name, label, defaultValue = 0, autoFocus = false }:
         aria-describedby={`${id}-hint`}
         onChange={(event) => {
           const nextDigits = event.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
+
           if (nextDigits.length <= 8) setDigits(nextDigits)
         }}
       />

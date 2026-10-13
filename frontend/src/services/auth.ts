@@ -22,13 +22,16 @@ async function request(path: string, body?: object): Promise<AuthUser | null> {
       : undefined,
     body: body ? JSON.stringify(body) : undefined,
   })
+
   if (response.status === 204) return null
   const data = await response.json()
+
   if (!response.ok)
     throw new AuthError(
       data.error?.message ?? 'Não foi possível concluir a solicitação.',
       response.status,
     )
+
   return data.user as AuthUser
 }
 

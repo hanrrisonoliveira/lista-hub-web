@@ -18,12 +18,14 @@ export function BrandFields({
   const id = useId()
   const [preferred, setPreferred] = useState(brand)
   const [alternative, setAlternative] = useState(alternativeBrand)
+
   return (
     <div className={twoColumns ? 'grid gap-4 sm:grid-cols-2' : 'space-y-4'}>
       {(['brand', 'alternativeBrand'] as const).map((field) => {
         const isPreferred = field === 'brand'
         const value = isPreferred ? preferred : alternative
         const other = isPreferred ? alternative : preferred
+
         return (
           <div key={field} className="space-y-2">
             <label htmlFor={`${id}-${field}`} className="block text-sm font-semibold">

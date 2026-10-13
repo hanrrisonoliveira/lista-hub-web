@@ -18,6 +18,7 @@ export function registerErrorHandler(app: FastifyInstance) {
         .send({ error: { code: error.code, message: error.message } });
     const httpError =
       error instanceof Error ? (error as Partial<FastifyError>) : undefined;
+
     if (httpError?.validation)
       return reply.code(400).send({
         error: {
@@ -25,6 +26,7 @@ export function registerErrorHandler(app: FastifyInstance) {
           message: "Confira os campos enviados.",
         },
       });
+
     if (
       httpError?.statusCode &&
       httpError.statusCode >= 400 &&
@@ -40,7 +42,9 @@ export function registerErrorHandler(app: FastifyInstance) {
         },
       });
     }
+
     request.log.error({ err: error }, "Falha ao processar requisição");
+
     return reply.code(500).send({
       error: {
         code: "INTERNAL_ERROR",
