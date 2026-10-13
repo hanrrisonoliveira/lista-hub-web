@@ -76,6 +76,8 @@ const operations: Record<string, [string, string]> = {
   "PUT /api/monthly-template": ["saveMonthlyTemplate", "Salvar modelo mensal com até 500 produtos"],
   "POST /api/auth/register": ["register", "Cadastrar usuário e iniciar sessão"],
   "POST /api/auth/login": ["login", "Iniciar sessão"],
+  "POST /api/auth/forgot-password": ["forgotPassword", "Solicitar link de recuperação (resposta uniforme)"],
+  "POST /api/auth/reset-password": ["resetPassword", "Redefinir senha e revogar todas as sessões"],
   "GET /api/auth/me": ["currentUser", "Consultar usuário autenticado"],
   "POST /api/auth/logout": [
     "logout",
@@ -99,6 +101,8 @@ const operations: Record<string, [string, string]> = {
   "GET /health/ready": ["readiness", "Verificar conexão com o banco de dados"],
 };
 const examples: Record<string, object> = {
+  forgotPassword: { email: "maria@example.com" },
+  resetPassword: { token: "a".repeat(43), password: "minha nova senha longa" },
   register: {
     name: "Maria",
     email: "maria@example.com",
@@ -194,6 +198,8 @@ export async function registerDocumentation(app: FastifyInstance) {
           ...error,
           description: "E-mail já cadastrado (EMAIL_IN_USE).",
         };
+      if (url === "/api/auth/forgot-password")
+        response[503] = { ...error, description: "Recuperação indisponível (RECOVERY_UNAVAILABLE)." };
       if ((lists || planning) && (schema.params || method === "PUT"))
         response[404] = {
           ...error,
@@ -205,7 +211,7 @@ export async function registerDocumentation(app: FastifyInstance) {
           type: "object", required: [catalog!], properties: { [catalog!]: { type: "array", items: { type: "string" } } },
         };
         if (write) response[409] = { ...error, description: "Nome já cadastrado (NAME_IN_USE)." };
-      } else if (method === "DELETE" || url === "/api/auth/logout")
+      } else if (method === "DELETE" || url === "/api/auth/logout" || url === "/api/auth/reset-password")
         response[204] = {
           type: "null",
           description: "Operação concluída, sem corpo.",

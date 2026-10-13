@@ -114,6 +114,11 @@ export class AuthService {
 
     await this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id}::uuid FOR UPDATE`;
+      const current = await tx.user.findUnique({ where: { id: user.id }, select: { passwordHash: true } });
+
+      // A reset may have revoked sessions while password verification was running.
+      if (current?.passwordHash !== user.passwordHash)
+        throw new AppError(401, "INVALID_CREDENTIALS", "E-mail ou senha inválidos.");
       const now = new Date();
 
       await tx.session.deleteMany({

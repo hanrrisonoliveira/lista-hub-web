@@ -11,6 +11,15 @@ export interface Config {
   sessionIdleMinutes?: number;
   maxSessions?: number;
   accountLimits?: AccountLimits;
+  smtp?: {
+    host: string;
+    port: number;
+    secure: boolean;
+    user?: string;
+    password?: string;
+    from: string;
+  };
+  recoveryWorkerEnabled?: boolean;
 }
 
 function integerSetting(name: string, fallback: number, minimum: number, maximum: number) {
@@ -46,6 +55,20 @@ export function loadConfig(): Config {
     throw new Error("Produção exige WEB_ORIGIN HTTPS.");
   const port = Number(process.env.PORT ?? 3000);
   const sessionTtlDays = Number(process.env.SESSION_TTL_DAYS ?? 7);
+  const smtpHost = process.env.SMTP_HOST?.trim();
+  const smtpPort = integerSetting("SMTP_PORT", 1025, 1, 65535);
+  const smtpSecure = process.env.SMTP_SECURE ?? "false";
+  const smtpFrom = process.env.SMTP_FROM ?? "ListaHub <no-reply@listahub.local>";
+
+  if (!["true", "false"].includes(smtpSecure)) throw new Error("SMTP_SECURE deve ser true ou false.");
+  if (/[\r\n]/.test(smtpFrom) || !/^[^<>\r\n]*<?[^<>\s@]+@[^<>\s@]+>?$/.test(smtpFrom))
+    throw new Error("SMTP_FROM deve conter um endereço de e-mail válido.");
+  if (Boolean(process.env.SMTP_USER) !== Boolean(process.env.SMTP_PASSWORD))
+    throw new Error("Configure SMTP_USER e SMTP_PASSWORD juntos.");
+  if (nodeEnv === "production" && !smtpHost)
+    throw new Error("Produção exige SMTP_HOST para recuperação de senha.");
+  if (nodeEnv === "production" && !process.env.SMTP_FROM)
+    throw new Error("Produção exige SMTP_FROM com seu remetente verificado.");
 
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error("PORT inválida.");
@@ -63,6 +86,11 @@ export function loadConfig(): Config {
     databaseUrl,
     webOrigin,
     sessionTtlDays,
+    smtp: smtpHost ? {
+      host: smtpHost, port: smtpPort, secure: smtpSecure === "true",
+      user: process.env.SMTP_USER, password: process.env.SMTP_PASSWORD, from: smtpFrom,
+    } : undefined,
+    recoveryWorkerEnabled: process.env.RECOVERY_WORKER_ENABLED !== "false",
     sessionIdleMinutes: integerSetting("SESSION_IDLE_MINUTES", 30, 1, 1440),
     maxSessions: integerSetting("MAX_SESSIONS_PER_USER", 5, 1, 20),
     accountLimits: {

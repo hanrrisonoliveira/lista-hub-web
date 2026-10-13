@@ -95,6 +95,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
               : 'Entre na sua conta para acessar o ListaHub.'}
           </p>
           <form
+            autoComplete="off"
             key={String(register)}
             onSubmit={submit}
             className="mt-8 space-y-5"
@@ -109,7 +110,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
                     name="name"
                     required
                     maxLength={80}
-                    autoComplete="name"
+                    autoComplete="off"
                     className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3"
                     placeholder="Como podemos chamar você?"
                   />
@@ -123,7 +124,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
                   type="email"
                   required
                   maxLength={254}
-                  autoComplete="email"
+                  autoComplete="off"
                   autoCapitalize="none"
                   spellCheck={false}
                   className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3"
@@ -142,7 +143,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
                     required
                     minLength={10}
                     maxLength={128}
-                    autoComplete={register ? 'new-password' : 'current-password'}
+                    autoComplete="off"
                     aria-describedby={register ? 'password-help' : undefined}
                     className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-4 pr-24"
                   />
@@ -178,6 +179,11 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
               {!pending && <Icon name="arrow" />}
             </button>
           </form>
+          {!register && (
+            <a href="#/recuperar-senha" className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline underline-offset-4">
+              Esqueci minha senha
+            </a>
+          )}
           <p className="mt-7 text-center text-sm text-slate-600">
             {register ? 'Já tem uma conta?' : 'Ainda não tem uma conta?'}{' '}
             <button

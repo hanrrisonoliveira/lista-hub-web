@@ -85,6 +85,49 @@ Após instalar essas dependências, reconstrua a imagem do backend se usar Docke
 
 ## Autenticação
 
+A recuperação está disponível em **Esqueci minha senha** na tela de login.
+No Docker, os e-mails de teste aparecem em [Mailpit](http://localhost:8025).
+O Mailpit recebe mensagens localmente; não envia para caixas reais.
+Depois de atualizar as dependências e migrations, execute
+`docker compose up --build -d` para iniciar a versão atualizada.
+
+O link vale por 15 minutos e funciona uma única vez. Uma nova emissão invalida
+o link anterior. Ao redefinir a senha, todas as sessões e links restantes são
+revogados e uma confirmação é enviada por e-mail. A conta mantém suas listas,
+marcas, categorias e modelo mensal.
+
+As solicitações retornam a mesma resposta para contas existentes, inexistentes
+e que excederam o limite por e-mail (3 em 15 minutos). Há também limites por IP.
+O token é armazenado somente como hash e enviado no fragmento da URL; o frontend
+remove esse fragmento sensível após carregar. Se recarregar a página de
+redefinição antes de salvar, abra o link do e-mail novamente.
+
+Os envios são enfileirados no PostgreSQL e processados a cada 5 segundos pela
+API, com até 5 tentativas. A fila persiste quando o servidor reinicia; o token
+é criado no momento do envio. Sem SMTP configurado, a solicitação retorna 503.
+
+Fora do Docker, configure `SMTP_HOST=localhost`, `SMTP_PORT=1025`,
+`SMTP_SECURE=false` e `SMTP_FROM` conforme `backend/.env.example`, e inicie
+o Mailpit com `docker compose up -d mailpit`.
+
+Em produção, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_FROM`,
+`SMTP_USER`, `SMTP_PASSWORD` e `WEB_ORIGIN` no backend. Use seu remetente
+verificado e uma origem HTTPS. A conexão SMTP exige TLS em produção: porta 465
+com `SMTP_SECURE=true`, ou porta 587 com `SMTP_SECURE=false` e STARTTLS obrigatório.
+
+Se a API for executada em funções serverless, desative o timer com
+`RECOVERY_WORKER_ENABLED=false` e configure um worker ou agendador externo para
+executar `npm run emails:process` em `backend` regularmente. Um timer dentro de
+uma função não substitui um worker persistente. Hospedar o frontend na Vercel
+não exige mudanças nesse fluxo se a API continuar em um servidor persistente.
+
+Novas rotas:
+
+| Método | Rota | Comportamento |
+| --- | --- | --- |
+| POST | `/api/auth/forgot-password` | Recebe `{ email }`, responde 202 com mensagem uniforme |
+| POST | `/api/auth/reset-password` | Recebe `{ token, password }`, redefine senha e responde 204 |
+
 | Método | Rota                 | Comportamento                               |
 | ------ | -------------------- | ------------------------------------------- |
 | POST   | `/api/auth/register` | Cadastra e inicia sessão (201)              |

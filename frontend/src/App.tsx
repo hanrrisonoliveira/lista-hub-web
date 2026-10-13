@@ -1,12 +1,39 @@
 import { HomeScreen } from './screens/HomeScreen'
 import { LoginScreen } from './screens/LoginScreen'
 import { useAuth } from './hooks/useAuth'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { PasswordRecoveryScreen } from './screens/PasswordRecoveryScreen'
+import { parseRecoveryRoute } from './services/passwordRecovery'
 
 export default function App() {
   const { user, loading, error, signIn, signOut, reload } = useAuth()
   const [leaving, setLeaving] = useState(false)
   const [logoutError, setLogoutError] = useState('')
+  const [recoveryRoute, setRecoveryRoute] = useState(() => parseRecoveryRoute(window.location.hash))
+  const [recoveryVersion, setRecoveryVersion] = useState(0)
+
+  useEffect(() => {
+    function changeRoute() {
+      setRecoveryRoute(parseRecoveryRoute(window.location.hash))
+      setRecoveryVersion((version) => version + 1)
+    }
+
+    window.addEventListener('hashchange', changeRoute)
+
+    return () => window.removeEventListener('hashchange', changeRoute)
+  }, [])
+
+  useEffect(() => {
+    if (recoveryRoute?.token)
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/redefinir-senha`)
+  }, [recoveryRoute])
+
+  if (recoveryRoute) return (
+    <PasswordRecoveryScreen key={recoveryVersion} route={recoveryRoute} onBack={() => {
+      window.location.hash = ''
+      reload()
+    }} />
+  )
 
   if (loading)
     return (

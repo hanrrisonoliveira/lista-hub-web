@@ -15,11 +15,14 @@ import { ListsService } from "./services/lists.service.js";
 import { registerDocumentation } from "./documentation.js";
 import { planningRoutes } from "./routes/planning.routes.js";
 import { PlanningService } from "./services/planning.service.js";
+import { createRecoveryMailer, type RecoveryMailer } from "./services/email.service.js";
+import { PasswordRecoveryService } from "./services/password-recovery.service.js";
 
 export async function buildApp(
   config: Config,
   database?: PrismaClient,
   logger = true,
+  recoveryMailer?: RecoveryMailer,
 ) {
   const db = database ?? createDatabase(config.databaseUrl);
   const app = Fastify({
@@ -79,8 +82,27 @@ export async function buildApp(
     }
   });
   const auth = new AuthService(db, config.sessionTtlDays, config.sessionIdleMinutes, config.maxSessions);
+  const mailer = recoveryMailer ?? createRecoveryMailer(config);
+  const recovery = new PasswordRecoveryService(db, mailer, config.webOrigin);
+  let worker: ReturnType<typeof setInterval> | undefined;
+  let processing: Promise<void> | undefined;
 
-  authRoutes(app, auth, config);
+  if (mailer && config.recoveryWorkerEnabled !== false) {
+    const process = () => {
+      if (processing) return;
+      processing = recovery.processEmails(() => app.log.warn({ event: "recovery_email_failed" }, "Envio de recuperação será repetido"))
+        .catch(() => app.log.error({ event: "recovery_worker_failed" }, "Falha na fila de recuperação"))
+        .finally(() => { processing = undefined; });
+    };
+
+    app.addHook("onReady", async () => {
+      worker = setInterval(process, 5000);
+      worker.unref();
+      process();
+    });
+  }
+
+  authRoutes(app, auth, config, recovery);
   await listsRoutes(app, new ListsService(db, config.accountLimits), auth);
   await planningRoutes(app, new PlanningService(db, config.accountLimits), auth);
   app.get("/health", async () => ({ status: "ok" }));
@@ -90,6 +112,8 @@ export async function buildApp(
     return { status: "ok" };
   });
   app.addHook("onClose", async () => {
+    if (worker) clearInterval(worker);
+    await processing;
     await db.$disconnect();
   });
 
