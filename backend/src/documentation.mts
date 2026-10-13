@@ -1,6 +1,4 @@
 import type { FastifyInstance } from "fastify";
-import swagger from "@fastify/swagger";
-import swaggerUi from "@fastify/swagger-ui";
 import { sessionCookie } from "./middlewares/auth.mjs";
 
 const error = {
@@ -125,6 +123,9 @@ const examples: Record<string, object> = {
 };
 
 export async function registerDocumentation(app: FastifyInstance) {
+  const { default: swagger } = await import("@fastify/swagger");
+  const { default: swaggerUi } = await import("@fastify/swagger-ui");
+
   await app.register(swagger, {
     openapi: {
       openapi: "3.0.3",

@@ -85,6 +85,8 @@ separá-la de suas dependências. O build TypeScript continua verificando a API.
 As rotas `/docs`, `/docs/json`, `/docs/yaml`, `/health` e `/health/ready` não são
 encaminhadas publicamente ao backend nesta configuração. Swagger e health checks
 continuam disponíveis ao acessar a API diretamente no desenvolvimento local.
+Em produção, a API também não registra Swagger nem carrega seus plugins, para
+que dependências da documentação não afetem a inicialização do serviço.
 O frontend atual usa rotas no fragmento (`#`), sem necessidade de fallback
 para caminhos de um router no navegador.
 

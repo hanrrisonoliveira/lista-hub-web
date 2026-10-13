@@ -4,6 +4,31 @@ import { runInNewContext } from "node:vm";
 import type { PrismaClient } from "@prisma/client";
 import { buildApp } from "../src/build-app.mjs";
 
+test("produção inicia sem Swagger e mantém autenticação protegida", async () => {
+  const app = await buildApp(
+    {
+      nodeEnv: "production",
+      host: "0.0.0.0",
+      port: 3000,
+      databaseUrl: "unused",
+      webOrigin: "https://lista-hub-web.vercel.app",
+      sessionTtlDays: 7,
+      recoveryWorkerEnabled: false,
+    },
+    { $disconnect: async () => {} } as unknown as PrismaClient,
+    false,
+  );
+
+  try {
+    assert.equal(app.hasDecorator("swagger"), false);
+    for (const url of ["/docs/", "/docs/json", "/docs/yaml"])
+      assert.equal((await app.inject({ method: "GET", url })).statusCode, 404);
+    assert.equal((await app.inject({ method: "GET", url: "/api/auth/me" })).statusCode, 401);
+  } finally {
+    await app.close();
+  }
+});
+
 test("Swagger documenta as rotas e mantém proteção nas escritas", async () => {
   const app = await buildApp(
     {

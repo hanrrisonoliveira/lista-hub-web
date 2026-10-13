@@ -12,7 +12,6 @@ import { AuthService } from "./services/auth.service.mjs";
 import { allowedOrigins } from "./middlewares/allowed-origins.mjs";
 import { listsRoutes } from "./routes/lists.routes.mjs";
 import { ListsService } from "./services/lists.service.mjs";
-import { registerDocumentation } from "./documentation.mjs";
 import { planningRoutes } from "./routes/planning.routes.mjs";
 import { PlanningService } from "./services/planning.service.mjs";
 import { createRecoveryMailer, type RecoveryMailer } from "./services/email.service.mjs";
@@ -60,7 +59,13 @@ export async function buildApp(
   await app.register(cors, { origin: origins, credentials: true });
   await app.register(helmet);
   await app.register(rateLimit, { max: 100, timeWindow: "1 minute" });
-  await registerDocumentation(app);
+
+  if (config.nodeEnv !== "production") {
+    const { registerDocumentation } = await import("./documentation.mjs");
+
+    await registerDocumentation(app);
+  }
+
   app.decorateRequest("authUser", null);
   app.addHook("onRequest", async (request, reply) => {
     if (request.url.startsWith("/api/"))
