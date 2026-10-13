@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import type { Config } from "../config.js";
+import type { Config } from "../config.mjs";
 
 export interface RecoveryMailer {
   sendReset(to: string, url: string): Promise<void>;

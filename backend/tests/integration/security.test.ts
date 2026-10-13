@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { buildApp } from "../../src/build-app.js";
-import { loadConfig } from "../../src/config.js";
-import { createDatabase } from "../../src/database/client.js";
-import { tokenHash } from "../../src/services/auth.service.js";
+import { buildApp } from "../../src/build-app.mjs";
+import { loadConfig } from "../../src/config.mjs";
+import { createDatabase } from "../../src/database/client.mjs";
+import { tokenHash } from "../../src/services/auth.service.mjs";
 
 test("cotas resistem à concorrência e cadastros implícitos revertem atomicamente", async () => {
   const config = loadConfig();

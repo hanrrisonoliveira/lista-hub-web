@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
-import { requireAuth } from "../middlewares/auth.js";
-import type { AuthService } from "../services/auth.service.js";
-import type { PlanningService, TemplateInput } from "../services/planning.service.js";
+import { requireAuth } from "../middlewares/auth.mjs";
+import type { AuthService } from "../services/auth.service.mjs";
+import type { PlanningService, TemplateInput } from "../services/planning.service.mjs";
 
 const name = { type: "string", minLength: 1, maxLength: 80 };
 const body = { type: "object", additionalProperties: false, required: ["name"], properties: { name } };

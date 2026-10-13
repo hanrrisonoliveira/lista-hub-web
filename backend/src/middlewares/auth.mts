@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import type { AuthService } from "../services/auth.service.js";
+import type { AuthService } from "../services/auth.service.mjs";
 
 export const sessionCookie = "listahub_session";
 

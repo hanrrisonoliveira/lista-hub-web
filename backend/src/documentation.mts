@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
-import { sessionCookie } from "./middlewares/auth.js";
+import { sessionCookie } from "./middlewares/auth.mjs";
 
 const error = {
   type: "object",

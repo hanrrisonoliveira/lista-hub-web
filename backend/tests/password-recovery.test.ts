@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PrismaClient } from "@prisma/client";
-import { buildApp } from "../src/build-app.js";
-import { AuthService } from "../src/services/auth.service.js";
-import { hashPassword } from "../src/services/password.service.js";
-import { AppError } from "../src/middlewares/error-handler.js";
+import { buildApp } from "../src/build-app.mjs";
+import { AuthService } from "../src/services/auth.service.mjs";
+import { hashPassword } from "../src/services/password.service.mjs";
+import { AppError } from "../src/middlewares/error-handler.mjs";
 
 test("recuperação sem SMTP responde indisponível sem consultar a conta e protege origem e schemas", async () => {
   const app = await buildApp({

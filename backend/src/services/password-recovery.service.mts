@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import type { PrismaClient } from "@prisma/client";
-import { AppError } from "../middlewares/error-handler.js";
-import { tokenHash } from "./auth.service.js";
-import { hashPassword } from "./password.service.js";
-import type { RecoveryMailer } from "./email.service.js";
+import { AppError } from "../middlewares/error-handler.mjs";
+import { tokenHash } from "./auth.service.mjs";
+import { hashPassword } from "./password.service.mjs";
+import type { RecoveryMailer } from "./email.service.mjs";
 
 export const recoveryMessage = "Se esse e-mail estiver cadastrado, enviaremos um link de recuperação.";
 const invalidToken = () => new AppError(400, "INVALID_RESET_TOKEN", "O link é inválido ou expirou. Solicite uma nova recuperação.");

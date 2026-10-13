@@ -13,7 +13,7 @@
     "prebuild": "node scripts/clean-build.mjs",
     "build": "tsc",
     "start": "node dist/server.mjs",
-    "emails:process": "tsx src/send-recovery-emails.ts",
+    "emails:process": "tsx src/send-recovery-emails.mts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "test:integration": "tsx --test tests/integration/*.test.ts",

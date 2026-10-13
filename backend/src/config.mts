@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { defaultLimits, type AccountLimits } from "./services/security-limits.js";
+import { defaultLimits, type AccountLimits } from "./services/security-limits.mjs";
 
 export interface Config {
   nodeEnv: string;

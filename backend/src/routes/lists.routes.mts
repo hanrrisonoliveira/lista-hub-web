@@ -1,8 +1,8 @@
 import type { FastifyInstance } from "fastify";
-import { requireAuth } from "../middlewares/auth.js";
-import type { AuthService } from "../services/auth.service.js";
-import type { ListsService } from "../services/lists.service.js";
-import { listsController } from "../controllers/lists.controller.js";
+import { requireAuth } from "../middlewares/auth.mjs";
+import type { AuthService } from "../services/auth.service.mjs";
+import type { ListsService } from "../services/lists.service.mjs";
+import { listsController } from "../controllers/lists.controller.mjs";
 
 const name = { type: "string", minLength: 1, maxLength: 80 };
 const money = {

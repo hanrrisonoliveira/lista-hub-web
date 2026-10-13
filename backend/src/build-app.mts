@@ -4,19 +4,19 @@ import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import type { PrismaClient } from "@prisma/client";
-import type { Config } from "./config.js";
-import { createDatabase } from "./database/client.js";
-import { AppError, registerErrorHandler } from "./middlewares/error-handler.js";
-import { authRoutes } from "./routes/auth.routes.js";
-import { AuthService } from "./services/auth.service.js";
-import { allowedOrigins } from "./middlewares/allowed-origins.js";
-import { listsRoutes } from "./routes/lists.routes.js";
-import { ListsService } from "./services/lists.service.js";
-import { registerDocumentation } from "./documentation.js";
-import { planningRoutes } from "./routes/planning.routes.js";
-import { PlanningService } from "./services/planning.service.js";
-import { createRecoveryMailer, type RecoveryMailer } from "./services/email.service.js";
-import { PasswordRecoveryService } from "./services/password-recovery.service.js";
+import type { Config } from "./config.mjs";
+import { createDatabase } from "./database/client.mjs";
+import { AppError, registerErrorHandler } from "./middlewares/error-handler.mjs";
+import { authRoutes } from "./routes/auth.routes.mjs";
+import { AuthService } from "./services/auth.service.mjs";
+import { allowedOrigins } from "./middlewares/allowed-origins.mjs";
+import { listsRoutes } from "./routes/lists.routes.mjs";
+import { ListsService } from "./services/lists.service.mjs";
+import { registerDocumentation } from "./documentation.mjs";
+import { planningRoutes } from "./routes/planning.routes.mjs";
+import { PlanningService } from "./services/planning.service.mjs";
+import { createRecoveryMailer, type RecoveryMailer } from "./services/email.service.mjs";
+import { PasswordRecoveryService } from "./services/password-recovery.service.mjs";
 
 export async function buildApp(
   config: Config,

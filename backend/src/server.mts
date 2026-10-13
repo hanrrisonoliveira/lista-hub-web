@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import { buildApp } from "./build-app.js";
-import { loadConfig } from "./config.js";
+import { buildApp } from "./build-app.mjs";
+import { loadConfig } from "./config.mjs";
 
 const config = loadConfig();
 

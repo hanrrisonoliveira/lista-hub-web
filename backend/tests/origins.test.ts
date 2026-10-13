@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { allowedOrigins } from "../src/middlewares/allowed-origins.js";
-import type { Config } from "../src/config.js";
+import { allowedOrigins } from "../src/middlewares/allowed-origins.mjs";
+import type { Config } from "../src/config.mjs";
 
 const config: Config = {
   nodeEnv: "development",

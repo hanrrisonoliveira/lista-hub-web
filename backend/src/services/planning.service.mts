@@ -1,7 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
-import { AppError } from "../middlewares/error-handler.js";
-import type { ItemInput } from "./lists.service.js";
-import { checkCatalogLimits, checkLimit, defaultLimits, maxItems, type AccountLimits } from "./security-limits.js";
+import { AppError } from "../middlewares/error-handler.mjs";
+import type { ItemInput } from "./lists.service.mjs";
+import { checkCatalogLimits, checkLimit, defaultLimits, maxItems, type AccountLimits } from "./security-limits.mjs";
 
 export const defaultCategory = "Sem categoria";
 export const predefinedCategories = [defaultCategory, "Hortifruti", "Carnes e peixes", "Laticínios", "Padaria", "Mercearia", "Bebidas", "Congelados", "Limpeza", "Higiene pessoal", "Pets", "Outros"];

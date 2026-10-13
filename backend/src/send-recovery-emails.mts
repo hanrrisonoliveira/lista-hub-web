@@ -1,7 +1,7 @@
-import { loadConfig } from "./config.js";
-import { createDatabase } from "./database/client.js";
-import { createRecoveryMailer } from "./services/email.service.js";
-import { PasswordRecoveryService } from "./services/password-recovery.service.js";
+import { loadConfig } from "./config.mjs";
+import { createDatabase } from "./database/client.mjs";
+import { createRecoveryMailer } from "./services/email.service.mjs";
+import { PasswordRecoveryService } from "./services/password-recovery.service.mjs";
 
 const config = loadConfig();
 const mailer = createRecoveryMailer(config);

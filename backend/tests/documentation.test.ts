@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import type { PrismaClient } from "@prisma/client";
-import { buildApp } from "../src/build-app.js";
+import { buildApp } from "../src/build-app.mjs";
 
 test("Swagger documenta as rotas e mantém proteção nas escritas", async () => {
   const app = await buildApp(

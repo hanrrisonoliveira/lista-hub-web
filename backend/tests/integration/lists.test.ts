@@ -1,9 +1,9 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { buildApp } from "../../src/build-app.js";
-import { loadConfig } from "../../src/config.js";
-import { createDatabase } from "../../src/database/client.js";
+import { buildApp } from "../../src/build-app.mjs";
+import { loadConfig } from "../../src/config.mjs";
+import { createDatabase } from "../../src/database/client.mjs";
 
 test("listas e itens persistem e respeitam proprietário, lista e validação", async () => {
   const config = loadConfig();

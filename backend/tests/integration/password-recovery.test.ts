@@ -5,12 +5,12 @@ import { test } from "node:test";
 import { Client } from "pg";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { buildApp } from "../../src/build-app.js";
-import { loadConfig } from "../../src/config.js";
-import { PasswordRecoveryService } from "../../src/services/password-recovery.service.js";
-import { tokenHash } from "../../src/services/auth.service.js";
-import { verifyPassword } from "../../src/services/password.service.js";
-import type { RecoveryMailer } from "../../src/services/email.service.js";
+import { buildApp } from "../../src/build-app.mjs";
+import { loadConfig } from "../../src/config.mjs";
+import { PasswordRecoveryService } from "../../src/services/password-recovery.service.mjs";
+import { tokenHash } from "../../src/services/auth.service.mjs";
+import { verifyPassword } from "../../src/services/password.service.mjs";
+import type { RecoveryMailer } from "../../src/services/email.service.mjs";
 
 test("recuperação preserva privacidade, entrega e repete e-mails, expira links e revoga sessões atomicamente", async () => {
   const config = loadConfig();

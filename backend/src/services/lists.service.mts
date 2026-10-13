@@ -1,7 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
-import { AppError } from "../middlewares/error-handler.js";
-import { registerLabels } from "./planning.service.js";
-import { checkLimit, defaultLimits, maxItems, type AccountLimits } from "./security-limits.js";
+import { AppError } from "../middlewares/error-handler.mjs";
+import { registerLabels } from "./planning.service.mjs";
+import { checkLimit, defaultLimits, maxItems, type AccountLimits } from "./security-limits.mjs";
 
 export interface ItemInput {
   name: string;

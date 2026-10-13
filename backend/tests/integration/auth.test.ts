@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { buildApp } from "../../src/build-app.js";
-import { loadConfig } from "../../src/config.js";
-import { createDatabase } from "../../src/database/client.js";
+import { buildApp } from "../../src/build-app.mjs";
+import { loadConfig } from "../../src/config.mjs";
+import { createDatabase } from "../../src/database/client.mjs";
 
 // Run only against the development/test database: all records created by this
 // suite have a unique email and are removed in finally (sessions cascade).

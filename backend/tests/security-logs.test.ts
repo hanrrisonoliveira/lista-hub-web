@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Fastify from "fastify";
-import { AppError, registerErrorHandler } from "../src/middlewares/error-handler.js";
+import { AppError, registerErrorHandler } from "../src/middlewares/error-handler.mjs";
 
 test("eventos de acesso negado usam a rota sem expor corpo, cookie ou parâmetros", async () => {
   const logs: string[] = [];

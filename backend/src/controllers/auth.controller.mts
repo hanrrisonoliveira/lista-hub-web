@@ -1,12 +1,12 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import type { Config } from "../config.js";
-import { sessionCookie } from "../middlewares/auth.js";
-import type { PasswordRecoveryService } from "../services/password-recovery.service.js";
+import type { Config } from "../config.mjs";
+import { sessionCookie } from "../middlewares/auth.mjs";
+import type { PasswordRecoveryService } from "../services/password-recovery.service.mjs";
 import type {
   AuthService,
   LoginInput,
   RegisterInput,
-} from "../services/auth.service.js";
+} from "../services/auth.service.mjs";
 
 export function authController(service: AuthService, config: Config, recovery: PasswordRecoveryService) {
   const cookieOptions = {

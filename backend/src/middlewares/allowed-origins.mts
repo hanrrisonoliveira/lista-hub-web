@@ -1,4 +1,4 @@
-import type { Config } from "../config.js";
+import type { Config } from "../config.mjs";
 
 export function allowedOrigins(config: Config): string[] {
   const origins = [config.webOrigin];

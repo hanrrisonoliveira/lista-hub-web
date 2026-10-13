@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   hashPassword,
   verifyPassword,
-} from "../src/services/password.service.js";
+} from "../src/services/password.service.mjs";
 
 test("hash usa salt único e verifica a senha sem armazenar texto puro", async () => {
   const password = "senha longa de teste";

@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Prisma, type PrismaClient } from "@prisma/client";
-import { AppError } from "../middlewares/error-handler.js";
-import { hashPassword, verifyPassword } from "./password.service.js";
-import { predefinedCategories } from "./planning.service.js";
+import { AppError } from "../middlewares/error-handler.mjs";
+import { hashPassword, verifyPassword } from "./password.service.mjs";
+import { predefinedCategories } from "./planning.service.mjs";
 
 export interface LoginInput {
   email: string;

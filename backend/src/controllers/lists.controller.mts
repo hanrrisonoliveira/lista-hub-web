@@ -3,7 +3,7 @@ import type {
   ItemInput,
   ListInput,
   ListsService,
-} from "../services/lists.service.js";
+} from "../services/lists.service.mjs";
 
 type Params = { id: string; itemId: string };
 type Request<B = never> = FastifyRequest<{ Params: Params; Body: B }>;

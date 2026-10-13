@@ -1,9 +1,9 @@
 import type { FastifyInstance } from "fastify";
-import type { Config } from "../config.js";
-import { authController } from "../controllers/auth.controller.js";
-import { requireAuth } from "../middlewares/auth.js";
-import type { AuthService } from "../services/auth.service.js";
-import type { PasswordRecoveryService } from "../services/password-recovery.service.js";
+import type { Config } from "../config.mjs";
+import { authController } from "../controllers/auth.controller.mjs";
+import { requireAuth } from "../middlewares/auth.mjs";
+import type { AuthService } from "../services/auth.service.mjs";
+import type { PasswordRecoveryService } from "../services/password-recovery.service.mjs";
 
 const userResponse = {
   type: "object",

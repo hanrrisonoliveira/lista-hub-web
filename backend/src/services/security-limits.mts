@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { AppError } from "../middlewares/error-handler.js";
+import { AppError } from "../middlewares/error-handler.mjs";
 
 export const defaultLimits = { maxLists: 100, maxCategories: 200, maxBrands: 500 };
 export type AccountLimits = typeof defaultLimits;

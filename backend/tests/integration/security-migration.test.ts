@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { Client } from "pg";
-import { loadConfig } from "../../src/config.js";
+import { loadConfig } from "../../src/config.mjs";
 
 test("migration invalida sessões antigas, rollback preserva dados e permite reaplicação", async () => {
   const config = loadConfig();

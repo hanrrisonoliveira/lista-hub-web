@@ -67,7 +67,7 @@ e cookies na mesma origem. Não há chamadas entre funções de serviços, porta
 não há bindings internos. Não configure URLs internas em variáveis `VITE_*`.
 O `API_PROXY_TARGET` do Vite continua exclusivo do desenvolvimento local/Docker.
 
-O entrypoint do backend é `src/server.mts`; `src/build-app.ts` apenas constrói a
+O entrypoint do backend é `src/server.mts`; `src/build-app.mts` apenas constrói a
 aplicação. A fábrica fica fora dos nomes de entrypoint detectados pelo Fastify
 na Vercel, para que a CLI selecione o servidor que realmente escuta requisições.
 Seu build gera o Prisma Client antes de compilar. O frontend gera `dist`.
@@ -75,9 +75,9 @@ O build do backend limpa `dist` antes de compilar, para remover saídas antigas
 de arquivos renomeados, como `server.js` após a migração para `server.mjs`.
 Os dois serviços usam `npm ci --include=dev` para instalar as ferramentas de
 build (TypeScript, Vite e Prisma), inclusive com `NODE_ENV=production`.
-O entrypoint `.mts` compila para `server.mjs`, explicitamente ESM. O backend inclui
-seu `package.json` no pacote da função para preservar `type: module` nos arquivos
-internos `.js`. Mantenha o pacote npm e o lockfile em `backend`, sem outro
+Todos os módulos da API usam `.mts` e compilam para `.mjs`, explicitamente ESM,
+incluindo os imports internos. O backend inclui seu `package.json` no pacote da
+função. Mantenha o pacote npm e o lockfile em `backend`, sem outro
 `package.json` em `src`, para que a instalação use o diretório correto.
 As rotas `/docs`, `/docs/json`, `/docs/yaml`, `/health` e `/health/ready` não são
 encaminhadas publicamente ao backend nesta configuração. Swagger e health checks
