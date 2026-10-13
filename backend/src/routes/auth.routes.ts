@@ -3,6 +3,7 @@ import type { Config } from "../config.js";
 import { authController } from "../controllers/auth.controller.js";
 import { requireAuth } from "../middlewares/auth.js";
 import type { AuthService } from "../services/auth.service.js";
+import type { PasswordRecoveryService } from "../services/password-recovery.service.js";
 
 const userResponse = {
   type: "object",
@@ -31,8 +32,29 @@ export function authRoutes(
   app: FastifyInstance,
   service: AuthService,
   config: Config,
+  recovery: PasswordRecoveryService,
 ) {
-  const controller = authController(service, config);
+  const controller = authController(service, config, recovery);
+
+  app.post<{ Body: { email: string } }>("/api/auth/forgot-password", {
+    config: { rateLimit: { max: 5, timeWindow: "1 minute" } },
+    schema: {
+      body: { type: "object", additionalProperties: false, required: ["email"], properties: { email: credentials.email } },
+      response: {
+        202: { type: "object", required: ["message"], properties: { message: { type: "string" } } },
+      },
+    },
+  }, controller.forgotPassword);
+  app.post<{ Body: { token: string; password: string } }>("/api/auth/reset-password", {
+    config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+    schema: {
+      body: {
+        type: "object", additionalProperties: false, required: ["token", "password"],
+        properties: { token: { type: "string", minLength: 43, maxLength: 43, pattern: "^[A-Za-z0-9_-]{43}$" }, password: credentials.password },
+      },
+      response: { 204: { type: "null" } },
+    },
+  }, controller.resetPassword);
 
   app.post(
     "/api/auth/register",

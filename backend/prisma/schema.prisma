@@ -18,6 +18,8 @@ model User {
   categories      Category[]
   brands          Brand[]
   monthlyTemplate MonthlyTemplate?
+  passwordResetTokens PasswordResetToken[]
+  recoveryEmails RecoveryEmail[]
 }
 
 model Category {
@@ -111,4 +113,37 @@ model LoginThrottle {
   expiresAt DateTime
 
   @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String @id @default(uuid()) @db.Uuid
+  tokenHash String @unique @db.Char(64)
+  userId    String @db.Uuid
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model RecoveryThrottle {
+  key       String @id @db.Char(64)
+  attempts  Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model RecoveryEmail {
+  id            String @id @default(uuid()) @db.Uuid
+  userId        String @db.Uuid
+  kind          String @db.VarChar(20)
+  attempts      Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  createdAt     DateTime @default(now())
+  user          User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind])
+  @@index([nextAttemptAt])
 }

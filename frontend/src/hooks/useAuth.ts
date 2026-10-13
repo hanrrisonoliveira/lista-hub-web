@@ -18,6 +18,7 @@ export function useAuth() {
         if (active) setUser(user)
       })
       .catch((error: unknown) => {
+        if (active && error instanceof AuthError && error.status === 401) setUser(null)
         if (active && !(error instanceof AuthError && error.status === 401))
           setError('Não foi possível conectar ao servidor. Tente novamente.')
       })

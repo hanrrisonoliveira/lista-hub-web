@@ -1,13 +1,14 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Config } from "../config.js";
 import { sessionCookie } from "../middlewares/auth.js";
+import type { PasswordRecoveryService } from "../services/password-recovery.service.js";
 import type {
   AuthService,
   LoginInput,
   RegisterInput,
 } from "../services/auth.service.js";
 
-export function authController(service: AuthService, config: Config) {
+export function authController(service: AuthService, config: Config, recovery: PasswordRecoveryService) {
   const cookieOptions = {
     httpOnly: true,
     secure: config.nodeEnv === "production",
@@ -29,6 +30,16 @@ export function authController(service: AuthService, config: Config) {
   }
 
   return {
+    async forgotPassword(request: FastifyRequest<{ Body: { email: string } }>, reply: FastifyReply) {
+      return reply.code(202).send(await recovery.request(request.body.email));
+    },
+    async resetPassword(request: FastifyRequest<{ Body: { token: string; password: string } }>, reply: FastifyReply) {
+      await recovery.reset(request.body.token, request.body.password);
+      reply.clearCookie(sessionCookie, cookieOptions);
+      request.log.info({ event: "password_reset_success" }, "Senha redefinida e sessões revogadas");
+
+      return reply.code(204).send();
+    },
     async register(
       request: FastifyRequest<{ Body: RegisterInput }>,
       reply: FastifyReply,
