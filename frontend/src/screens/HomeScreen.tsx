@@ -26,7 +26,14 @@ import { DashboardScreen } from './DashboardScreen'
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 type Filter = 'all' | 'pending' | 'purchased'
 
-export function HomeScreen() {
+type HomeScreenProps = {
+  userName: string
+  onSignOut: () => Promise<void>
+  leaving: boolean
+  logoutError: string
+}
+
+export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeScreenProps) {
   const {
     lists,
     selectedList,
@@ -171,7 +178,7 @@ export function HomeScreen() {
         }}
       />
       <div className="min-w-0">
-        <header className="flex min-h-18 items-center justify-between gap-4 border-b border-slate-200 bg-white px-5 sm:px-8">
+        <header className="flex min-h-18 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-3 sm:px-8">
           <p className="text-sm text-slate-500">
             Meu espaço{' '}
             <span className="mx-2 text-slate-300" aria-hidden="true">
@@ -189,10 +196,27 @@ export function HomeScreen() {
                       : selectedList?.name}
             </span>
           </p>
-          <span className="hidden items-center gap-2 rounded-full bg-sage-50 px-3 py-2 text-xs font-medium text-sage-900 sm:flex">
-            <span className="size-2 rounded-full bg-sage-600" />
-            Seu planejamento começa aqui
-          </span>
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:ml-auto">
+            <span className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-sage-50 px-3 py-2 text-xs font-medium text-sage-900">
+              <span className="size-2 shrink-0 rounded-full bg-sage-600" aria-hidden="true" />
+              <span className="truncate" title={userName}>
+                Olá, {userName}
+              </span>
+            </span>
+            <button
+              type="button"
+              disabled={leaving}
+              onClick={onSignOut}
+              className="min-h-11 shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-sage-700 hover:bg-sage-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700 disabled:cursor-wait disabled:opacity-60"
+            >
+              {leaving ? 'Saindo…' : 'Sair'}
+            </button>
+            {logoutError && (
+              <p role="alert" className="w-full text-sm text-red-700">
+                {logoutError}
+              </p>
+            )}
+          </div>
         </header>
         <main
           key={screenKey}

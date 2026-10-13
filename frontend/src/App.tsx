@@ -35,23 +35,12 @@ export default function App() {
     }
   }
   return (
-    <>
-      <div className="flex flex-wrap items-center justify-end gap-3 border-b border-slate-200 bg-white px-5 py-2 text-sm">
-        <span className="max-w-64 truncate">Olá, {user.name}</span>
-        <button
-          disabled={leaving}
-          onClick={logout}
-          className="rounded-lg px-3 py-2 font-semibold text-sage-700 hover:bg-sage-50"
-        >
-          {leaving ? 'Saindo…' : 'Sair'}
-        </button>
-        {logoutError && (
-          <p role="alert" className="text-red-700">
-            {logoutError}
-          </p>
-        )}
-      </div>
-      <HomeScreen key={user.id} />
-    </>
+    <HomeScreen
+      key={user.id}
+      userName={user.name}
+      onSignOut={logout}
+      leaving={leaving}
+      logoutError={logoutError}
+    />
   )
 }
