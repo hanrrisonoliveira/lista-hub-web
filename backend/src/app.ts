@@ -30,7 +30,15 @@ export async function buildApp(
         }
       : false,
     bodyLimit: 16384,
-    ajv: { customOptions: { removeAdditional: false, coerceTypes: false } },
+    ajv: {
+      customOptions: {
+        removeAdditional: false,
+        coerceTypes: false,
+        // Decimal amounts such as 18.90 can have a fractional remainder in
+        // binary arithmetic when divided by 0.01.
+        multipleOfPrecision: 8,
+      },
+    },
   });
   registerErrorHandler(app);
   await app.register(cookie);

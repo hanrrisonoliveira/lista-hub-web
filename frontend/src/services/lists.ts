@@ -4,7 +4,10 @@ async function request<T>(path = '', method = 'GET', body?: unknown): Promise<T>
   const response = await fetch(`/api/lists${path}`, {
     method,
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Listahub' },
+    headers: {
+      'X-Requested-With': 'Listahub',
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (response.status === 204) return undefined as T

@@ -53,7 +53,20 @@ test('listas enviam a sessão e preservam erros sem confirmar gravações', asyn
     status = 204
     assert.equal(await listsApi.removeItem(list.id, 'item-id'), undefined)
     assert.equal(calls.at(-1)?.options?.method, 'DELETE')
+    assert.equal(calls.at(-1)?.options?.body, undefined)
+    assert.equal(
+      (calls.at(-1)?.options?.headers as Record<string, string>)['Content-Type'],
+      undefined,
+    )
+    assert.equal(
+      (calls.at(-1)?.options?.headers as Record<string, string>)['X-Requested-With'],
+      'Listahub',
+    )
     assert.equal(await listsApi.remove(list.id), undefined)
+    assert.equal(
+      (calls.at(-1)?.options?.headers as Record<string, string>)['Content-Type'],
+      undefined,
+    )
   } finally {
     globalThis.fetch = original
   }

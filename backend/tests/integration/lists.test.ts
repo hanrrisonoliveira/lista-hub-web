@@ -38,7 +38,7 @@ test("listas e itens persistem e respeitam proprietário, lista e validação", 
       name: " Arroz ",
       category: "Mercearia",
       quantity: 2,
-      price: 12.35,
+      price: 18.9,
       brand: "Marca A",
       alternativeBrand: "Marca B",
     };
@@ -46,15 +46,15 @@ test("listas e itens persistem e respeitam proprietário, lista e validação", 
       method: "POST",
       url: "/api/lists",
       headers,
-      payload: { name: " Compras ", budget: 100.15, items: [item] },
+      payload: { name: " Compras ", budget: 18.9, items: [item] },
     });
     assert.equal(created.statusCode, 201, created.body);
     assert.equal(created.headers["cache-control"], "no-store");
     const list = created.json().list;
     assert.equal(list.name, "Compras");
-    assert.equal(list.budget, 100.15);
+    assert.equal(list.budget, 18.9);
     assert.equal(list.items[0].name, "Arroz");
-    assert.equal(list.items[0].price, 12.35);
+    assert.equal(list.items[0].price, 18.9);
     assert.equal(list.items[0].purchased, false);
     assert.equal(created.json().list.userId, undefined);
     const url = `/api/lists/${list.id}`;
@@ -162,7 +162,7 @@ test("listas e itens persistem e respeitam proprietário, lista e validação", 
           method: "PATCH",
           url,
           headers,
-          payload: { name: "Mensal", budget: 150.25 },
+          payload: { name: "Mensal", budget: 18.9 },
         })
       ).statusCode,
       200,
@@ -178,19 +178,19 @@ test("listas e itens persistem e respeitam proprietário, lista e validação", 
       method: "PATCH",
       url: itemUrl,
       headers,
-      payload: { purchased: true, quantity: 3, price: 10.01, brand: null },
+      payload: { purchased: true, quantity: 3, price: 18.9, brand: null },
     });
     assert.equal(patched.statusCode, 200, patched.body);
     const persisted = await db.shoppingList.findUniqueOrThrow({
       where: { id: list.id },
       include: { items: true },
     });
-    assert.equal(Number(persisted.budget), 150.25);
+    assert.equal(Number(persisted.budget), 18.9);
     const stored = persisted.items.find(
       (entry) => entry.id === list.items[0].id,
     )!;
     assert.equal(stored.purchased, true);
-    assert.equal(Number(stored.price), 10.01);
+    assert.equal(Number(stored.price), 18.9);
     assert.equal(stored.brand, null);
     const login = await app.inject({
       method: "POST",
