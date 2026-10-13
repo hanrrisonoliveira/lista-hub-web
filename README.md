@@ -108,9 +108,20 @@ Production e Preview:
 Não importe o `.env` local como configuração de produção. Use banco e credenciais
 de teste nos previews, sem colocar segredos em variáveis públicas `VITE_*`.
 
-Antes de liberar a aplicação, aplique as migrations com `npm run db:deploy`
-em `backend`, apontando para o banco do ambiente correto, em uma etapa controlada.
-O build não aplica migrations. Configure um worker/agendador externo para executar
+Em cada deploy da Vercel, o backend gera o Prisma Client, compila a API e executa
+`npm run db:deploy` (`prisma migrate deploy`). Somente as migrations pendentes
+versionadas em `backend/prisma/migrations` são aplicadas. Se a compilação falhar,
+as migrations não são executadas; se uma migration falhar, o build falha e a nova
+versão não é publicada. A conexão usada é `DATABASE_URL` do ambiente do deploy.
+Configure bancos separados para Production e Preview: ambos executam esse comando,
+e previews não devem usar a conexão de produção. Novas mudanças de schema precisam
+de migrations criadas em desenvolvimento e commitadas junto com o código.
+Como o banco é alterado antes da publicação, mantenha as migrations compatíveis
+com a versão ainda em execução; reverter um deploy não reverte o banco.
+Para aplicar manualmente fora da Vercel, use `npm run db:deploy` em `backend`,
+confirmando o banco de destino antes de executar.
+
+Configure um worker/agendador externo para executar
 `npm run emails:process` em `backend` regularmente, com as mesmas variáveis do
 ambiente de destino. Sem esse processamento, os e-mails ficam na fila e a
 recuperação de senha não fica operacional. Um deploy da API não cria esse worker.

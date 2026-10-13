@@ -7,7 +7,7 @@
       "entrypoint": "src/server.mts",
       "outputDirectory": ".",
       "installCommand": "npm ci --include=dev",
-      "buildCommand": "npm run db:generate && npm run build",
+      "buildCommand": "npm run db:generate && npm run build && npm run db:deploy",
       "functions": {
         "src/server.mts": {
           "includeFiles": "package.json"
