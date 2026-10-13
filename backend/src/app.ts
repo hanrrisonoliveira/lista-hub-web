@@ -1,0 +1,67 @@
+import Fastify from "fastify";
+import cookie from "@fastify/cookie";
+import cors from "@fastify/cors";
+import helmet from "@fastify/helmet";
+import rateLimit from "@fastify/rate-limit";
+import type { PrismaClient } from "@prisma/client";
+import type { Config } from "./config.js";
+import { createDatabase } from "./database/client.js";
+import { AppError, registerErrorHandler } from "./middlewares/error-handler.js";
+import { authRoutes } from "./routes/auth.routes.js";
+import { AuthService } from "./services/auth.service.js";
+
+export async function buildApp(
+  config: Config,
+  database?: PrismaClient,
+  logger = true,
+) {
+  const db = database ?? createDatabase(config.databaseUrl);
+  const app = Fastify({
+    logger: logger
+      ? {
+          redact: [
+            "req.headers.cookie",
+            "req.headers.authorization",
+            'res.headers["set-cookie"]',
+          ],
+        }
+      : false,
+    bodyLimit: 16384,
+    ajv: { customOptions: { removeAdditional: false, coerceTypes: false } },
+  });
+  registerErrorHandler(app);
+  await app.register(cookie);
+  await app.register(cors, { origin: config.webOrigin, credentials: true });
+  await app.register(helmet);
+  await app.register(rateLimit, { max: 100, timeWindow: "1 minute" });
+  app.decorateRequest("authUser", null);
+  app.addHook("onRequest", async (request, reply) => {
+    if (request.url.startsWith("/api/auth"))
+      reply.header("Cache-Control", "no-store");
+    if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+      // CORS alone does not prevent requests from changing state. Check origin
+      // and a custom header (which requires a browser preflight) before writes.
+      if (
+        (request.headers.origin &&
+          request.headers.origin !== config.webOrigin) ||
+        request.headers["x-requested-with"] !== "Listahub"
+      ) {
+        throw new AppError(
+          403,
+          "FORBIDDEN_ORIGIN",
+          "Origem da requisição não permitida.",
+        );
+      }
+    }
+  });
+  authRoutes(app, new AuthService(db, config.sessionTtlDays), config);
+  app.get("/health", async () => ({ status: "ok" }));
+  app.get("/health/ready", async () => {
+    await db.$queryRaw`SELECT 1`;
+    return { status: "ok" };
+  });
+  app.addHook("onClose", async () => {
+    await db.$disconnect();
+  });
+  return app;
+}
