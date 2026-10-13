@@ -79,6 +79,9 @@ Todos os módulos da API usam `.mts` e compilam para `.mjs`, explicitamente ESM,
 incluindo os imports internos. O backend inclui seu `package.json` no pacote da
 função. Mantenha o pacote npm e o lockfile em `backend`, sem outro
 `package.json` em `src`, para que a instalação use o diretório correto.
+Em Services, o backend usa `outputDirectory: "."` para que o builder compile
+o entrypoint em `src` em vez de mover a saída `dist` para a raiz da função e
+separá-la de suas dependências. O build TypeScript continua verificando a API.
 As rotas `/docs`, `/docs/json`, `/docs/yaml`, `/health` e `/health/ready` não são
 encaminhadas publicamente ao backend nesta configuração. Swagger e health checks
 continuam disponíveis ao acessar a API diretamente no desenvolvimento local.
