@@ -1,0 +1,197 @@
+import { useState, type FormEvent } from 'react'
+import { Icon } from '../components/Icon'
+import { AuthError } from '../services/auth'
+
+interface LoginScreenProps {
+  onSignIn: (email: string, password: string, name?: string) => Promise<void>
+}
+
+export function LoginScreen({ onSignIn }: LoginScreenProps) {
+  const [register, setRegister] = useState(false)
+  const [visible, setVisible] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending) return
+    const data = new FormData(event.currentTarget)
+    setPending(true)
+    setError('')
+    try {
+      await onSignIn(
+        String(data.get('email')).trim(),
+        String(data.get('password')),
+        register ? String(data.get('name')).trim() : undefined,
+      )
+    } catch (error) {
+      setError(
+        error instanceof AuthError
+          ? error.message
+          : 'Não foi possível conectar ao servidor. Tente novamente.',
+      )
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <main className="grid min-h-dvh lg:grid-cols-2">
+      <section
+        className="relative hidden flex-col justify-between overflow-hidden bg-sage-900 p-12 text-white lg:flex xl:p-20"
+        aria-label="Sobre o ListaHub"
+      >
+        <div className="flex items-center gap-3 text-2xl font-extrabold">
+          <Icon name="basket" className="size-8" />
+          ListaHub.
+        </div>
+        <div className="relative z-10 max-w-lg py-16">
+          <p className="mb-5 text-xs font-bold tracking-widest text-sage-200">
+            MAIS ORGANIZAÇÃO. MAIS TRANQUILIDADE.
+          </p>
+          <h1 className="text-5xl font-extrabold leading-tight tracking-tight">
+            Suas compras,
+            <br />
+            em ordem.
+          </h1>
+          <p className="mt-6 max-w-sm text-lg leading-8 text-sage-200">
+            Um espaço para planejar suas listas e acompanhar cada compra com mais clareza.
+          </p>
+          <div className="mt-10 rounded-2xl border border-white/15 bg-white/5 p-6">
+            <div className="flex items-center gap-3 font-semibold">
+              <Icon name="list" />
+              Tudo começa com uma boa lista
+            </div>
+            <p className="mt-3 text-sm leading-6 text-sage-200">
+              Organize os produtos, escolha suas marcas e planeje o orçamento do próximo mercado.
+            </p>
+          </div>
+        </div>
+        <p className="text-sm text-sage-200">Um pouco mais de organização no seu dia.</p>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-40 -right-40 size-[480px] rounded-full border-[80px] border-white/5"
+        />
+      </section>
+      <section className="flex items-center justify-center px-6 py-12 sm:px-12">
+        <div className="w-full max-w-sm">
+          <div className="mb-12 flex items-center gap-3 text-2xl font-extrabold lg:hidden">
+            <span className="rounded-xl bg-sage-700 p-3 text-white">
+              <Icon name="basket" />
+            </span>
+            Lista<span className="-ml-3 text-sage-700">Hub.</span>
+          </div>
+          <p className="mb-3 text-xs font-bold tracking-widest text-sage-700">
+            SEU PLANEJAMENTO EM UM SÓ LUGAR
+          </p>
+          <h2 className="text-3xl font-extrabold tracking-tight">
+            {register ? 'Crie sua conta' : 'Bem-vindo de volta'}
+          </h2>
+          <p className="mt-3 text-sm leading-6 text-slate-600">
+            {register
+              ? 'Comece a organizar suas compras com o ListaHub.'
+              : 'Entre na sua conta para acessar o ListaHub.'}
+          </p>
+          <form
+            key={String(register)}
+            onSubmit={submit}
+            className="mt-8 space-y-5"
+            aria-busy={pending}
+          >
+            <fieldset disabled={pending} className="space-y-5 disabled:opacity-70">
+              {register && (
+                <label className="block text-sm font-semibold" htmlFor="auth-name">
+                  Nome
+                  <input
+                    id="auth-name"
+                    name="name"
+                    required
+                    maxLength={80}
+                    autoComplete="name"
+                    className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3"
+                    placeholder="Como podemos chamar você?"
+                  />
+                </label>
+              )}
+              <label className="block text-sm font-semibold" htmlFor="auth-email">
+                E-mail
+                <input
+                  id="auth-email"
+                  name="email"
+                  type="email"
+                  required
+                  maxLength={254}
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3"
+                  placeholder="voce@exemplo.com"
+                />
+              </label>
+              <div>
+                <label htmlFor="auth-password" className="text-sm font-semibold">
+                  Senha
+                </label>
+                <div className="relative mt-2">
+                  <input
+                    id="auth-password"
+                    name="password"
+                    type={visible ? 'text' : 'password'}
+                    required
+                    minLength={10}
+                    maxLength={128}
+                    autoComplete={register ? 'new-password' : 'current-password'}
+                    aria-describedby={register ? 'password-help' : undefined}
+                    className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-4 pr-24"
+                  />
+                  <button
+                    type="button"
+                    aria-pressed={visible}
+                    onClick={() => setVisible(!visible)}
+                    className="absolute inset-y-0 right-2 px-3 text-xs font-semibold text-sage-700"
+                  >
+                    {visible ? 'Ocultar' : 'Mostrar'}
+                  </button>
+                </div>
+                {register && (
+                  <p id="password-help" className="mt-2 text-xs text-slate-500">
+                    Use de 10 a 128 caracteres.
+                  </p>
+                )}
+              </div>
+            </fieldset>
+            {error && (
+              <p
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+              >
+                {error}
+              </p>
+            )}
+            <button
+              disabled={pending}
+              className="primary-button w-full justify-center disabled:cursor-wait disabled:opacity-60"
+            >
+              {pending ? 'Aguarde…' : register ? 'Criar conta' : 'Entrar'}
+              {!pending && <Icon name="arrow" />}
+            </button>
+          </form>
+          <p className="mt-7 text-center text-sm text-slate-600">
+            {register ? 'Já tem uma conta?' : 'Ainda não tem uma conta?'}{' '}
+            <button
+              disabled={pending}
+              onClick={() => {
+                setRegister(!register)
+                setError('')
+                setVisible(false)
+              }}
+              className="font-semibold text-sage-700 underline underline-offset-4"
+            >
+              {register ? 'Entrar' : 'Criar conta'}
+            </button>
+          </p>
+        </div>
+      </section>
+    </main>
+  )
+}

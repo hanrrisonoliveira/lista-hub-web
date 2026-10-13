@@ -108,10 +108,11 @@ usar o cookie retornado, enviando o mesmo header nas escritas.
 
 ## Escopo desta entrega
 
-A API de autenticação está preparada; o frontend ainda usa as telas atuais e
-não exige login. Os dados de listas ainda ficam em memória e os demais cadastros
-em armazenamento local. A integração visual de cadastro/login, recuperação de
-senha, verificação de email e compartilhamento serão entregas posteriores.
+O frontend oferece login, cadastro e logout integrados à API e restaura a sessão
+ao abrir o aplicativo. Os dados de listas ainda ficam em memória e os demais
+cadastros em armazenamento local do navegador, sem separação por conta nesta etapa.
+Persistência das compras por usuário, recuperação de senha, verificação de email
+e compartilhamento serão entregas posteriores.
 
 ## Verificação
 
