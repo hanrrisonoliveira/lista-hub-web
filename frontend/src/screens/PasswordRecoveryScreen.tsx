@@ -74,7 +74,7 @@ export function PasswordRecoveryScreen({ route, onBack }: PasswordRecoveryScreen
             : invalid
               ? 'Este link não pode ser utilizado. Solicite uma nova recuperação para continuar.'
               : isReset
-                ? 'Escolha uma senha de 10 a 128 caracteres e confirme abaixo.'
+                ? 'Escolha uma senha com pelo menos 8 caracteres e confirme abaixo.'
                 : 'Informe o e-mail da sua conta para receber um link de redefinição.'}
         </p>
         {!success && !invalid && (
@@ -85,12 +85,12 @@ export function PasswordRecoveryScreen({ route, onBack }: PasswordRecoveryScreen
                   <label className="block text-sm font-semibold">
                     Nova senha
                     <input className="field mt-2" name="password" type={visible ? 'text' : 'password'}
-                      autoComplete="off" minLength={10} maxLength={128} required />
+                      autoComplete="off" minLength={8} maxLength={30} required />
                   </label>
                   <label className="block text-sm font-semibold">
                     Confirme a nova senha
                     <input ref={confirmation} className="field mt-2" name="confirmation"
-                      type={visible ? 'text' : 'password'} autoComplete="off" minLength={10} maxLength={128}
+                      type={visible ? 'text' : 'password'} autoComplete="off" minLength={8} maxLength={30}
                       aria-invalid={mismatch} aria-describedby={mismatch ? 'recovery-error' : undefined} required />
                   </label>
                   <button type="button" className="min-h-11 text-sm font-semibold text-brand-700"

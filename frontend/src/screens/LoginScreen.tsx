@@ -141,8 +141,8 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
                     name="password"
                     type={visible ? 'text' : 'password'}
                     required
-                    minLength={10}
-                    maxLength={128}
+                    minLength={register ? 8 : 1}
+                    maxLength={register ? 30 : 128}
                     autoComplete="off"
                     aria-describedby={register ? 'password-help' : undefined}
                     className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-4 pr-24"
@@ -158,7 +158,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
                 </div>
                 {register && (
                   <p id="password-help" className="mt-2 text-xs text-slate-500">
-                    Use de 10 a 128 caracteres.
+                    Use pelo menos 8 caracteres.
                   </p>
                 )}
               </div>
