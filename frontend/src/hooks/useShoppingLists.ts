@@ -1,106 +1,162 @@
-import { useState } from 'react'
-import { replaceItemCategory } from '../services/categoryStorage'
+﻿import { useEffect, useRef, useState } from 'react'
+import { listsApi } from '../services/lists'
 import { swapProductBrand } from '../services/productBrands'
-import { replaceItemBrand } from '../services/brandStorage'
 import type { MonthlyTemplate, ShoppingItem, ShoppingList } from '../types/shopping'
-
 export function useShoppingLists() {
-  const [lists, setLists] = useState<ShoppingList[]>([
-    { id: 'weekly', name: 'Compras da semana', budget: 0, items: [] },
-  ])
+  const [lists, setLists] = useState<ShoppingList[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
+  const active = useRef(true)
+  const locked = useRef(false)
   const selectedList = lists.find((list) => list.id === selectedId) ?? null
-
-  function updateList(update: (list: ShoppingList) => ShoppingList) {
-    setLists((current) => current.map((list) => (list.id === selectedId ? update(list) : list)))
-  }
-
-  function createList(name: string) {
-    const id = crypto.randomUUID()
-    setLists((current) => [...current, { id, name, budget: 0, items: [] }])
-    setSelectedId(id)
-  }
-
-  function addItem(item: Omit<ShoppingItem, 'id' | 'purchased'>) {
-    updateList((list) => ({
-      ...list,
-      items: [...list.items, { ...item, id: crypto.randomUUID(), purchased: false }],
-    }))
-  }
-
-  function createFromTemplate(template: MonthlyTemplate, name: string) {
-    const id = crypto.randomUUID()
-    const list: ShoppingList = {
-      id,
-      name,
-      budget: 0,
-      items: template.items.map((item) => ({ ...item, id: crypto.randomUUID(), purchased: false })),
+  useEffect(() => {
+    active.current = true
+    let current = true
+    setLoading(true)
+    setError('')
+    listsApi
+      .all()
+      .then(({ lists }) => {
+        if (current) setLists(lists)
+      })
+      .catch((e: unknown) => {
+        if (current)
+          setError(e instanceof Error ? e.message : 'Não foi possível carregar suas listas.')
+      })
+      .finally(() => {
+        if (current) setLoading(false)
+      })
+    return () => {
+      current = false
+      active.current = false
     }
-    setLists((current) => [...current, list])
-    setSelectedId(id)
+  }, [retry])
+  async function mutate(work: () => Promise<void>) {
+    if (locked.current) throw new Error('Aguarde a operação em andamento.')
+    locked.current = true
+    setBusy(true)
+    setError('')
+    try {
+      await work()
+    } catch (e) {
+      if (active.current)
+        setError(e instanceof Error ? e.message : 'Não foi possível salvar os dados.')
+      throw e
+    } finally {
+      locked.current = false
+      if (active.current) setBusy(false)
+    }
   }
-
-  function toggleItem(id: string) {
-    updateList((list) => ({
-      ...list,
-      items: list.items.map((item) =>
-        item.id === id ? { ...item, purchased: !item.purchased } : item,
-      ),
-    }))
+  function accept(list: ShoppingList) {
+    if (active.current)
+      setLists((current) => current.map((entry) => (entry.id === list.id ? list : entry)))
   }
-
-  function renameItem(id: string, name: string) {
-    const trimmed = name.trim()
-    if (!trimmed) return
-    updateList((list) => ({
-      ...list,
-      items: list.items.map((item) => (item.id === id ? { ...item, name: trimmed } : item)),
-    }))
+  const create = (name: string, items: Omit<ShoppingItem, 'id' | 'purchased'>[] = []) =>
+    mutate(async () => {
+      const { list } = await listsApi.create(name, items)
+      if (active.current) {
+        setLists((current) => [...current, list])
+        setSelectedId(list.id)
+      }
+    })
+  const updateItem = (
+    id: string,
+    data: Partial<ShoppingItem> | { brand?: string | null; alternativeBrand?: string | null },
+  ) =>
+    mutate(async () => {
+      if (!selectedList) throw new Error('Selecione uma lista.')
+      accept((await listsApi.updateItem(selectedList.id, id, data)).list)
+    })
+  async function replace(field: 'category' | 'brand', current: string, next?: string) {
+    await mutate(async () => {
+      for (const list of lists)
+        for (const item of list.items) {
+          const data =
+            field === 'category'
+              ? item.category === current
+                ? { category: next! }
+                : null
+              : {
+                  ...(item.brand?.toLocaleLowerCase('pt-BR') === current.toLocaleLowerCase('pt-BR')
+                    ? { brand: next ?? null }
+                    : {}),
+                  ...(item.alternativeBrand?.toLocaleLowerCase('pt-BR') ===
+                  current.toLocaleLowerCase('pt-BR')
+                    ? { alternativeBrand: next ?? null }
+                    : {}),
+                }
+          if (data && Object.keys(data).length)
+            accept((await listsApi.updateItem(list.id, item.id, data)).list)
+        }
+    })
   }
-
-  function setBudget(budget: number) {
-    updateList((list) => ({ ...list, budget }))
-  }
-
-  function useAlternativeBrand(id: string) {
-    updateList((list) => ({
-      ...list,
-      items: list.items.map((item) =>
-        item.id === id && !item.purchased ? swapProductBrand(item) : item,
-      ),
-    }))
-  }
-
-  function removeList(id: string) {
-    setLists((current) => current.filter((list) => list.id !== id))
-    setSelectedId((current) => (current === id ? null : current))
-  }
-
-  function replaceCategory(current: string, next: string) {
-    setLists((existing) =>
-      existing.map((list) => ({ ...list, items: replaceItemCategory(list.items, current, next) })),
-    )
-  }
-
-  function replaceBrand(current: string, next?: string) {
-    setLists((existing) =>
-      existing.map((list) => ({ ...list, items: replaceItemBrand(list.items, current, next) })),
-    )
-  }
-
   return {
     lists,
     selectedList,
     setSelectedId,
-    createList,
-    createFromTemplate,
-    addItem,
-    renameItem,
-    toggleItem,
-    useAlternativeBrand,
-    setBudget,
-    removeList,
-    replaceCategory,
-    replaceBrand,
+    loading,
+    busy,
+    error,
+    reload: () => setRetry((value) => value + 1),
+    createList: (name: string) => create(name),
+    createFromTemplate: (template: MonthlyTemplate, name: string) =>
+      create(
+        name,
+        template.items.map(({ id: _id, ...item }) => item),
+      ),
+    addItem: (item: Omit<ShoppingItem, 'id' | 'purchased'>) =>
+      mutate(async () => {
+        if (!selectedList) throw new Error('Selecione uma lista.')
+        accept((await listsApi.addItem(selectedList.id, item)).list)
+      }),
+    renameItem: (id: string, name: string) => updateItem(id, { name }),
+    editItem: updateItem,
+    renameList: (name: string) =>
+      mutate(async () => {
+        if (!selectedList) throw new Error('Selecione uma lista.')
+        accept((await listsApi.update(selectedList.id, { name })).list)
+      }),
+    toggleItem: (id: string) =>
+      updateItem(id, { purchased: !selectedList?.items.find((item) => item.id === id)?.purchased }),
+    useAlternativeBrand: (id: string) => {
+      const item = selectedList?.items.find((item) => item.id === id)
+      if (!item || item.purchased) return Promise.resolve()
+      const swapped = swapProductBrand(item)
+      return updateItem(id, {
+        brand: swapped.brand ?? null,
+        alternativeBrand: swapped.alternativeBrand ?? null,
+      })
+    },
+    setBudget: (budget: number) =>
+      mutate(async () => {
+        if (!selectedList) throw new Error('Selecione uma lista.')
+        accept((await listsApi.update(selectedList.id, { budget })).list)
+      }),
+    removeList: (id: string) =>
+      mutate(async () => {
+        await listsApi.remove(id)
+        if (active.current) {
+          setLists((current) => current.filter((list) => list.id !== id))
+          setSelectedId((current) => (current === id ? null : current))
+        }
+      }),
+    removeItem: (id: string) =>
+      mutate(async () => {
+        if (!selectedList) throw new Error('Selecione uma lista.')
+        await listsApi.removeItem(selectedList.id, id)
+        if (active.current)
+          setLists((current) =>
+            current.map((list) =>
+              list.id === selectedList.id
+                ? { ...list, items: list.items.filter((item) => item.id !== id) }
+                : list,
+            ),
+          )
+      }),
+    replaceCategory: (current: string, next: string) => replace('category', current, next),
+    replaceBrand: (current: string, next?: string) => replace('brand', current, next),
   }
 }

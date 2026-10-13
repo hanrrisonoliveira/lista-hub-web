@@ -1,0 +1,162 @@
+import { Prisma, type PrismaClient } from "@prisma/client";
+import { AppError } from "../middlewares/error-handler.js";
+
+export interface ItemInput {
+  name: string;
+  category?: string;
+  brand?: string | null;
+  alternativeBrand?: string | null;
+  quantity: number;
+  price: number;
+  purchased?: boolean;
+}
+export interface ListInput {
+  name: string;
+  budget?: number;
+  items?: ItemInput[];
+}
+const include = {
+  items: { orderBy: [{ createdAt: "asc" as const }, { id: "asc" as const }] },
+};
+type StoredList = Prisma.ShoppingListGetPayload<{ include: typeof include }>;
+const present = (list: StoredList) => ({
+  id: list.id,
+  name: list.name,
+  budget: Number(list.budget),
+  items: list.items.map(
+    ({
+      id,
+      name,
+      category,
+      brand,
+      alternativeBrand,
+      quantity,
+      price,
+      purchased,
+    }) => ({
+      id,
+      name,
+      category,
+      brand: brand ?? undefined,
+      alternativeBrand: alternativeBrand ?? undefined,
+      quantity,
+      price: Number(price),
+      purchased,
+    }),
+  ),
+});
+const missing = () =>
+  new AppError(404, "NOT_FOUND", "Lista ou produto não encontrado.");
+function clean(input: Partial<ItemInput>) {
+  const data = { ...input };
+  for (const key of [
+    "name",
+    "category",
+    "brand",
+    "alternativeBrand",
+  ] as const) {
+    if (typeof data[key] === "string") {
+      const value = data[key]!.trim().replace(/\s+/g, " ");
+      if (!value)
+        throw new AppError(400, "VALIDATION_ERROR", "Informe um nome válido.");
+      data[key] = value;
+    }
+  }
+  return data;
+}
+function listName(name: string) {
+  const value = name.trim();
+  if (!value)
+    throw new AppError(400, "VALIDATION_ERROR", "Informe o nome da lista.");
+  return value;
+}
+export class ListsService {
+  constructor(private db: PrismaClient) {}
+  async all(userId: string) {
+    return (
+      await this.db.shoppingList.findMany({
+        where: { userId },
+        include,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      })
+    ).map(present);
+  }
+  async get(userId: string, id: string) {
+    const list = await this.db.shoppingList.findFirst({
+      where: { id, userId },
+      include,
+    });
+    if (!list) throw missing();
+    return present(list);
+  }
+  async create(userId: string, input: ListInput) {
+    return present(
+      await this.db.shoppingList.create({
+        data: {
+          userId,
+          name: listName(input.name),
+          budget: input.budget ?? 0,
+          items: { create: (input.items ?? []).map(clean) as ItemInput[] },
+        },
+        include,
+      }),
+    );
+  }
+  async update(userId: string, id: string, input: Partial<ListInput>) {
+    const result = await this.db.shoppingList.updateMany({
+      where: { id, userId },
+      data: {
+        ...(input.name !== undefined ? { name: listName(input.name) } : {}),
+        ...(input.budget !== undefined ? { budget: input.budget } : {}),
+      },
+    });
+    if (!result.count) throw missing();
+    return this.get(userId, id);
+  }
+  async remove(userId: string, id: string) {
+    if (
+      !(await this.db.shoppingList.deleteMany({ where: { id, userId } })).count
+    )
+      throw missing();
+  }
+  async addItem(userId: string, id: string, input: ItemInput) {
+    await this.db.$transaction(async (tx) => {
+      // Lock the owned parent against concurrent deletion before inserting.
+      const owned = await tx.$queryRaw<
+        { id: string }[]
+      >`SELECT id FROM "ShoppingList" WHERE id = ${id}::uuid AND "userId" = ${userId}::uuid FOR UPDATE`;
+      if (!owned.length) throw missing();
+      await tx.shoppingItem.create({
+        data: { ...(clean(input) as ItemInput), listId: id },
+      });
+    });
+    return this.get(userId, id);
+  }
+  async updateItem(
+    userId: string,
+    id: string,
+    itemId: string,
+    input: Partial<ItemInput>,
+  ) {
+    if (
+      !(
+        await this.db.shoppingItem.updateMany({
+          where: { id: itemId, listId: id, list: { userId } },
+          data: clean(input),
+        })
+      ).count
+    )
+      throw missing();
+    return this.get(userId, id);
+  }
+  async removeItem(userId: string, id: string, itemId: string) {
+    if (
+      !(
+        await this.db.shoppingItem.deleteMany({
+          where: { id: itemId, listId: id, list: { userId } },
+        })
+      ).count
+    )
+      throw missing();
+  }
+}

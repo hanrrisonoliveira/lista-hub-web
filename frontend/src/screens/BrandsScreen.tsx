@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { normalizeBrand } from '../services/brandStorage'
@@ -7,8 +7,8 @@ interface BrandsScreenProps {
   brands: string[]
   saved: boolean
   onCreate: (name: string) => void
-  onRename: (current: string, name: string) => string | null
-  onRemove: (name: string) => void
+  onRename: (current: string, name: string) => Promise<string | null>
+  onRemove: (name: string) => Promise<void>
 }
 
 export function BrandsScreen({ brands, saved, onCreate, onRename, onRemove }: BrandsScreenProps) {
@@ -16,15 +16,16 @@ export function BrandsScreen({ brands, saved, onCreate, onRename, onRemove }: Br
   const [removing, setRemoving] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
-  function submit(event: SubmitEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
+    const form = event.currentTarget
     const name = normalizeBrand(String(new FormData(event.currentTarget).get('name') ?? ''))
     if (!name || name.length > 80) {
       setError('Informe um nome de até 80 caracteres.')
       return
     }
     if (editing) {
-      const failure = onRename(editing, name)
+      const failure = await onRename(editing, name)
       if (failure) {
         setError(failure)
         return
@@ -39,7 +40,7 @@ export function BrandsScreen({ brands, saved, onCreate, onRename, onRemove }: Br
         return
       }
       onCreate(name)
-      event.currentTarget.reset()
+      form.reset()
       setMessage(`Marca ${name} criada.`)
     }
     setError('')
@@ -106,8 +107,13 @@ export function BrandsScreen({ brands, saved, onCreate, onRename, onRemove }: Br
                       <button
                         type="button"
                         className="min-h-11 rounded-xl bg-red-700 px-4 text-sm font-semibold text-white"
-                        onClick={() => {
-                          onRemove(brand)
+                        onClick={async () => {
+                          try {
+                            await onRemove(brand)
+                          } catch (e) {
+                            setError(e instanceof Error ? e.message : 'Não foi possível excluir.')
+                            return
+                          }
                           setRemoving(null)
                           if (editing === brand) setEditing(null)
                           setError('')

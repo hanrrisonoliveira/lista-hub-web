@@ -109,17 +109,47 @@ Em produção, frontend e API devem ser servidos na mesma origem ou em subdomín
 do mesmo site, com HTTPS e `WEB_ORIGIN` correspondente. Clientes nativos podem
 usar o cookie retornado, enviando o mesmo header nas escritas.
 
+## Listas de compras
+
+Todas as rotas abaixo exigem a sessão do usuário. As escritas exigem também
+`X-Requested-With: Listahub`, como na autenticação. Uma lista ou item que não
+pertence à conta retorna 404.
+
+| Método | Rota | Ação |
+| --- | --- | --- |
+| GET | `/api/lists` | Listas da conta com seus itens: `{ lists: [...] }` |
+| POST | `/api/lists` | Criar lista: `{ name, budget?, items? }` (201) |
+| GET | `/api/lists/:id` | Consultar lista |
+| PATCH | `/api/lists/:id` | Alterar nome e/ou orçamento |
+| DELETE | `/api/lists/:id` | Excluir lista e seus itens (204) |
+| POST | `/api/lists/:id/items` | Adicionar produto (201) |
+| PATCH | `/api/lists/:id/items/:itemId` | Editar produto ou status de comprado |
+| DELETE | `/api/lists/:id/items/:itemId` | Excluir produto (204) |
+
+Criação de produto recebe `{ name, quantity, price, category?, brand?,
+alternativeBrand?, purchased? }`. Quantidade é inteira entre 1 e 999;
+preço e orçamento são não negativos, com até duas casas decimais.
+Nomes têm até 80 caracteres. Marcas podem receber `null` para remover o vínculo.
+Respostas de criação/edição retornam `{ list: { id, name, budget, items } }`;
+preços e orçamento são números na API e `Decimal(12,2)` no PostgreSQL.
+Criar uma lista com itens (até 500) salva tudo em uma única operação atômica.
+
 ## Escopo desta entrega
 
-O frontend oferece login, cadastro e logout integrados à API e restaura a sessão
-ao abrir o aplicativo. Os dados de listas ainda ficam em memória e os demais
-cadastros em armazenamento local do navegador, sem separação por conta nesta etapa.
-Persistência das compras por usuário, recuperação de senha, verificação de email
-e compartilhamento serão entregas posteriores.
+O frontend oferece autenticação e listas de compras persistidas por usuário,
+incluindo edição de listas e produtos, orçamento, status de compra e exclusão.
+As listas são restauradas ao abrir a conta e descartadas da tela no logout.
+O modelo mensal pode gerar uma nova lista persistida com produtos pendentes.
+
+Categorias, marcas e modelo mensal continuam no armazenamento local do navegador,
+sem separação por conta nesta etapa. Renomear ou excluir uma categoria/marca também
+atualiza os produtos nas listas da conta atual; os cadastros auxiliares serão
+migrados para o backend em uma entrega posterior. Recuperação de senha,
+verificação de email e compartilhamento também ficam para entregas posteriores.
 
 ## Verificação
 
 `npm test` no backend verifica hashing. `npm run test:integration` exige o banco
-com migrations aplicadas e testa HTTP com Fastify inject e persistência real.
+com migrations aplicadas e testa autenticação, listas, itens, validação, isolamento entre contas e persistência real com Fastify inject.
 Execute apenas em banco de desenvolvimento/teste. Os registros criados têm email
 único e são removidos ao final. `npm run build` verifica e compila o backend.

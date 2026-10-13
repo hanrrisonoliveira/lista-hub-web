@@ -1,0 +1,107 @@
+import type { FastifyInstance } from "fastify";
+import { requireAuth } from "../middlewares/auth.js";
+import type { AuthService } from "../services/auth.service.js";
+import type { ListsService } from "../services/lists.service.js";
+import { listsController } from "../controllers/lists.controller.js";
+const name = { type: "string", minLength: 1, maxLength: 80 };
+const money = {
+  type: "number",
+  minimum: 0,
+  maximum: 9999999999.99,
+  multipleOf: 0.01,
+};
+const itemProperties = {
+  name,
+  category: name,
+  brand: { anyOf: [name, { type: "null" }] },
+  alternativeBrand: { anyOf: [name, { type: "null" }] },
+  quantity: { type: "integer", minimum: 1, maximum: 999 },
+  price: money,
+  purchased: { type: "boolean" },
+};
+const item = {
+  type: "object",
+  additionalProperties: false,
+  required: ["name", "quantity", "price"],
+  properties: itemProperties,
+};
+const params = (withItem = false) => ({
+  type: "object",
+  required: withItem ? ["id", "itemId"] : ["id"],
+  properties: {
+    id: { type: "string", format: "uuid" },
+    ...(withItem ? { itemId: { type: "string", format: "uuid" } } : {}),
+  },
+});
+export async function listsRoutes(
+  app: FastifyInstance,
+  service: ListsService,
+  auth: AuthService,
+) {
+  const c = listsController(service);
+  await app.register(async (routes) => {
+    routes.addHook("onRequest", requireAuth(auth));
+    routes.get("/api/lists", c.all);
+    routes.post(
+      "/api/lists",
+      {
+        bodyLimit: 262144,
+        schema: {
+          body: {
+            type: "object",
+            additionalProperties: false,
+            required: ["name"],
+            properties: {
+              name,
+              budget: money,
+              items: { type: "array", maxItems: 500, items: item },
+            },
+          },
+        },
+      },
+      c.create,
+    );
+    routes.get("/api/lists/:id", { schema: { params: params() } }, c.get);
+    routes.patch(
+      "/api/lists/:id",
+      {
+        schema: {
+          params: params(),
+          body: {
+            type: "object",
+            additionalProperties: false,
+            minProperties: 1,
+            properties: { name, budget: money },
+          },
+        },
+      },
+      c.update,
+    );
+    routes.delete("/api/lists/:id", { schema: { params: params() } }, c.remove);
+    routes.post(
+      "/api/lists/:id/items",
+      { schema: { params: params(), body: item } },
+      c.addItem,
+    );
+    routes.patch(
+      "/api/lists/:id/items/:itemId",
+      {
+        schema: {
+          params: params(true),
+          body: {
+            type: "object",
+            additionalProperties: false,
+            minProperties: 1,
+            properties: itemProperties,
+          },
+        },
+      },
+      c.updateItem,
+    );
+    routes.delete(
+      "/api/lists/:id/items/:itemId",
+      { schema: { params: params(true) } },
+      c.removeItem,
+    );
+  });
+}

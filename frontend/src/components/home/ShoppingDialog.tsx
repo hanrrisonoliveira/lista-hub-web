@@ -5,31 +5,38 @@ import { MoneyInput } from '../MoneyInput'
 import { CategoryField } from '../CategoryField'
 import { BrandFields } from '../BrandFields'
 import { resolveProductBrands } from '../../services/brandStorage'
+import type { ShoppingItem } from '../../types/shopping'
 
-export type DialogMode = 'item' | 'list' | 'budget' | 'rename-item'
+export type DialogMode = 'item' | 'list' | 'budget' | 'rename-item' | 'edit-item' | 'rename-list'
 
 interface ShoppingDialogProps {
   mode: DialogMode | null
   budget: number
   itemName?: string
+  item?: ShoppingItem
+  listName?: string
   categories: string[]
   categoriesSaved: boolean
   brands: string[]
   brandsSaved: boolean
   onClose: () => void
-  onSubmit: (data: FormData) => void
+  onSubmit: (data: FormData) => Promise<void>
+  busy: boolean
 }
 
 export function ShoppingDialog({
   mode,
   budget,
   itemName,
+  item,
+  listName,
   categories,
   categoriesSaved,
   brands,
   brandsSaved,
   onClose,
   onSubmit,
+  busy,
 }: ShoppingDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [lastMode, setLastMode] = useState<DialogMode | null>(mode)
@@ -46,10 +53,11 @@ export function ShoppingDialog({
     if (!mode && dialog.current?.open) dialog.current.close()
   }, [mode])
 
-  function submit(event: SubmitEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (busy) return
     const data = new FormData(event.currentTarget)
-    if (contentMode === 'item') {
+    if (contentMode === 'item' || contentMode === 'edit-item') {
       try {
         const selected = resolveProductBrands(data, brands)
         data.set('brand', selected.brand ?? '')
@@ -59,14 +67,21 @@ export function ShoppingDialog({
         return
       }
     }
-    onSubmit(data)
-    onClose()
+    try {
+      await onSubmit(data)
+      onClose()
+    } catch (error) {
+      setBrandError(error instanceof Error ? error.message : 'Não foi possível salvar.')
+    }
   }
 
   return (
     <dialog
       ref={dialog}
-      onCancel={onClose}
+      onCancel={(event) => {
+        if (busy) event.preventDefault()
+        else onClose()
+      }}
       onClose={onClose}
       aria-labelledby="dialog-title"
       className={`animated-dialog m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl backdrop:bg-slate-950/50 ${contentMode === 'item' ? 'max-w-2xl' : 'max-w-md'}`}
@@ -80,18 +95,23 @@ export function ShoppingDialog({
         >
           <div className="flex items-center justify-between gap-4 sm:col-span-2">
             <h2 id="dialog-title" className="text-xl font-bold">
-              {contentMode === 'item'
-                ? 'Adicionar produto'
-                : contentMode === 'rename-item'
-                  ? 'Editar nome do produto'
-                  : contentMode === 'list'
-                    ? 'Criar nova lista'
-                    : 'Definir orçamento'}
+              {contentMode === 'item' || contentMode === 'edit-item'
+                ? contentMode === 'item'
+                  ? 'Adicionar produto'
+                  : 'Editar produto'
+                : contentMode === 'rename-list'
+                  ? 'Editar nome da lista'
+                  : contentMode === 'rename-item'
+                    ? 'Editar nome do produto'
+                    : contentMode === 'list'
+                      ? 'Criar nova lista'
+                      : 'Definir orçamento'}
             </h2>
             <button
               type="button"
               className="icon-button"
               aria-label="Fechar janela"
+              disabled={busy}
               onClick={onClose}
             >
               <Icon name="close" />
@@ -99,14 +119,24 @@ export function ShoppingDialog({
           </div>
           {contentMode !== 'budget' && (
             <label className="block text-sm font-semibold">
-              {contentMode === 'item' || contentMode === 'rename-item'
+              {contentMode === 'item' ||
+              contentMode === 'rename-item' ||
+              contentMode === 'edit-item'
                 ? 'Nome do produto'
                 : 'Nome da lista'}
               <input
                 autoFocus
                 className="field mt-2"
                 name="name"
-                defaultValue={contentMode === 'rename-item' ? itemName : undefined}
+                defaultValue={
+                  contentMode === 'edit-item'
+                    ? item?.name
+                    : contentMode === 'rename-list'
+                      ? listName
+                      : contentMode === 'rename-item'
+                        ? itemName
+                        : undefined
+                }
                 required
                 maxLength={80}
                 pattern=".*\S.*"
@@ -118,15 +148,25 @@ export function ShoppingDialog({
               />
             </label>
           )}
-          {contentMode === 'item' && (
-            <CategoryField categories={categories} saved={categoriesSaved} />
+          {(contentMode === 'item' || contentMode === 'edit-item') && (
+            <CategoryField
+              categories={categories}
+              saved={categoriesSaved}
+              defaultValue={item?.category}
+            />
           )}
-          {contentMode === 'item' && (
+          {(contentMode === 'item' || contentMode === 'edit-item') && (
             <div className="sm:col-span-2">
-              <BrandFields brands={brands} saved={brandsSaved} twoColumns />
+              <BrandFields
+                brands={brands}
+                saved={brandsSaved}
+                brand={item?.brand}
+                alternativeBrand={item?.alternativeBrand}
+                twoColumns
+              />
             </div>
           )}
-          {contentMode === 'item' && (
+          {(contentMode === 'item' || contentMode === 'edit-item') && (
             <div className="grid grid-cols-2 gap-4 sm:col-span-2">
               <label className="text-sm font-semibold">
                 Quantidade
@@ -137,11 +177,15 @@ export function ShoppingDialog({
                   min="1"
                   max="999"
                   step="1"
-                  defaultValue="1"
+                  defaultValue={item?.quantity ?? 1}
                   required
                 />
               </label>
-              <MoneyInput name="price" label="Preço unitário (R$)" />
+              <MoneyInput
+                name="price"
+                label="Preço unitário (R$)"
+                defaultValue={item?.price ?? 0}
+              />
             </div>
           )}
           {contentMode === 'budget' && (
@@ -162,14 +206,20 @@ export function ShoppingDialog({
               {brandError}
             </p>
           )}
-          <button className="primary-button w-full sm:col-span-2" type="submit">
-            {contentMode === 'item'
-              ? 'Adicionar à lista'
-              : contentMode === 'rename-item'
-                ? 'Salvar nome'
-                : contentMode === 'list'
-                  ? 'Criar lista'
-                  : 'Salvar orçamento'}
+          <button
+            disabled={busy}
+            className="primary-button w-full sm:col-span-2 disabled:opacity-60"
+            type="submit"
+          >
+            {contentMode === 'edit-item' || contentMode === 'rename-list'
+              ? 'Salvar alterações'
+              : contentMode === 'item'
+                ? 'Adicionar à lista'
+                : contentMode === 'rename-item'
+                  ? 'Salvar nome'
+                  : contentMode === 'list'
+                    ? 'Criar lista'
+                    : 'Salvar orçamento'}
             <Icon name="check" />
           </button>
         </form>

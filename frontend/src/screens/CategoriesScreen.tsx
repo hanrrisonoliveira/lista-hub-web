@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { defaultCategory, normalizeCategory } from '../services/categoryStorage'
@@ -7,8 +7,8 @@ interface CategoriesScreenProps {
   categories: string[]
   saved: boolean
   onCreate: (name: string) => void
-  onRename: (current: string, name: string) => string | null
-  onRemove: (category: string) => void
+  onRename: (current: string, name: string) => Promise<string | null>
+  onRemove: (category: string) => Promise<void>
 }
 
 export function CategoriesScreen({
@@ -23,15 +23,16 @@ export function CategoriesScreen({
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
-  function submit(event: SubmitEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
+    const form = event.currentTarget
     const name = normalizeCategory(String(new FormData(event.currentTarget).get('name') ?? ''))
     if (!name || name.length > 80) {
       setError('Informe um nome de até 80 caracteres.')
       return
     }
     if (editing) {
-      const failure = onRename(editing, name)
+      const failure = await onRename(editing, name)
       if (failure) {
         setError(failure)
         return
@@ -49,7 +50,7 @@ export function CategoriesScreen({
       }
       onCreate(name)
       setMessage(`Categoria ${name} criada.`)
-      event.currentTarget.reset()
+      form.reset()
     }
     setError('')
   }
@@ -119,8 +120,13 @@ export function CategoriesScreen({
                       <button
                         type="button"
                         className="min-h-11 rounded-xl bg-red-700 px-4 text-sm font-semibold text-white"
-                        onClick={() => {
-                          onRemove(category)
+                        onClick={async () => {
+                          try {
+                            await onRemove(category)
+                          } catch (e) {
+                            setError(e instanceof Error ? e.message : 'Não foi possível excluir.')
+                            return
+                          }
                           setRemoving(null)
                           if (editing === category) setEditing(null)
                           setError('')

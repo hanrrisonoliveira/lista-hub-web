@@ -17,7 +17,7 @@ interface MonthlyTemplateScreenProps {
   brandsSaved: boolean
   onSaveItem: (item: Omit<RecurringItem, 'id'>, id?: string) => void
   onRemoveItem: (id: string) => void
-  onGenerate: (name: string) => void
+  onGenerate: (name: string) => Promise<void>
 }
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -37,6 +37,8 @@ export function MonthlyTemplateScreen({
   const [formVersion, setFormVersion] = useState(0)
   const [message, setMessage] = useState('')
   const [brandError, setBrandError] = useState('')
+  const [generating, setGenerating] = useState(false)
+  const [generateError, setGenerateError] = useState('')
   const total = template.items.reduce((sum, item) => sum + item.quantity * item.price, 0)
 
   function saveProduct(event: SubmitEvent<HTMLFormElement>) {
@@ -166,9 +168,19 @@ export function MonthlyTemplateScreen({
           <form
             autoComplete="off"
             className="mt-5 space-y-3 border-t border-slate-200 pt-5"
-            onSubmit={(event) => {
+            onSubmit={async (event) => {
               event.preventDefault()
-              onGenerate(String(new FormData(event.currentTarget).get('listName')).trim())
+              if (generating) return
+              const name = String(new FormData(event.currentTarget).get('listName')).trim()
+              setGenerating(true)
+              setGenerateError('')
+              try {
+                await onGenerate(name)
+              } catch (e) {
+                setGenerateError(e instanceof Error ? e.message : 'Não foi possível criar a lista.')
+              } finally {
+                setGenerating(false)
+              }
             }}
           >
             <label htmlFor="monthly-list-name" className="block text-sm font-semibold">
@@ -185,12 +197,17 @@ export function MonthlyTemplateScreen({
             />
             <button
               type="submit"
-              disabled={!template.items.length}
+              disabled={!template.items.length || generating}
               className="primary-button w-full disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600"
             >
               <Icon name="plus" />
               Criar compra a partir do modelo
             </button>
+            {generateError && (
+              <p role="alert" className="text-red-700">
+                {generateError}
+              </p>
+            )}
             <p className="text-xs leading-5 text-slate-600">
               Os produtos serão copiados como pendentes. Comprar ou alterar a nova lista mantém este
               modelo intacto.

@@ -10,6 +10,8 @@ import { AppError, registerErrorHandler } from "./middlewares/error-handler.js";
 import { authRoutes } from "./routes/auth.routes.js";
 import { AuthService } from "./services/auth.service.js";
 import { allowedOrigins } from "./middlewares/allowed-origins.js";
+import { listsRoutes } from "./routes/lists.routes.js";
+import { ListsService } from "./services/lists.service.js";
 
 export async function buildApp(
   config: Config,
@@ -38,7 +40,7 @@ export async function buildApp(
   await app.register(rateLimit, { max: 100, timeWindow: "1 minute" });
   app.decorateRequest("authUser", null);
   app.addHook("onRequest", async (request, reply) => {
-    if (request.url.startsWith("/api/auth"))
+    if (request.url.startsWith("/api/"))
       reply.header("Cache-Control", "no-store");
     if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
       // CORS alone does not prevent requests from changing state. Check origin
@@ -55,7 +57,9 @@ export async function buildApp(
       }
     }
   });
-  authRoutes(app, new AuthService(db, config.sessionTtlDays), config);
+  const auth = new AuthService(db, config.sessionTtlDays);
+  authRoutes(app, auth, config);
+  await listsRoutes(app, new ListsService(db), auth);
   app.get("/health", async () => ({ status: "ok" }));
   app.get("/health/ready", async () => {
     await db.$queryRaw`SELECT 1`;
