@@ -6,11 +6,12 @@ import { CategoryField } from '../CategoryField'
 import { BrandFields } from '../BrandFields'
 import { resolveProductBrands } from '../../services/brandStorage'
 
-export type DialogMode = 'item' | 'list' | 'budget'
+export type DialogMode = 'item' | 'list' | 'budget' | 'rename-item'
 
 interface ShoppingDialogProps {
   mode: DialogMode | null
   budget: number
+  itemName?: string
   categories: string[]
   categoriesSaved: boolean
   brands: string[]
@@ -22,6 +23,7 @@ interface ShoppingDialogProps {
 export function ShoppingDialog({
   mode,
   budget,
+  itemName,
   categories,
   categoriesSaved,
   brands,
@@ -80,9 +82,11 @@ export function ShoppingDialog({
             <h2 id="dialog-title" className="text-xl font-bold">
               {contentMode === 'item'
                 ? 'Adicionar produto'
-                : contentMode === 'list'
-                  ? 'Criar nova lista'
-                  : 'Definir orçamento'}
+                : contentMode === 'rename-item'
+                  ? 'Editar nome do produto'
+                  : contentMode === 'list'
+                    ? 'Criar nova lista'
+                    : 'Definir orçamento'}
             </h2>
             <button
               type="button"
@@ -95,15 +99,22 @@ export function ShoppingDialog({
           </div>
           {contentMode !== 'budget' && (
             <label className="block text-sm font-semibold">
-              {contentMode === 'item' ? 'Nome do produto' : 'Nome da lista'}
+              {contentMode === 'item' || contentMode === 'rename-item'
+                ? 'Nome do produto'
+                : 'Nome da lista'}
               <input
                 autoFocus
                 className="field mt-2"
                 name="name"
+                defaultValue={contentMode === 'rename-item' ? itemName : undefined}
                 required
                 maxLength={80}
                 pattern=".*\S.*"
-                placeholder={contentMode === 'item' ? 'Ex.: Arroz' : 'Ex.: Compras do mês'}
+                placeholder={
+                  contentMode === 'item' || contentMode === 'rename-item'
+                    ? 'Ex.: Arroz'
+                    : 'Ex.: Compras do mês'
+                }
               />
             </label>
           )}
@@ -154,9 +165,11 @@ export function ShoppingDialog({
           <button className="primary-button w-full sm:col-span-2" type="submit">
             {contentMode === 'item'
               ? 'Adicionar à lista'
-              : contentMode === 'list'
-                ? 'Criar lista'
-                : 'Salvar orçamento'}
+              : contentMode === 'rename-item'
+                ? 'Salvar nome'
+                : contentMode === 'list'
+                  ? 'Criar lista'
+                  : 'Salvar orçamento'}
             <Icon name="check" />
           </button>
         </form>

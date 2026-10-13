@@ -61,7 +61,7 @@ export function Sidebar({
         <p className="text-sm font-semibold">Meu espaço</p>
         <p className="mt-1 text-xs text-slate-600">Um pouco mais de organização.</p>
       </div>
-      <nav aria-label="Listas de compras" className="mt-8">
+      <nav aria-label="Navegação principal" className="mt-8">
         <p className="text-[11px] font-bold tracking-[0.14em] text-slate-500">MEU PLANEJAMENTO</p>
         <button
           type="button"
@@ -72,11 +72,6 @@ export function Sidebar({
           <Icon name="list" />
           Dashboard
         </button>
-        <div className="mt-3 flex items-center gap-3 px-3 py-3 text-sm font-semibold text-slate-600">
-          <Icon name="list" />
-          Listas de compras
-          <span className="ml-auto rounded-md bg-white px-2 py-0.5 text-xs">{lists.length}</span>
-        </div>
         <button
           type="button"
           onClick={onSelectTemplate}
@@ -89,33 +84,42 @@ export function Sidebar({
             {templateCount}
           </span>
         </button>
-        <button
-          type="button"
-          onClick={onSelectCategories}
-          aria-current={isCategories ? 'page' : undefined}
-          className={`mt-2 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold ${isCategories ? 'bg-sage-100 text-sage-900' : 'text-slate-600 hover:bg-slate-50'}`}
-        >
-          <Icon name="edit" />
-          Categorias
-        </button>
-        <button
-          type="button"
-          onClick={onSelectBrands}
-          aria-current={isBrands ? 'page' : undefined}
-          className={`mt-2 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold ${isBrands ? 'bg-sage-100 text-sage-900' : 'text-slate-600 hover:bg-slate-50'}`}
-        >
-          <Icon name="list" />
-          Marcas
-        </button>
         <div className="mb-2 mt-8 flex items-center justify-between">
-          <p className="text-[11px] font-bold tracking-[0.14em] text-slate-500">MINHAS LISTAS</p>
-          <button className="icon-button" aria-label="Criar nova lista" onClick={onCreate}>
+          <h2 className="flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-slate-500">
+            MINHAS LISTAS
+            <span
+              className="rounded-md bg-slate-100 px-2 py-0.5 tracking-normal"
+              aria-label={`${lists.length} listas`}
+            >
+              {lists.length}
+            </span>
+          </h2>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Criar nova lista"
+            onClick={onCreate}
+          >
             <Icon name="plus" />
           </button>
         </div>
         <div className="flex flex-col gap-2 p-1">
+          {lists.length === 0 && (
+            <div className="px-3 py-2">
+              <p className="text-xs text-slate-500">Nenhuma lista criada</p>
+              <button
+                type="button"
+                onClick={onCreate}
+                className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-sage-800 hover:bg-sage-50"
+              >
+                <Icon name="plus" className="size-4" />
+                Criar lista
+              </button>
+            </div>
+          )}
           {lists.map((list) => (
             <button
+              type="button"
               key={list.id}
               aria-current={!isTemplate && list.id === selectedId ? 'true' : undefined}
               onClick={() => onSelect(list.id)}
@@ -130,6 +134,25 @@ export function Sidebar({
             </button>
           ))}
         </div>
+        <h2 className="mt-8 text-[11px] font-bold tracking-[0.14em] text-slate-500">CADASTROS</h2>
+        <button
+          type="button"
+          onClick={onSelectCategories}
+          aria-current={isCategories ? 'page' : undefined}
+          className={`mt-3 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold ${isCategories ? 'bg-sage-100 text-sage-900' : 'text-slate-600 hover:bg-slate-50'}`}
+        >
+          <Icon name="edit" />
+          Categorias
+        </button>
+        <button
+          type="button"
+          onClick={onSelectBrands}
+          aria-current={isBrands ? 'page' : undefined}
+          className={`mt-2 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold ${isBrands ? 'bg-sage-100 text-sage-900' : 'text-slate-600 hover:bg-slate-50'}`}
+        >
+          <Icon name="list" />
+          Marcas
+        </button>
       </nav>
       <div className="mt-auto pt-8">
         <div className="rounded-2xl bg-slate-50 p-4">

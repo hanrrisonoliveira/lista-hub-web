@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Icon } from '../components/Icon'
 import { SummaryCard } from '../components/SummaryCard'
 import type { ShoppingList } from '../types/shopping'
@@ -21,6 +22,22 @@ export function DashboardScreen({
   onOpenTemplate,
   onDeleteList,
 }: DashboardScreenProps) {
+  const carouselRef = useRef<HTMLUListElement>(null)
+  const drag = useRef<{ x: number; scrollLeft: number; moved: boolean } | null>(null)
+  const suppressClick = useRef(false)
+  const isCarousel = lists.length > 2
+
+  function scrollLists(direction: number) {
+    const carousel = carouselRef.current
+    if (!carousel) return
+    carousel.scrollBy({
+      left: direction * ((carousel.firstElementChild?.clientWidth ?? carousel.clientWidth) + 16),
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    })
+  }
+
   const items = lists.flatMap((list) => list.items)
   const purchased = items.filter((item) => item.purchased).length
   const pending = items.length - purchased
@@ -51,13 +68,13 @@ export function DashboardScreen({
       <section aria-label="Resumo de todas as compras" className="grid gap-4 md:grid-cols-3">
         <SummaryCard
           label="Listas de compras"
-          value={String(lists.length).padStart(2, '0')}
+          value={String(lists.length).padStart(1, '0')}
           detail={`${completed} concluídas · ${lists.length - completed} em planejamento`}
           variant="items"
         />
         <SummaryCard
           label="Produtos pendentes"
-          value={String(pending).padStart(2, '0')}
+          value={String(pending).padStart(1, '0')}
           detail={`${purchased} comprados de ${items.length} produtos`}
           variant="purchased"
         />
@@ -70,7 +87,7 @@ export function DashboardScreen({
       </section>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section
-          className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
+          className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
           aria-labelledby="dashboard-lists-title"
         >
           <div className="mb-6">
@@ -81,6 +98,33 @@ export function DashboardScreen({
               Escolha uma lista para ver os produtos e continuar sua compra.
             </p>
           </div>
+          {isCarousel && (
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <p id="lists-carousel-help" className="text-xs text-slate-500">
+                Arraste para o lado para ver mais listas.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  aria-label="Ver listas anteriores"
+                  aria-controls="dashboard-lists"
+                  onClick={() => scrollLists(-1)}
+                  className="flex size-11 items-center justify-center rounded-xl border border-slate-200 text-sage-800 hover:bg-sage-50"
+                >
+                  <Icon name="arrow" className="rotate-180" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Ver próximas listas"
+                  aria-controls="dashboard-lists"
+                  onClick={() => scrollLists(1)}
+                  className="flex size-11 items-center justify-center rounded-xl border border-slate-200 text-sage-800 hover:bg-sage-50"
+                >
+                  <Icon name="arrow" />
+                </button>
+              </div>
+            </div>
+          )}
           {lists.length === 0 ? (
             <div className="py-12 text-center">
               <Icon name="basket" className="mx-auto mb-4 size-10 text-sage-700" />
@@ -94,7 +138,60 @@ export function DashboardScreen({
               </button>
             </div>
           ) : (
-            <ul className="grid gap-4 sm:grid-cols-2">
+            <ul
+              id="dashboard-lists"
+              ref={carouselRef}
+              aria-describedby={isCarousel ? 'lists-carousel-help' : undefined}
+              className={
+                isCarousel
+                  ? 'flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-2 cursor-grab'
+                  : 'grid gap-4 sm:grid-cols-2'
+              }
+              onPointerDown={(event) => {
+                suppressClick.current = false
+                if (!isCarousel || event.pointerType !== 'mouse' || event.button !== 0) return
+                drag.current = {
+                  x: event.clientX,
+                  scrollLeft: event.currentTarget.scrollLeft,
+                  moved: false,
+                }
+              }}
+              onPointerMove={(event) => {
+                const start = drag.current
+                if (!start) return
+                const distance = event.clientX - start.x
+                if (!start.moved && Math.abs(distance) < 6) return
+                if (!start.moved) {
+                  start.moved = true
+                  event.currentTarget.setPointerCapture(event.pointerId)
+                  event.currentTarget.style.scrollSnapType = 'none'
+                  event.currentTarget.style.cursor = 'grabbing'
+                }
+                suppressClick.current = true
+                event.currentTarget.scrollLeft = start.scrollLeft - distance
+              }}
+              onLostPointerCapture={(event) => {
+                drag.current = null
+                event.currentTarget.style.scrollSnapType = ''
+                event.currentTarget.style.cursor = ''
+              }}
+              onPointerUp={() => {
+                drag.current = null
+              }}
+              onPointerCancel={() => {
+                drag.current = null
+              }}
+              onPointerLeave={() => {
+                if (!drag.current?.moved) drag.current = null
+              }}
+              onClickCapture={(event) => {
+                if (suppressClick.current && event.detail > 0) {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  suppressClick.current = false
+                }
+              }}
+            >
               {lists.map((list) => {
                 const bought = list.items.filter((item) => item.purchased).length
                 const estimate = list.items.reduce(
@@ -110,7 +207,10 @@ export function DashboardScreen({
                     ? 'Concluída'
                     : 'Em andamento'
                 return (
-                  <li key={list.id} className="flex min-w-0 flex-col gap-1">
+                  <li
+                    key={list.id}
+                    className={`flex min-w-0 flex-col gap-1 ${isCarousel ? 'w-[85%] shrink-0 snap-start select-none sm:w-[calc((100%-1rem)/2)]' : ''}`}
+                  >
                     <button
                       className="list-card flex w-full flex-1 flex-col rounded-2xl border border-slate-200 p-5 text-left hover:border-sage-300 hover:bg-sage-50"
                       onClick={() => onOpenList(list.id)}

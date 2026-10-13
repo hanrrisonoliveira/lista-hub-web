@@ -49,6 +49,15 @@ export function useShoppingLists() {
     }))
   }
 
+  function renameItem(id: string, name: string) {
+    const trimmed = name.trim()
+    if (!trimmed) return
+    updateList((list) => ({
+      ...list,
+      items: list.items.map((item) => (item.id === id ? { ...item, name: trimmed } : item)),
+    }))
+  }
+
   function setBudget(budget: number) {
     updateList((list) => ({ ...list, budget }))
   }
@@ -86,6 +95,7 @@ export function useShoppingLists() {
     createList,
     createFromTemplate,
     addItem,
+    renameItem,
     toggleItem,
     useAlternativeBrand,
     setBudget,

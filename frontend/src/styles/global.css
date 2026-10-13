@@ -60,6 +60,21 @@
 }
 
 @layer components {
+  .summary-card {
+    container: summary / inline-size;
+  }
+  .summary-card-value {
+    font-size: clamp(1.125rem, 8cqw, 1.5rem);
+  }
+  @container summary (max-width: 240px) {
+    .summary-card-content {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .summary-card-content > div {
+      width: 100%;
+    }
+  }
   .screen-enter {
     animation: screen-enter 260ms ease-out both;
   }

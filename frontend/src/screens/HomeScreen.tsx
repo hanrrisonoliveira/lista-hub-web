@@ -34,6 +34,7 @@ export function HomeScreen() {
     createList,
     createFromTemplate,
     addItem,
+    renameItem,
     toggleItem,
     useAlternativeBrand,
     setBudget,
@@ -69,6 +70,8 @@ export function HomeScreen() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }, [screenKey])
   const [dialog, setDialog] = useState<DialogMode | null>(null)
+  const [editingItemId, setEditingItemId] = useState<string | null>(null)
+  const editingItem = selectedList?.items.find((item) => item.id === editingItemId)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [announcement, setAnnouncement] = useState('')
@@ -96,6 +99,10 @@ export function HomeScreen() {
 
   function submit(data: FormData) {
     const name = String(data.get('name') ?? '').trim()
+    if (dialog === 'rename-item' && editingItem) {
+      renameItem(editingItem.id, name)
+      setAnnouncement(`Nome do produto atualizado para ${name}.`)
+    }
     if (dialog === 'list') {
       setView('list')
       createList(name)
@@ -314,13 +321,13 @@ export function HomeScreen() {
               <section aria-label="Resumo da lista" className="mb-6 grid gap-4 md:grid-cols-3">
                 <SummaryCard
                   label="Itens na lista"
-                  value={String(items.length).padStart(2, '0')}
+                  value={String(items.length).padStart(1, '0')}
                   detail="produtos para organizar"
                   variant="items"
                 />
                 <SummaryCard
                   label="Já no carrinho"
-                  value={String(purchased).padStart(2, '0')}
+                  value={String(purchased).padStart(1, '0')}
                   detail={`de ${items.length} produtos da lista`}
                   variant="purchased"
                 />
@@ -482,6 +489,18 @@ export function HomeScreen() {
                                   </span>
                                 </label>
                                 <div className="flex max-w-[45%] flex-col items-end gap-2 text-right">
+                                  <button
+                                    type="button"
+                                    className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-sage-700 hover:bg-sage-50"
+                                    aria-label={`Editar nome de ${item.name}`}
+                                    onClick={() => {
+                                      setEditingItemId(item.id)
+                                      setDialog('rename-item')
+                                    }}
+                                  >
+                                    <Icon name="edit" className="size-4" />
+                                    Editar nome
+                                  </button>
                                   {item.alternativeBrand && !item.purchased && (
                                     <button
                                       type="button"
@@ -546,6 +565,7 @@ export function HomeScreen() {
       <ShoppingDialog
         mode={dialog}
         budget={selectedList?.budget ?? 0}
+        itemName={editingItem?.name}
         categories={categories}
         categoriesSaved={categoryStore.saved}
         brands={brands}

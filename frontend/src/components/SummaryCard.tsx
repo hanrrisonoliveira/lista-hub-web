@@ -16,16 +16,18 @@ const themes = {
 export function SummaryCard({ label, value, detail, variant }: SummaryCardProps) {
   const theme = themes[variant]
   return (
-    <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-      <span
-        className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${theme.background}`}
-      >
-        <Icon name={theme.icon} className="size-6" />
-      </span>
-      <div>
-        <p className="text-sm font-medium text-slate-600">{label}</p>
-        <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{value}</p>
-        <p className="mt-1 text-xs text-slate-600">{detail}</p>
+    <div className="summary-card min-w-0 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+      <div className="summary-card-content flex items-center gap-4">
+        <span
+          className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${theme.background}`}
+        >
+          <Icon name={theme.icon} className="size-6" />
+        </span>
+        <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+          <p className="text-sm font-medium text-slate-600">{label}</p>
+          <p className="summary-card-value mt-1 font-bold tracking-tight text-slate-900">{value}</p>
+          <p className="mt-1 text-xs text-slate-600">{detail}</p>
+        </div>
       </div>
     </div>
   )
