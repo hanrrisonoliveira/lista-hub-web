@@ -9,7 +9,7 @@
       "buildCommand": "npm run db:generate && npm run build",
       "functions": {
         "src/server.mts": {
-          "includeFiles": "{package.json,src/package.json}"
+          "includeFiles": "package.json"
         }
       }
     },
