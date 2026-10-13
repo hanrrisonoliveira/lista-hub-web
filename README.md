@@ -73,6 +73,8 @@ na Vercel, para que a CLI selecione o servidor que realmente escuta requisiçõe
 Seu build gera o Prisma Client antes de compilar. O frontend gera `dist`.
 Os dois serviços usam `npm ci --include=dev` para instalar as ferramentas de
 build (TypeScript, Vite e Prisma), inclusive com `NODE_ENV=production`.
+O backend inclui explicitamente seu `package.json` no pacote da função para
+preservar `type: module` e permitir que Node.js carregue os arquivos ESM.
 As rotas `/docs`, `/docs/json`, `/docs/yaml`, `/health` e `/health/ready` não são
 encaminhadas publicamente ao backend nesta configuração. Swagger e health checks
 continuam disponíveis ao acessar a API diretamente no desenvolvimento local.
