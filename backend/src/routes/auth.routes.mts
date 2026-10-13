@@ -25,8 +25,9 @@ const userResponse = {
 };
 const credentials = {
   email: { type: "string", format: "email", maxLength: 254 },
-  password: { type: "string", minLength: 10, maxLength: 128 },
+  password: { type: "string", minLength: 1, maxLength: 128 },
 };
+const newPassword = { type: "string", minLength: 8, maxLength: 30 };
 
 export function authRoutes(
   app: FastifyInstance,
@@ -50,7 +51,7 @@ export function authRoutes(
     schema: {
       body: {
         type: "object", additionalProperties: false, required: ["token", "password"],
-        properties: { token: { type: "string", minLength: 43, maxLength: 43, pattern: "^[A-Za-z0-9_-]{43}$" }, password: credentials.password },
+        properties: { token: { type: "string", minLength: 43, maxLength: 43, pattern: "^[A-Za-z0-9_-]{43}$" }, password: newPassword },
       },
       response: { 204: { type: "null" } },
     },
@@ -67,6 +68,7 @@ export function authRoutes(
           required: ["name", "email", "password"],
           properties: {
             ...credentials,
+            password: newPassword,
             name: { type: "string", minLength: 1, maxLength: 80 },
           },
         },

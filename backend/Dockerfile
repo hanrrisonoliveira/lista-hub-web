@@ -7,6 +7,7 @@ COPY prisma ./prisma
 COPY prisma.config.ts ./
 RUN DATABASE_URL=postgresql://build:build@localhost:5432/build npm run db:generate
 COPY tsconfig.json ./
+COPY scripts ./scripts
 COPY src ./src
 COPY tests ./tests
 EXPOSE 3000
