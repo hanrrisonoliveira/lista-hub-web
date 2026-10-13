@@ -1,18 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import { Icon } from '../Icon'
 import { MoneyInput } from '../MoneyInput'
+import { CategoryField } from '../CategoryField'
 
 export type DialogMode = 'item' | 'list' | 'budget'
 
 interface ShoppingDialogProps {
   mode: DialogMode | null
   budget: number
+  categories: string[]
+  categoriesSaved: boolean
   onClose: () => void
   onSubmit: (data: FormData) => void
 }
 
-export function ShoppingDialog({ mode, budget, onClose, onSubmit }: ShoppingDialogProps) {
+export function ShoppingDialog({
+  mode,
+  budget,
+  categories,
+  categoriesSaved,
+  onClose,
+  onSubmit,
+}: ShoppingDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [lastMode, setLastMode] = useState<DialogMode | null>(mode)
   const [openVersion, setOpenVersion] = useState(0)
@@ -26,7 +36,7 @@ export function ShoppingDialog({ mode, budget, onClose, onSubmit }: ShoppingDial
     if (!mode && dialog.current?.open) dialog.current.close()
   }, [mode])
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     onSubmit(new FormData(event.currentTarget))
     onClose()
@@ -41,7 +51,12 @@ export function ShoppingDialog({ mode, budget, onClose, onSubmit }: ShoppingDial
       className="animated-dialog m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl backdrop:bg-slate-950/50"
     >
       {contentMode && (
-        <form key={`${contentMode}-${openVersion}`} onSubmit={submit} className="space-y-5">
+        <form
+          key={`${contentMode}-${openVersion}`}
+          onSubmit={submit}
+          autoComplete="off"
+          className="space-y-5"
+        >
           <div className="flex items-center justify-between gap-4">
             <h2 id="dialog-title" className="text-xl font-bold">
               {contentMode === 'item'
@@ -72,6 +87,9 @@ export function ShoppingDialog({ mode, budget, onClose, onSubmit }: ShoppingDial
                 placeholder={contentMode === 'item' ? 'Ex.: Arroz' : 'Ex.: Compras do mês'}
               />
             </label>
+          )}
+          {contentMode === 'item' && (
+            <CategoryField categories={categories} saved={categoriesSaved} />
           )}
           {contentMode === 'item' && (
             <div className="grid grid-cols-2 gap-4">

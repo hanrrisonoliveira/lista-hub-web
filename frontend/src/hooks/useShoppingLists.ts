@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { replaceItemCategory } from '../services/categoryStorage'
 import type { MonthlyTemplate, ShoppingItem, ShoppingList } from '../types/shopping'
 
 export function useShoppingLists() {
@@ -55,6 +56,12 @@ export function useShoppingLists() {
     setSelectedId((current) => (current === id ? null : current))
   }
 
+  function replaceCategory(current: string, next: string) {
+    setLists((existing) =>
+      existing.map((list) => ({ ...list, items: replaceItemCategory(list.items, current, next) })),
+    )
+  }
+
   return {
     lists,
     selectedList,
@@ -65,5 +72,6 @@ export function useShoppingLists() {
     toggleItem,
     setBudget,
     removeList,
+    replaceCategory,
   }
 }

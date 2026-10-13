@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { replaceItemCategory } from '../services/categoryStorage'
 import { loadMonthlyTemplate, saveMonthlyTemplate } from '../services/monthlyTemplateStorage'
 import type { RecurringItem } from '../types/shopping'
 
@@ -26,5 +27,12 @@ export function useMonthlyTemplate() {
     }))
   }
 
-  return { template, saved, saveItem, removeItem }
+  function replaceCategory(current: string, next: string) {
+    setTemplate((existing) => ({
+      ...existing,
+      items: replaceItemCategory(existing.items, current, next),
+    }))
+  }
+
+  return { template, saved, saveItem, removeItem, replaceCategory }
 }

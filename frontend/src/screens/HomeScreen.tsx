@@ -8,6 +8,15 @@ import { ShoppingDialog } from '../components/home/ShoppingDialog'
 import type { DialogMode } from '../components/home/ShoppingDialog'
 import { useShoppingLists } from '../hooks/useShoppingLists'
 import { useMonthlyTemplate } from '../hooks/useMonthlyTemplate'
+import { useCategories } from '../hooks/useCategories'
+import {
+  defaultCategory,
+  groupItemsByCategory,
+  mergeCategories,
+  normalizeCategory,
+  renameCategory,
+} from '../services/categoryStorage'
+import { CategoriesScreen } from './CategoriesScreen'
 import { MonthlyTemplateScreen } from './MonthlyTemplateScreen'
 import { DashboardScreen } from './DashboardScreen'
 
@@ -25,9 +34,16 @@ export function HomeScreen() {
     toggleItem,
     setBudget,
     removeList,
+    replaceCategory,
   } = useShoppingLists()
   const monthly = useMonthlyTemplate()
-  const [view, setView] = useState<'dashboard' | 'list' | 'template'>('dashboard')
+  const categoryStore = useCategories()
+  const categories = mergeCategories([
+    ...categoryStore.categories,
+    ...monthly.template.items.map((item) => item.category),
+    ...lists.flatMap((list) => list.items.map((item) => item.category)),
+  ])
+  const [view, setView] = useState<'dashboard' | 'list' | 'template' | 'categories'>('dashboard')
   const isTemplate = view === 'template'
   const screenKey = view === 'list' ? selectedList?.id : view
 
@@ -70,7 +86,14 @@ export function HomeScreen() {
       setAnnouncement(`Lista ${name} criada.`)
     }
     if (dialog === 'item') {
-      addItem({ name, quantity: Number(data.get('quantity')), price: Number(data.get('price')) })
+      addItem({
+        name,
+        category: categoryStore.createCategory(
+          String(data.get('newCategory') ?? data.get('category') ?? 'Sem categoria'),
+        ),
+        quantity: Number(data.get('quantity')),
+        price: Number(data.get('price')),
+      })
       setQuery('')
       setFilter('all')
       setAnnouncement(`${name} adicionado à lista.`)
@@ -90,6 +113,11 @@ export function HomeScreen() {
         Pular para o conteúdo
       </a>
       <ResponsiveNavigation
+        isCategories={view === 'categories'}
+        onSelectCategories={() => {
+          setView('categories')
+          setSelectedId(null)
+        }}
         lists={lists}
         selectedId={view === 'list' ? (selectedList?.id ?? null) : null}
         onSelect={selectList}
@@ -116,9 +144,11 @@ export function HomeScreen() {
             <span className="font-medium text-slate-800">
               {isTemplate
                 ? 'Lista padrão mensal'
-                : view === 'dashboard'
-                  ? 'Dashboard'
-                  : selectedList?.name}
+                : view === 'categories'
+                  ? 'Categorias'
+                  : view === 'dashboard'
+                    ? 'Dashboard'
+                    : selectedList?.name}
             </span>
           </p>
           <span className="hidden items-center gap-2 rounded-full bg-sage-50 px-3 py-2 text-xs font-medium text-sage-900 sm:flex">
@@ -132,7 +162,33 @@ export function HomeScreen() {
           className="screen-enter mx-auto max-w-[1320px] px-5 py-8 sm:px-8 sm:py-10 xl:px-12"
           tabIndex={-1}
         >
-          {view === 'dashboard' ? (
+          {view === 'categories' ? (
+            <CategoriesScreen
+              categories={categories}
+              saved={categoryStore.saved}
+              onCreate={categoryStore.createCategory}
+              onRename={(current, name) => {
+                try {
+                  const updated = renameCategory(categories, current, name)
+                  const next = normalizeCategory(name)
+                  categoryStore.updateCategories(updated)
+                  replaceCategory(current, next)
+                  monthly.replaceCategory(current, next)
+                  return null
+                } catch (error) {
+                  return error instanceof Error
+                    ? error.message
+                    : 'Não foi possível editar a categoria.'
+                }
+              }}
+              onRemove={(category) => {
+                if (category === defaultCategory) return
+                categoryStore.updateCategories(categories.filter((name) => name !== category))
+                replaceCategory(category, defaultCategory)
+                monthly.replaceCategory(category, defaultCategory)
+              }}
+            />
+          ) : view === 'dashboard' ? (
             <DashboardScreen
               lists={lists}
               templateCount={monthly.template.items.length}
@@ -148,7 +204,14 @@ export function HomeScreen() {
             <MonthlyTemplateScreen
               template={monthly.template}
               saved={monthly.saved}
-              onSaveItem={monthly.saveItem}
+              categories={categories}
+              categoriesSaved={categoryStore.saved}
+              onSaveItem={(item, id) =>
+                monthly.saveItem(
+                  { ...item, category: categoryStore.createCategory(item.category) },
+                  id,
+                )
+              }
               onRemoveItem={monthly.removeItem}
               onGenerate={(name) => {
                 createFromTemplate(monthly.template, name)
@@ -244,6 +307,7 @@ export function HomeScreen() {
                       <input
                         className="field pl-12"
                         type="search"
+                        autoComplete="off"
                         placeholder="Buscar na lista…"
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
@@ -314,41 +378,53 @@ export function HomeScreen() {
                       Nenhum produto encontrado neste filtro.
                     </p>
                   ) : (
-                    <ul className="min-h-[360px] divide-y divide-slate-100 px-5 sm:px-6">
-                      {visibleItems.map((item) => (
-                        <li key={item.id} className="flex items-center justify-between gap-4 py-4">
-                          <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
-                            <input
-                              type="checkbox"
-                              checked={item.purchased}
-                              onChange={() => {
-                                toggleItem(item.id)
-                                setAnnouncement(
-                                  `${item.name} ${item.purchased ? 'marcado como pendente' : 'marcado como comprado'}.`,
-                                )
-                              }}
-                              className="size-5 shrink-0 accent-sage-700"
-                            />
-                            <span className="min-w-0">
-                              <span
-                                className={`block break-words font-medium ${item.purchased ? 'text-slate-500 line-through' : ''}`}
+                    <div className="min-h-[360px] space-y-4 px-5 py-4 sm:px-6">
+                      {groupItemsByCategory(visibleItems).map((group) => (
+                        <section key={group.category} aria-label={group.category}>
+                          <h3 className="break-words rounded-lg bg-sage-50 px-3 py-2 text-sm font-bold text-sage-800">
+                            {group.category} · {group.items.length}
+                          </h3>
+                          <ul className="divide-y divide-slate-100">
+                            {group.items.map((item) => (
+                              <li
+                                key={item.id}
+                                className="flex items-center justify-between gap-4 py-4"
                               >
-                                {item.name}
-                              </span>
-                              <span className="block text-xs text-slate-600">
-                                {item.quantity} × {currency.format(item.price)}
-                                <span className="ml-2">
-                                  {item.purchased ? 'Comprado' : 'Pendente'}
+                                <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
+                                  <input
+                                    type="checkbox"
+                                    checked={item.purchased}
+                                    onChange={() => {
+                                      toggleItem(item.id)
+                                      setAnnouncement(
+                                        `${item.name} ${item.purchased ? 'marcado como pendente' : 'marcado como comprado'}.`,
+                                      )
+                                    }}
+                                    className="size-5 shrink-0 accent-sage-700"
+                                  />
+                                  <span className="min-w-0">
+                                    <span
+                                      className={`block break-words font-medium ${item.purchased ? 'text-slate-500 line-through' : ''}`}
+                                    >
+                                      {item.name}
+                                    </span>
+                                    <span className="block text-xs text-slate-600">
+                                      {item.quantity} × {currency.format(item.price)}
+                                      <span className="ml-2">
+                                        {item.purchased ? 'Comprado' : 'Pendente'}
+                                      </span>
+                                    </span>
+                                  </span>
+                                </label>
+                                <span className="shrink-0 text-sm font-semibold">
+                                  {currency.format(item.price * item.quantity)}
                                 </span>
-                              </span>
-                            </span>
-                          </label>
-                          <span className="shrink-0 text-sm font-semibold">
-                            {currency.format(item.price * item.quantity)}
-                          </span>
-                        </li>
+                              </li>
+                            ))}
+                          </ul>
+                        </section>
                       ))}
-                    </ul>
+                    </div>
                   )}
                   <footer className="flex flex-wrap justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 text-xs text-slate-600 sm:px-6">
                     <span className="flex items-center gap-2">
@@ -388,6 +464,8 @@ export function HomeScreen() {
       <ShoppingDialog
         mode={dialog}
         budget={selectedList?.budget ?? 0}
+        categories={categories}
+        categoriesSaved={categoryStore.saved}
         onClose={() => setDialog(null)}
         onSubmit={submit}
       />

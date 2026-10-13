@@ -18,6 +18,10 @@ export function loadMonthlyTemplate(): MonthlyTemplate {
         'name' in item &&
         typeof item.name === 'string' &&
         Boolean(item.name.trim()) &&
+        (!('category' in item) ||
+          (typeof item.category === 'string' &&
+            Boolean(item.category.trim()) &&
+            item.category.trim().length <= 80)) &&
         'quantity' in item &&
         typeof item.quantity === 'number' &&
         Number.isInteger(item.quantity) &&
@@ -28,7 +32,18 @@ export function loadMonthlyTemplate(): MonthlyTemplate {
         item.price >= 0
       )
     })
-    return valid ? { name: value.name, items: value.items } : fallback
+    return valid
+      ? {
+          name: value.name,
+          items: value.items.map((item) => ({
+            ...item,
+            category:
+              typeof item.category === 'string'
+                ? item.category.trim().replace(/\s+/g, ' ')
+                : 'Sem categoria',
+          })),
+        }
+      : fallback
   } catch {
     return fallback
   }

@@ -20,7 +20,7 @@ beforeEach(() => {
 test('preserva nome, produtos, quantidade e centavos ao recarregar o modelo', () => {
   const template = {
     name: 'Minha lista mensal',
-    items: [{ id: 'coffee', name: 'Café', quantity: 2, price: 12.5 }],
+    items: [{ id: 'coffee', name: 'Café', category: 'Mercearia', quantity: 2, price: 12.5 }],
   }
   assert.equal(saveMonthlyTemplate(template), true)
   assert.deepEqual(loadMonthlyTemplate(), template)
@@ -28,6 +28,32 @@ test('preserva nome, produtos, quantidade e centavos ao recarregar o modelo', ()
 
 test('inicia um modelo vazio quando não há dados salvos', () => {
   assert.deepEqual(loadMonthlyTemplate(), { name: 'Produtos do mês', items: [] })
+})
+
+test('migra produtos antigos sem perder os dados ao adicionar categorias', () => {
+  stored = JSON.stringify({
+    name: 'Modelo antigo',
+    items: [{ id: 'rice', name: 'Arroz', quantity: 2, price: 8.75 }],
+  })
+  assert.deepEqual(loadMonthlyTemplate(), {
+    name: 'Modelo antigo',
+    items: [{ id: 'rice', name: 'Arroz', quantity: 2, price: 8.75, category: 'Sem categoria' }],
+  })
+})
+
+test('ignora categorias inválidas e normaliza espaços de categorias salvas', () => {
+  for (const category of [null, 123, '', '   ', 'x'.repeat(81)]) {
+    stored = JSON.stringify({
+      name: 'Mensal',
+      items: [{ id: '1', name: 'Arroz', quantity: 1, price: 10, category }],
+    })
+    assert.deepEqual(loadMonthlyTemplate(), { name: 'Produtos do mês', items: [] })
+  }
+  stored = JSON.stringify({
+    name: 'Mensal',
+    items: [{ id: '1', name: 'Arroz', quantity: 1, price: 10, category: '  Minha   categoria  ' }],
+  })
+  assert.equal(loadMonthlyTemplate().items[0]?.category, 'Minha categoria')
 })
 
 test('ignora JSON corrompido e produtos com dados inválidos', () => {

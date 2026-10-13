@@ -1,12 +1,16 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { MoneyInput } from '../components/MoneyInput'
+import { CategoryField } from '../components/CategoryField'
+import { groupItemsByCategory } from '../services/categoryStorage'
 import type { MonthlyTemplate, RecurringItem } from '../types/shopping'
 
 interface MonthlyTemplateScreenProps {
   template: MonthlyTemplate
   saved: boolean
+  categories: string[]
+  categoriesSaved: boolean
   onSaveItem: (item: Omit<RecurringItem, 'id'>, id?: string) => void
   onRemoveItem: (id: string) => void
   onGenerate: (name: string) => void
@@ -17,6 +21,8 @@ const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: '
 export function MonthlyTemplateScreen({
   template,
   saved,
+  categories,
+  categoriesSaved,
   onSaveItem,
   onRemoveItem,
   onGenerate,
@@ -26,12 +32,13 @@ export function MonthlyTemplateScreen({
   const [message, setMessage] = useState('')
   const total = template.items.reduce((sum, item) => sum + item.quantity * item.price, 0)
 
-  function saveProduct(event: FormEvent<HTMLFormElement>) {
+  function saveProduct(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     onSaveItem(
       {
         name: String(data.get('name')).trim(),
+        category: String(data.get('newCategory') ?? data.get('category') ?? 'Sem categoria'),
         quantity: Number(data.get('quantity')),
         price: Number(data.get('price')),
       },
@@ -83,45 +90,55 @@ export function MonthlyTemplateScreen({
               </p>
             </div>
           ) : (
-            <ul className="mt-4 divide-y divide-slate-100">
-              {template.items.map((item) => (
-                <li key={item.id} className="flex flex-wrap items-center gap-3 py-4">
-                  <div className="min-w-0 flex-1 basis-36">
-                    <p className="break-words font-semibold">{item.name}</p>
-                    <p className="mt-1 text-xs text-slate-600">
-                      {item.quantity} × {currency.format(item.price)} ·{' '}
-                      {currency.format(item.quantity * item.price)}
-                    </p>
-                  </div>
-                  <button
-                    className="icon-button"
-                    aria-label={`Editar ${item.name}`}
-                    onClick={() => {
-                      setEditing(item)
-                      setFormVersion((value) => value + 1)
-                    }}
-                  >
-                    <Icon name="edit" />
-                  </button>
-                  <button
-                    className="icon-button"
-                    aria-label={`Remover ${item.name} da lista padrão`}
-                    onClick={() => {
-                      onRemoveItem(item.id)
-                      if (editing?.id === item.id) {
-                        setEditing(null)
-                        setFormVersion((value) => value + 1)
-                      }
-                      setMessage(`${item.name} removido do modelo.`)
-                    }}
-                  >
-                    <Icon name="close" />
-                  </button>
-                </li>
+            <div className="mt-4 space-y-4">
+              {groupItemsByCategory(template.items).map((group) => (
+                <section key={group.category} aria-label={group.category}>
+                  <h3 className="break-words rounded-lg bg-sage-50 px-3 py-2 text-sm font-bold text-sage-800">
+                    {group.category} · {group.items.length}
+                  </h3>
+                  <ul className="divide-y divide-slate-100">
+                    {group.items.map((item) => (
+                      <li key={item.id} className="flex flex-wrap items-center gap-3 py-4">
+                        <div className="min-w-0 flex-1 basis-36">
+                          <p className="break-words font-semibold">{item.name}</p>
+                          <p className="mt-1 text-xs text-slate-600">
+                            {item.quantity} × {currency.format(item.price)} ·{' '}
+                            {currency.format(item.quantity * item.price)}
+                          </p>
+                        </div>
+                        <button
+                          className="icon-button"
+                          aria-label={`Editar ${item.name}`}
+                          onClick={() => {
+                            setEditing(item)
+                            setFormVersion((value) => value + 1)
+                          }}
+                        >
+                          <Icon name="edit" />
+                        </button>
+                        <button
+                          className="icon-button"
+                          aria-label={`Remover ${item.name} da lista padrão`}
+                          onClick={() => {
+                            onRemoveItem(item.id)
+                            if (editing?.id === item.id) {
+                              setEditing(null)
+                              setFormVersion((value) => value + 1)
+                            }
+                            setMessage(`${item.name} removido do modelo.`)
+                          }}
+                        >
+                          <Icon name="close" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               ))}
-            </ul>
+            </div>
           )}
           <form
+            autoComplete="off"
             className="mt-5 space-y-3 border-t border-slate-200 pt-5"
             onSubmit={(event) => {
               event.preventDefault()
@@ -161,7 +178,7 @@ export function MonthlyTemplateScreen({
           <h2 id="template-product-title" className="mb-5 text-lg font-bold">
             {editing ? 'Editar produto' : 'Adicionar produto recorrente'}
           </h2>
-          <form key={formVersion} onSubmit={saveProduct} className="space-y-4">
+          <form key={formVersion} onSubmit={saveProduct} autoComplete="off" className="space-y-4">
             <label className="block text-sm font-semibold">
               Nome do produto
               <input
@@ -175,6 +192,11 @@ export function MonthlyTemplateScreen({
                 maxLength={80}
               />
             </label>
+            <CategoryField
+              categories={categories}
+              saved={categoriesSaved}
+              defaultValue={editing?.category}
+            />
             <label className="block text-sm font-semibold">
               Quantidade mensal
               <input

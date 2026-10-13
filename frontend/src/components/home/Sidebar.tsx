@@ -12,6 +12,8 @@ interface SidebarProps {
   onSelectTemplate: () => void
   isDashboard: boolean
   onSelectDashboard: () => void
+  isCategories: boolean
+  onSelectCategories: () => void
 }
 
 export function Sidebar({
@@ -25,6 +27,8 @@ export function Sidebar({
   onSelectTemplate,
   isDashboard,
   onSelectDashboard,
+  isCategories,
+  onSelectCategories,
 }: SidebarProps) {
   return (
     <aside className="scrollbar-hidden flex h-full flex-col overflow-y-auto border-r border-slate-200 bg-white p-5 lg:sticky lg:top-0 lg:h-dvh lg:p-6">
@@ -80,6 +84,15 @@ export function Sidebar({
           <span className="ml-auto rounded-md bg-slate-50 px-2 py-0.5 text-xs">
             {templateCount}
           </span>
+        </button>
+        <button
+          type="button"
+          onClick={onSelectCategories}
+          aria-current={isCategories ? 'page' : undefined}
+          className={`mt-2 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold ${isCategories ? 'bg-sage-100 text-sage-900' : 'text-slate-600 hover:bg-slate-50'}`}
+        >
+          <Icon name="edit" />
+          Categorias
         </button>
         <div className="mb-2 mt-8 flex items-center justify-between">
           <p className="text-[11px] font-bold tracking-[0.14em] text-slate-500">MINHAS LISTAS</p>
