@@ -75,8 +75,8 @@ export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
           <Icon name="menu" className="size-6" />
         </button>
         <span className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
-          <Icon name="basket" className="size-6 text-sage-700" />
-          Lista<span className="-ml-2 text-sage-700">Hub.</span>
+          <Icon name="basket" className="size-6 text-brand-700" />
+          Lista<span className="-ml-2 text-brand-700">Hub.</span>
         </span>
       </div>
       <dialog

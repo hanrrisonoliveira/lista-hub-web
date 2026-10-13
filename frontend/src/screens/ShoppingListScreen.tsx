@@ -50,9 +50,9 @@ export function ShoppingListScreen({
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-5">
+      <div className="page-heading mb-6">
         <div>
-          <p className="mb-3 text-[11px] font-bold tracking-[0.18em] text-sage-700">
+          <p className="mb-3 text-[11px] font-bold tracking-[0.18em] text-brand-700">
             SUA LISTA DE COMPRAS
           </p>
           <h1 className="[overflow-wrap:anywhere] text-3xl font-extrabold tracking-tight sm:text-4xl">
@@ -84,7 +84,7 @@ export function ShoppingListScreen({
             onClick={onBack}
           >
             <Icon name="arrow" className="rotate-180" />
-            Voltar à dashboard
+            Voltar à visão geral
           </button>
         </div>
       </div>
@@ -116,7 +116,7 @@ export function ShoppingListScreen({
           <div className="p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-sage-50 text-sage-700">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
                   <Icon name="basket" />
                 </span>
                 <div className="min-w-0">
@@ -162,11 +162,11 @@ export function ShoppingListScreen({
                 key={tab.key}
                 aria-pressed={filter === tab.key}
                 onClick={() => setFilter(tab.key)}
-                className={`flex min-h-12 items-center gap-2 border-b-2 text-xs font-semibold sm:text-sm ${filter === tab.key ? 'border-sage-700 text-sage-800' : 'border-transparent text-slate-600 hover:text-sage-800'}`}
+                className={`flex min-h-12 items-center gap-2 border-b-2 text-xs font-semibold sm:text-sm ${filter === tab.key ? 'border-brand-700 text-brand-800' : 'border-transparent text-slate-600 hover:text-brand-800'}`}
               >
                 {tab.label}
                 <span
-                  className={`rounded-md px-1.5 py-0.5 text-xs ${filter === tab.key ? 'bg-sage-100' : 'bg-slate-100'}`}
+                  className={`rounded-md px-1.5 py-0.5 text-xs ${filter === tab.key ? 'bg-brand-100' : 'bg-slate-100'}`}
                 >
                   {tab.count}
                 </span>
@@ -176,18 +176,18 @@ export function ShoppingListScreen({
           {items.length === 0 ? (
             <div className="flex min-h-[360px] flex-col items-center justify-center px-5 py-10 text-center sm:min-h-[410px]">
               <div className="relative mb-6">
-                <div className="flex size-24 items-center justify-center rounded-[28px] bg-sage-100 text-sage-700">
+                <div className="flex size-24 items-center justify-center rounded-[28px] bg-brand-100 text-brand-700">
                   <Icon name="basket" className="size-12" />
                 </div>
                 <span className="absolute -right-3 -top-2 flex size-9 items-center justify-center rounded-xl border-4 border-white bg-slate-200 text-slate-800">
                   <Icon name="plus" className="size-4" />
                 </span>
                 <span
-                  className="absolute -bottom-2 -left-3 size-5 rounded-full border-4 border-white bg-sage-300"
+                  className="absolute -bottom-2 -left-3 size-5 rounded-full border-4 border-white bg-brand-300"
                   aria-hidden="true"
                 />
               </div>
-              <p className="mb-2 text-xs font-bold tracking-widest text-sage-700">
+              <p className="mb-2 text-xs font-bold tracking-widest text-brand-700">
                 TUDO COMEÇA COM O PRIMEIRO ITEM
               </p>
               <h3 className="text-xl font-bold tracking-tight sm:text-2xl">
@@ -213,14 +213,14 @@ export function ShoppingListScreen({
             <div className="min-h-[360px] space-y-4 px-5 py-4 sm:px-6">
               {groupItemsByCategory(visibleItems).map((group) => (
                 <section key={group.category} aria-label={group.category}>
-                  <h3 className="break-words rounded-lg bg-sage-50 px-3 py-2 text-sm font-bold text-sage-800">
+                  <h3 className="break-words rounded-lg bg-brand-50 px-3 py-2 text-sm font-bold text-brand-800">
                     {group.category} · {group.items.length}
                   </h3>
                   <ul className="divide-y divide-slate-100">
                     {group.items.map((item) => (
                       <li
                         key={item.id}
-                        className="flex items-center justify-between gap-4 py-4"
+                        className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
                       >
                         <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
                           <input
@@ -233,7 +233,7 @@ export function ShoppingListScreen({
                                 )
                               }).catch(() => {})
                             }}
-                            className="size-5 shrink-0 accent-sage-700"
+                            className="size-5 shrink-0 accent-brand-700"
                           />
                           <span className="min-w-0">
                             <span
@@ -259,10 +259,10 @@ export function ShoppingListScreen({
                             </span>
                           </span>
                         </label>
-                        <div className="flex max-w-[45%] flex-col items-end gap-2 text-right">
+                        <div className="flex w-full flex-wrap items-center justify-end gap-2 text-right sm:w-auto sm:max-w-[45%] sm:flex-col sm:items-end">
                           <button
                             type="button"
-                            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-sage-700 hover:bg-sage-50"
+                            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50"
                             aria-label={`Editar ${item.name}`}
                             onClick={() => onEditItem(item.id)}
                           >
@@ -282,7 +282,7 @@ export function ShoppingListScreen({
                           {item.alternativeBrand && !item.purchased && (
                             <button
                               type="button"
-                              className="min-h-11 break-words rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-sage-700 hover:bg-sage-50"
+                              className="min-h-11 break-words rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50"
                               aria-label={`Usar a marca ${item.alternativeBrand} para ${item.name}`}
                               onClick={() => {
                                 void applyAlternativeBrand(item.id).then(() => {
@@ -308,7 +308,7 @@ export function ShoppingListScreen({
           )}
           <footer className="flex flex-wrap justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 text-xs text-slate-600 sm:px-6">
             <span className="flex items-center gap-2">
-              <Icon name="check" className="size-4 text-sage-700" />
+              <Icon name="check" className="size-4 text-brand-700" />
               {purchased} de {items.length} produtos comprados
             </span>
             <span>

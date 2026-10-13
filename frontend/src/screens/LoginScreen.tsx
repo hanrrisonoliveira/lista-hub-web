@@ -40,7 +40,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
   return (
     <main className="grid min-h-dvh lg:grid-cols-2">
       <section
-        className="relative hidden flex-col justify-between overflow-hidden bg-sage-900 p-12 text-white lg:flex xl:p-20"
+        className="relative hidden flex-col justify-between overflow-hidden bg-brand-900 p-12 text-white lg:flex xl:p-20"
         aria-label="Sobre o ListaHub"
       >
         <div className="flex items-center gap-3 text-2xl font-extrabold">
@@ -48,7 +48,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
           ListaHub.
         </div>
         <div className="relative z-10 max-w-lg py-16">
-          <p className="mb-5 text-xs font-bold tracking-widest text-sage-200">
+          <p className="mb-5 text-xs font-bold tracking-widest text-brand-200">
             MAIS ORGANIZAÇÃO. MAIS TRANQUILIDADE.
           </p>
           <h1 className="text-5xl font-extrabold leading-tight tracking-tight">
@@ -56,7 +56,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
             <br />
             em ordem.
           </h1>
-          <p className="mt-6 max-w-sm text-lg leading-8 text-sage-200">
+          <p className="mt-6 max-w-sm text-lg leading-8 text-brand-200">
             Um espaço para planejar suas listas e acompanhar cada compra com mais clareza.
           </p>
           <div className="mt-10 rounded-2xl border border-white/15 bg-white/5 p-6">
@@ -64,12 +64,12 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
               <Icon name="list" />
               Tudo começa com uma boa lista
             </div>
-            <p className="mt-3 text-sm leading-6 text-sage-200">
+            <p className="mt-3 text-sm leading-6 text-brand-200">
               Organize os produtos, escolha suas marcas e planeje o orçamento do próximo mercado.
             </p>
           </div>
         </div>
-        <p className="text-sm text-sage-200">Um pouco mais de organização no seu dia.</p>
+        <p className="text-sm text-brand-200">Um pouco mais de organização no seu dia.</p>
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-40 -right-40 size-[480px] rounded-full border-[80px] border-white/5"
@@ -78,12 +78,12 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
       <section className="flex items-center justify-center px-6 py-12 sm:px-12">
         <div className="w-full max-w-sm">
           <div className="mb-12 flex items-center gap-3 text-2xl font-extrabold lg:hidden">
-            <span className="rounded-xl bg-sage-700 p-3 text-white">
+            <span className="rounded-xl bg-brand-700 p-3 text-white">
               <Icon name="basket" />
             </span>
-            Lista<span className="-ml-3 text-sage-700">Hub.</span>
+            Lista<span className="-ml-3 text-brand-700">Hub.</span>
           </div>
-          <p className="mb-3 text-xs font-bold tracking-widest text-sage-700">
+          <p className="mb-3 text-xs font-bold tracking-widest text-brand-700">
             SEU PLANEJAMENTO EM UM SÓ LUGAR
           </p>
           <h2 className="text-3xl font-extrabold tracking-tight">
@@ -150,7 +150,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
                     type="button"
                     aria-pressed={visible}
                     onClick={() => setVisible(!visible)}
-                    className="absolute inset-y-0 right-2 px-3 text-xs font-semibold text-sage-700"
+                    className="absolute inset-y-0 right-2 px-3 text-xs font-semibold text-brand-700"
                   >
                     {visible ? 'Ocultar' : 'Mostrar'}
                   </button>
@@ -187,7 +187,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
                 setError('')
                 setVisible(false)
               }}
-              className="font-semibold text-sage-700 underline underline-offset-4"
+              className="font-semibold text-brand-700 underline underline-offset-4"
             >
               {register ? 'Entrar' : 'Criar conta'}
             </button>

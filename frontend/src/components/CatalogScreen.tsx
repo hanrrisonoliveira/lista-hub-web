@@ -1,4 +1,4 @@
-﻿import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { Icon } from './Icon'
 
@@ -109,8 +109,8 @@ export function CatalogScreen({
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="mb-3 text-xs font-bold tracking-widest text-sage-700">SUA ORGANIZAÇÃO</p>
+      <div className="surface-panel p-5 sm:p-7">
+        <p className="mb-3 text-xs font-bold tracking-widest text-brand-700">SUA ORGANIZAÇÃO</p>
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
         <p className="mt-3 text-sm leading-6 text-slate-600">
           {description}
@@ -249,7 +249,7 @@ export function CatalogScreen({
           </section>
         </div>
       </fieldset>
-      <p role="status" aria-atomic="true" className="text-sm text-sage-800">
+      <p role="status" aria-atomic="true" className="text-sm text-brand-800">
         {message}
       </p>
     </div>
