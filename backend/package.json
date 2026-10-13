@@ -9,9 +9,9 @@
   "scripts": {
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix --max-warnings=0",
-    "dev": "tsx watch src/server.ts",
+    "dev": "tsx watch src/server.mts",
     "build": "tsc",
-    "start": "node dist/server.js",
+    "start": "node dist/server.mjs",
     "emails:process": "tsx src/send-recovery-emails.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",

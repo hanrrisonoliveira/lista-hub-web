@@ -4,12 +4,12 @@
     "backend": {
       "root": "backend",
       "framework": "fastify",
-      "entrypoint": "src/server.ts",
+      "entrypoint": "src/server.mts",
       "installCommand": "npm ci --include=dev",
       "buildCommand": "npm run db:generate && npm run build",
       "functions": {
-        "src/server.ts": {
-          "includeFiles": "package.json"
+        "src/server.mts": {
+          "includeFiles": ["package.json", "src/package.json"]
         }
       }
     },
