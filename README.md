@@ -71,6 +71,8 @@ O entrypoint do backend é `src/server.mts`; `src/build-app.ts` apenas constrói
 aplicação. A fábrica fica fora dos nomes de entrypoint detectados pelo Fastify
 na Vercel, para que a CLI selecione o servidor que realmente escuta requisições.
 Seu build gera o Prisma Client antes de compilar. O frontend gera `dist`.
+O build do backend limpa `dist` antes de compilar, para remover saídas antigas
+de arquivos renomeados, como `server.js` após a migração para `server.mjs`.
 Os dois serviços usam `npm ci --include=dev` para instalar as ferramentas de
 build (TypeScript, Vite e Prisma), inclusive com `NODE_ENV=production`.
 O entrypoint `.mts` compila para `server.mjs`, explicitamente ESM. O backend inclui

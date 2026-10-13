@@ -10,6 +10,7 @@
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix --max-warnings=0",
     "dev": "tsx watch src/server.mts",
+    "prebuild": "node scripts/clean-build.mjs",
     "build": "tsc",
     "start": "node dist/server.mjs",
     "emails:process": "tsx src/send-recovery-emails.ts",
