@@ -66,6 +66,23 @@ npm run dev
 No PowerShell, use `npm.cmd` se a política de execução bloquear `npm.ps1`.
 Dentro de `frontend`, execute `npm ci` e `npm run dev`.
 
+## Documentação Swagger
+
+Com o backend iniciado, acesse http://localhost:3000/docs/ para consultar e
+testar os endpoints de autenticação, listas, produtos e saúde da API.
+A especificação OpenAPI 3 está disponível em `/docs/json` e `/docs/yaml`.
+
+Use **Try it out** no cadastro ou login primeiro. O navegador recebe o cookie
+HttpOnly `listahub_session` e o envia automaticamente nas rotas protegidas;
+não é necessário copiar tokens para o botão Authorize. O Swagger envia
+`X-Requested-With: Listahub` automaticamente nas escritas. Os schemas mostram
+campos obrigatórios, limites de entrada, respostas e erros HTTP.
+
+Em desenvolvimento, as origens locais da API na porta `PORT` são permitidas
+para testar pelo Swagger. Em produção, sirva a documentação na origem
+configurada em `WEB_ORIGIN` para que as escritas sejam aceitas.
+Após instalar essas dependências, reconstrua a imagem do backend se usar Docker.
+
 ## Autenticação
 
 | Método | Rota                 | Comportamento                               |

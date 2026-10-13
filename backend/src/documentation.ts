@@ -1,0 +1,251 @@
+import type { FastifyInstance } from "fastify";
+import swagger from "@fastify/swagger";
+import swaggerUi from "@fastify/swagger-ui";
+import { sessionCookie } from "./middlewares/auth.js";
+
+const error = {
+  type: "object",
+  required: ["error"],
+  properties: {
+    error: {
+      type: "object",
+      required: ["code", "message"],
+      properties: { code: { type: "string" }, message: { type: "string" } },
+    },
+  },
+};
+const list = {
+  type: "object",
+  required: ["id", "name", "budget", "items"],
+  properties: {
+    id: { type: "string", format: "uuid" },
+    name: { type: "string", example: "Compras do mês" },
+    budget: { type: "number", example: 500 },
+    items: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "name", "category", "quantity", "price", "purchased"],
+        properties: {
+          id: { type: "string", format: "uuid" },
+          name: { type: "string", example: "Arroz" },
+          category: { type: "string", example: "Mercearia" },
+          brand: {
+            type: "string",
+            description: "Omitida quando não definida.",
+          },
+          alternativeBrand: {
+            type: "string",
+            description: "Omitida quando não definida.",
+          },
+          quantity: { type: "integer", example: 2 },
+          price: { type: "number", example: 18.9 },
+          purchased: { type: "boolean", example: false },
+        },
+      },
+    },
+  },
+};
+const listResponse = {
+  type: "object",
+  required: ["list"],
+  properties: { list },
+};
+const operations: Record<string, [string, string]> = {
+  "POST /api/auth/register": ["register", "Cadastrar usuário e iniciar sessão"],
+  "POST /api/auth/login": ["login", "Iniciar sessão"],
+  "GET /api/auth/me": ["currentUser", "Consultar usuário autenticado"],
+  "POST /api/auth/logout": [
+    "logout",
+    "Encerrar sessão (também aceita ausência de sessão)",
+  ],
+  "GET /api/lists": [
+    "listLists",
+    "Consultar listas da conta com seus produtos",
+  ],
+  "POST /api/lists": ["createList", "Criar lista com até 500 produtos"],
+  "GET /api/lists/:id": ["getList", "Consultar lista"],
+  "PATCH /api/lists/:id": ["updateList", "Alterar nome ou orçamento da lista"],
+  "DELETE /api/lists/:id": ["deleteList", "Excluir lista e seus produtos"],
+  "POST /api/lists/:id/items": ["createItem", "Adicionar produto à lista"],
+  "PATCH /api/lists/:id/items/:itemId": [
+    "updateItem",
+    "Alterar produto ou status de compra",
+  ],
+  "DELETE /api/lists/:id/items/:itemId": ["deleteItem", "Excluir produto"],
+  "GET /health": ["health", "Verificar disponibilidade da API"],
+  "GET /health/ready": ["readiness", "Verificar conexão com o banco de dados"],
+};
+const examples: Record<string, object> = {
+  register: {
+    name: "Maria",
+    email: "maria@example.com",
+    password: "minha senha longa",
+  },
+  login: { email: "maria@example.com", password: "minha senha longa" },
+  createList: {
+    name: "Compras do mês",
+    budget: 500,
+    items: [{ name: "Arroz", category: "Mercearia", quantity: 2, price: 18.9 }],
+  },
+  updateList: { budget: 600 },
+  createItem: {
+    name: "Arroz",
+    category: "Mercearia",
+    quantity: 2,
+    price: 18.9,
+  },
+  updateItem: { purchased: true, brand: null },
+};
+
+export async function registerDocumentation(app: FastifyInstance) {
+  await app.register(swagger, {
+    openapi: {
+      openapi: "3.0.3",
+      info: {
+        title: "ListaHub API",
+        version: "0.1.0",
+        description:
+          "API de autenticação e listas de compras. Faça login ou cadastro pelo Try it out para receber o cookie HttpOnly de sessão. O navegador o envia automaticamente nas próximas requisições. Escritas exigem X-Requested-With: Listahub e uma origem permitida. Senhas têm 10 a 128 caracteres. Valores monetários aceitam até duas casas decimais. Erros seguem { error: { code, message } }.",
+      },
+      servers: [{ url: "/", description: "Servidor atual" }],
+      tags: [{ name: "Autenticação" }, { name: "Listas" }, { name: "Saúde" }],
+      components: {
+        securitySchemes: {
+          session: { type: "apiKey", in: "cookie", name: sessionCookie },
+        },
+      },
+    },
+    // Enrich only the documentation: response serializers and input validation
+    // keep using the existing route schemas.
+    transform: ({ schema: routeSchema, url, route }) => {
+      const schema = routeSchema ?? {};
+      const method = Array.isArray(route.method)
+        ? route.method[0]
+        : route.method;
+      const operation = operations[`${method} ${url}`];
+      if (!operation) return { schema: { ...schema, hide: true }, url };
+      const lists = url.startsWith("/api/lists");
+      const health = url.startsWith("/health");
+      const write = !["GET", "HEAD", "OPTIONS"].includes(method);
+      const authenticated = lists || url === "/api/auth/me";
+      const response: Record<string, unknown> = {
+        ...(schema.response as Record<string, unknown> | undefined),
+        429: {
+          ...error,
+          description: "Limite de requisições excedido (RATE_LIMITED).",
+        },
+        500: { ...error, description: "Falha interna (INTERNAL_ERROR)." },
+      };
+      if (write || schema.params)
+        response[400] = {
+          ...error,
+          description:
+            "Campos ou requisição inválidos (VALIDATION_ERROR ou BAD_REQUEST).",
+        };
+      if (write) {
+        response[403] = {
+          ...error,
+          description: "Origem ou header não permitido (FORBIDDEN_ORIGIN).",
+        };
+        response[413] = {
+          ...error,
+          description:
+            "Corpo excede 16 KiB, ou 256 KiB na criação de lista (BAD_REQUEST).",
+        };
+      }
+      if (authenticated || url === "/api/auth/login")
+        response[401] = {
+          ...error,
+          description:
+            "Sessão ausente/expirada (UNAUTHORIZED) ou credenciais inválidas (INVALID_CREDENTIALS).",
+        };
+      if (url === "/api/auth/register")
+        response[409] = {
+          ...error,
+          description: "E-mail já cadastrado (EMAIL_IN_USE).",
+        };
+      if (lists && schema.params)
+        response[404] = {
+          ...error,
+          description:
+            "Lista/produto inexistente ou pertencente a outra conta (NOT_FOUND).",
+        };
+      if (method === "DELETE" || url === "/api/auth/logout")
+        response[204] = {
+          type: "null",
+          description: "Operação concluída, sem corpo.",
+        };
+      else if (lists) {
+        response[method === "POST" ? 201 : 200] =
+          method === "GET" && url === "/api/lists"
+            ? {
+                type: "object",
+                required: ["lists"],
+                properties: { lists: { type: "array", items: list } },
+              }
+            : listResponse;
+      } else if (health)
+        response[200] = {
+          type: "object",
+          required: ["status"],
+          properties: { status: { type: "string", enum: ["ok"] } },
+        };
+      return {
+        url,
+        schema: {
+          ...schema,
+          operationId: operation[0],
+          summary: operation[1],
+          ...(schema.body
+            ? {
+                body: {
+                  ...(schema.body as object),
+                  example: examples[operation[0]],
+                },
+              }
+            : {}),
+          tags: [lists ? "Listas" : health ? "Saúde" : "Autenticação"],
+          security: authenticated ? [{ session: [] }] : [],
+          ...(write
+            ? {
+                headers: {
+                  type: "object",
+                  required: ["X-Requested-With"],
+                  properties: {
+                    "X-Requested-With": {
+                      type: "string",
+                      enum: ["Listahub"],
+                      default: "Listahub",
+                    },
+                  },
+                },
+              }
+            : {}),
+          response,
+        },
+      };
+    },
+  });
+  await app.register(swaggerUi, {
+    routePrefix: "/docs",
+    staticCSP: true,
+    uiConfig: {
+      docExpansion: "list",
+      withCredentials: true,
+      validatorUrl: null,
+      requestInterceptor: function (request) {
+        const outgoing = request as unknown as {
+          method?: string;
+          headers?: Record<string, string>;
+        };
+        const method = (outgoing.method ?? "GET").toUpperCase();
+        if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+          outgoing.headers ??= {};
+          outgoing.headers["X-Requested-With"] = "Listahub";
+        }
+        return request;
+      },
+    },
+  });
+}
