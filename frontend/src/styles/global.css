@@ -1,6 +1,13 @@
 @import 'tailwindcss';
 
+/* The main landmark receives navigation focus, but is not an interactive control. */
+#main-content:focus {
+  outline: none;
+}
+
 @theme {
+  --color-canvas: #f7f8f7;
+  --color-ink: #172033;
   --color-sage-50: #f1f5f2;
   --color-sage-100: #e8eeeb;
   --color-sage-200: #d2dfd7;
@@ -12,11 +19,21 @@
 }
 
 @layer base {
+  html {
+    scroll-padding-top: 5rem;
+  }
   body {
     margin: 0;
     font-family: 'Segoe UI', system-ui, sans-serif;
-    color: #172033;
-    background: #f7f8f7;
+    color: var(--color-ink);
+    background: var(--color-canvas);
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    overflow-wrap: anywhere;
   }
   button,
   input,
@@ -31,6 +48,10 @@
       color 160ms ease,
       box-shadow 180ms ease,
       transform 160ms ease;
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
   }
   button:not(:disabled):active {
     transform: scale(0.98);
@@ -60,6 +81,15 @@
 }
 
 @layer components {
+  .surface-panel {
+    @apply min-w-0 rounded-2xl border border-slate-200 bg-white;
+  }
+  .secondary-button {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50;
+  }
+  .danger-button {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-700 px-4 py-3 text-sm font-semibold text-white hover:bg-red-800;
+  }
   .summary-card {
     container: summary / inline-size;
   }
@@ -145,7 +175,7 @@
     @apply inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-sage-50 hover:text-sage-800;
   }
   .field {
-    @apply w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-500;
+    @apply w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 placeholder:text-slate-500 sm:text-sm;
   }
 }
 

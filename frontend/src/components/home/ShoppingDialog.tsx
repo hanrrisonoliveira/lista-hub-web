@@ -43,6 +43,7 @@ export function ShoppingDialog({
   const [openVersion, setOpenVersion] = useState(0)
   const [brandError, setBrandError] = useState('')
   const contentMode = mode ?? lastMode
+  const isProduct = contentMode === 'item' || contentMode === 'edit-item'
 
   useEffect(() => {
     if (mode) {
@@ -90,144 +91,146 @@ export function ShoppingDialog({
       }}
       onClose={onClose}
       aria-labelledby="dialog-title"
-      className={`animated-dialog m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl backdrop:bg-slate-950/50 ${contentMode === 'item' ? 'max-w-2xl' : 'max-w-md'}`}
+      className={`animated-dialog m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl backdrop:bg-slate-950/50 ${isProduct ? 'max-w-2xl' : 'max-w-md'}`}
     >
       {contentMode && (
         <form
           key={`${contentMode}-${openVersion}`}
           onSubmit={submit}
           autoComplete="off"
-          className={contentMode === 'item' ? 'grid gap-5 sm:grid-cols-2' : 'space-y-5'}
+          aria-busy={busy}
         >
-          <div className="flex items-center justify-between gap-4 sm:col-span-2">
-            <h2 id="dialog-title" className="text-xl font-bold">
-              {contentMode === 'item' || contentMode === 'edit-item'
-                ? contentMode === 'item'
-                  ? 'Adicionar produto'
-                  : 'Editar produto'
-                : contentMode === 'rename-list'
-                  ? 'Editar nome da lista'
-                  : contentMode === 'rename-item'
-                    ? 'Editar nome do produto'
-                    : contentMode === 'list'
-                      ? 'Criar nova lista'
-                      : 'Definir orçamento'}
-            </h2>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Fechar janela"
-              disabled={busy}
-              onClick={onClose}
-            >
-              <Icon name="close" />
-            </button>
-          </div>
-          {contentMode !== 'budget' && (
-            <label className="block text-sm font-semibold">
-              {contentMode === 'item' ||
-              contentMode === 'rename-item' ||
-              contentMode === 'edit-item'
-                ? 'Nome do produto'
-                : 'Nome da lista'}
-              <input
-                autoFocus
-                className="field mt-2"
-                name="name"
-                defaultValue={
-                  contentMode === 'edit-item'
-                    ? item?.name
-                    : contentMode === 'rename-list'
-                      ? listName
-                      : contentMode === 'rename-item'
-                        ? itemName
-                        : undefined
-                }
-                required
-                maxLength={80}
-                pattern=".*\S.*"
-                placeholder={
-                  contentMode === 'item' || contentMode === 'rename-item'
-                    ? 'Ex.: Arroz'
-                    : 'Ex.: Compras do mês'
-                }
-              />
-            </label>
-          )}
-          {(contentMode === 'item' || contentMode === 'edit-item') && (
-            <CategoryField
-              categories={categories}
-              saved={categoriesSaved}
-              defaultValue={item?.category}
-            />
-          )}
-          {(contentMode === 'item' || contentMode === 'edit-item') && (
-            <div className="sm:col-span-2">
-              <BrandFields
-                brands={brands}
-                saved={brandsSaved}
-                brand={item?.brand}
-                alternativeBrand={item?.alternativeBrand}
-                twoColumns
-              />
+          <fieldset disabled={busy} className={`min-w-0 border-0 p-0 ${isProduct ? 'grid gap-5 sm:grid-cols-2' : 'space-y-5'}`}>
+            <div className="flex items-center justify-between gap-4 sm:col-span-2">
+              <h2 id="dialog-title" className="text-xl font-bold">
+                {contentMode === 'item' || contentMode === 'edit-item'
+                  ? contentMode === 'item'
+                    ? 'Adicionar produto'
+                    : 'Editar produto'
+                  : contentMode === 'rename-list'
+                    ? 'Editar nome da lista'
+                    : contentMode === 'rename-item'
+                      ? 'Editar nome do produto'
+                      : contentMode === 'list'
+                        ? 'Criar nova lista'
+                        : 'Definir orçamento'}
+              </h2>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Fechar janela"
+                disabled={busy}
+                onClick={onClose}
+              >
+                <Icon name="close" />
+              </button>
             </div>
-          )}
-          {(contentMode === 'item' || contentMode === 'edit-item') && (
-            <div className="grid grid-cols-2 gap-4 sm:col-span-2">
-              <label className="text-sm font-semibold">
-                Quantidade
+            {contentMode !== 'budget' && (
+              <label className="block text-sm font-semibold">
+                {contentMode === 'item' ||
+                contentMode === 'rename-item' ||
+                contentMode === 'edit-item'
+                  ? 'Nome do produto'
+                  : 'Nome da lista'}
                 <input
+                  autoFocus
                   className="field mt-2"
-                  type="number"
-                  name="quantity"
-                  min="1"
-                  max="999"
-                  step="1"
-                  defaultValue={item?.quantity ?? 1}
+                  name="name"
+                  defaultValue={
+                    contentMode === 'edit-item'
+                      ? item?.name
+                      : contentMode === 'rename-list'
+                        ? listName
+                        : contentMode === 'rename-item'
+                          ? itemName
+                          : undefined
+                  }
                   required
+                  maxLength={80}
+                  pattern=".*\S.*"
+                  placeholder={
+                    contentMode === 'item' || contentMode === 'rename-item'
+                      ? 'Ex.: Arroz'
+                      : 'Ex.: Compras do mês'
+                  }
                 />
               </label>
-              <MoneyInput
-                name="price"
-                label="Preço unitário (R$)"
-                defaultValue={item?.price ?? 0}
+            )}
+            {isProduct && (
+              <CategoryField
+                categories={categories}
+                saved={categoriesSaved}
+                defaultValue={item?.category}
               />
-            </div>
-          )}
-          {contentMode === 'budget' && (
-            <div>
-              <MoneyInput
-                name="budget"
-                label="Limite de gastos (R$)"
-                defaultValue={budget}
-                autoFocus
-              />
-              <p className="mt-2 text-xs text-slate-600">
-                Use zero para deixar a lista sem limite.
+            )}
+            {isProduct && (
+              <div className="sm:col-span-2">
+                <BrandFields
+                  brands={brands}
+                  saved={brandsSaved}
+                  brand={item?.brand}
+                  alternativeBrand={item?.alternativeBrand}
+                  twoColumns
+                />
+              </div>
+            )}
+            {isProduct && (
+              <div className="grid grid-cols-2 gap-4 sm:col-span-2">
+                <label className="text-sm font-semibold">
+                  Quantidade
+                  <input
+                    className="field mt-2"
+                    type="number"
+                    name="quantity"
+                    min="1"
+                    max="999"
+                    step="1"
+                    defaultValue={item?.quantity ?? 1}
+                    required
+                  />
+                </label>
+                <MoneyInput
+                  name="price"
+                  label="Preço unitário (R$)"
+                  defaultValue={item?.price ?? 0}
+                />
+              </div>
+            )}
+            {contentMode === 'budget' && (
+              <div>
+                <MoneyInput
+                  name="budget"
+                  label="Limite de gastos (R$)"
+                  defaultValue={budget}
+                  autoFocus
+                />
+                <p className="mt-2 text-xs text-slate-600">
+                  Use zero para deixar a lista sem limite.
+                </p>
+              </div>
+            )}
+            {brandError && (
+              <p role="alert" className="text-sm text-red-700 sm:col-span-2">
+                {brandError}
               </p>
-            </div>
-          )}
-          {brandError && (
-            <p role="alert" className="text-sm text-red-700 sm:col-span-2">
-              {brandError}
-            </p>
-          )}
-          <button
-            disabled={busy}
-            className="primary-button w-full sm:col-span-2 disabled:opacity-60"
-            type="submit"
-          >
-            {contentMode === 'edit-item' || contentMode === 'rename-list'
-              ? 'Salvar alterações'
-              : contentMode === 'item'
-                ? 'Adicionar à lista'
-                : contentMode === 'rename-item'
-                  ? 'Salvar nome'
-                  : contentMode === 'list'
-                    ? 'Criar lista'
-                    : 'Salvar orçamento'}
-            <Icon name="check" />
-          </button>
+            )}
+            <button
+              disabled={busy}
+              className="primary-button w-full sm:col-span-2 disabled:opacity-60"
+              type="submit"
+            >
+              {busy ? 'Salvando…' : contentMode === 'edit-item' || contentMode === 'rename-list'
+                ? 'Salvar alterações'
+                : contentMode === 'item'
+                  ? 'Adicionar à lista'
+                  : contentMode === 'rename-item'
+                    ? 'Salvar nome'
+                    : contentMode === 'list'
+                      ? 'Criar lista'
+                      : 'Salvar orçamento'}
+              <Icon name="check" />
+            </button>
+          </fieldset>
         </form>
       )}
     </dialog>
