@@ -32,13 +32,13 @@ export function PlanningCards({
         </div>
         <div className="relative mx-auto my-6 flex size-36 items-center justify-center">
           <svg viewBox="0 0 120 120" className="absolute size-full -rotate-90" aria-hidden="true">
-            <circle cx="60" cy="60" r="52" fill="none" stroke="#e8eeeb" strokeWidth="9" />
+            <circle cx="60" cy="60" r="52" fill="none" stroke="var(--color-brand-100)" strokeWidth="9" />
             <circle
               cx="60"
               cy="60"
               r="52"
               fill="none"
-              stroke="#38634f"
+              stroke="var(--color-brand-700)"
               strokeWidth="9"
               strokeDasharray={`${progress * 3.267} 326.7`}
               className="progress-fill"
@@ -46,7 +46,7 @@ export function PlanningCards({
             />
           </svg>
           <div className="text-center">
-            <p className="text-3xl font-extrabold text-sage-800">
+            <p className="text-3xl font-extrabold text-brand-800">
               {progress}
               <span className="text-base">%</span>
             </p>
@@ -74,7 +74,7 @@ export function PlanningCards({
       <section className="rounded-2xl border border-slate-200 bg-white p-5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold">De olho no orçamento</h2>
-          <Icon name="wallet" className="text-sage-700" />
+          <Icon name="wallet" className="text-brand-700" />
         </div>
         <div className="mt-5 flex items-center justify-between">
           <div>
@@ -101,7 +101,7 @@ export function PlanningCards({
             <dd>{currency.format(cartTotal)}</dd>
           </div>
           <div
-            className={`flex justify-between gap-2 rounded-lg p-3 font-semibold ${budget && total > budget ? 'bg-amber-50 text-amber-900' : 'bg-sage-50 text-sage-900'}`}
+            className={`flex justify-between gap-2 rounded-lg p-3 font-semibold ${budget && total > budget ? 'bg-amber-50 text-amber-900' : 'bg-brand-50 text-brand-900'}`}
           >
             <dt>
               {budget ? (total > budget ? 'Acima do limite' : 'Ainda disponível') : 'No seu ritmo'}
@@ -112,14 +112,14 @@ export function PlanningCards({
         {!budget && (
           <button
             onClick={onEditBudget}
-            className="mt-3 min-h-11 text-sm font-semibold text-sage-800 underline decoration-sage-300 underline-offset-4"
+            className="mt-3 min-h-11 text-sm font-semibold text-brand-800 underline decoration-brand-300 underline-offset-4"
           >
             Definir meu orçamento
           </button>
         )}
       </section>
       <section className="rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:col-span-2 xl:col-span-1">
-        <p className="flex items-center gap-2 text-[10px] font-bold tracking-widest text-sage-800">
+        <p className="flex items-center gap-2 text-[10px] font-bold tracking-widest text-brand-800">
           <Icon name="leaf" className="size-4" />
           COMPRA CONSCIENTE
         </p>
@@ -128,10 +128,10 @@ export function PlanningCards({
           <br />
           Uma grande diferença.
         </h2>
-        <p className="mt-3 text-xs leading-6 text-sage-900">
+        <p className="mt-3 text-xs leading-6 text-brand-900">
           Confira a despensa antes de sair. Seu bolso agradece e o planeta também.
         </p>
-        <div className="mt-5 flex items-center justify-between border-t border-sage-200 pt-4 text-xs font-medium text-sage-800">
+        <div className="mt-5 flex items-center justify-between border-t border-brand-200 pt-4 text-xs font-medium text-brand-800">
           <span>Menos desperdício, mais cuidado.</span>
           <Icon name="leaf" className="size-4" />
         </div>

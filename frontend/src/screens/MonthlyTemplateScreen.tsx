@@ -80,8 +80,8 @@ export function MonthlyTemplateScreen({
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="mb-3 text-xs font-bold tracking-widest text-sage-700">
+      <div className="surface-panel p-5 sm:p-7">
+        <p className="mb-3 text-xs font-bold tracking-widest text-brand-700">
           SEU PLANEJAMENTO MENSAL
         </p>
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Lista padrão mensal</h1>
@@ -110,7 +110,7 @@ export function MonthlyTemplateScreen({
           </div>
           {!template.items.length ? (
             <div className="py-14 text-center">
-              <Icon name="basket" className="mx-auto mb-4 size-10 text-sage-700" />
+              <Icon name="basket" className="mx-auto mb-4 size-10 text-brand-700" />
               <h3 className="font-semibold">O que nunca pode faltar?</h3>
               <p className="mt-2 text-sm leading-6 text-slate-600">
                 Adicione seus produtos habituais no formulário.
@@ -122,7 +122,7 @@ export function MonthlyTemplateScreen({
             <div className="mt-4 space-y-4">
               {groupItemsByCategory(template.items).map((group) => (
                 <section key={group.category} aria-label={group.category}>
-                  <h3 className="break-words rounded-lg bg-sage-50 px-3 py-2 text-sm font-bold text-sage-800">
+                  <h3 className="break-words rounded-lg bg-brand-50 px-3 py-2 text-sm font-bold text-brand-800">
                     {group.category} · {group.items.length}
                   </h3>
                   <ul className="divide-y divide-slate-100">
@@ -309,7 +309,7 @@ export function MonthlyTemplateScreen({
           </form>
         </section>
       </div>
-      <p role="status" aria-live="polite" className="text-sm text-sage-800">
+      <p role="status" aria-live="polite" className="text-sm text-brand-800">
         {message}
       </p>
     </div>

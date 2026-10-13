@@ -147,10 +147,10 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
   }
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
       <a
         href="#main-content"
-        className="sr-only fixed left-4 top-4 z-50 rounded-xl bg-white p-4 font-semibold text-sage-800 focus:not-sr-only"
+        className="sr-only fixed left-4 top-4 z-50 rounded-xl bg-white p-4 font-semibold text-brand-800 focus:not-sr-only"
       >
         Pular para o conteúdo
       </a>
@@ -182,8 +182,8 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
         }}
       />
       <div className="min-w-0">
-        <header className="flex min-h-18 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-3 sm:px-8">
-          <p className="text-sm text-slate-500">
+        <header className="flex min-h-20 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:px-8 xl:px-10">
+          <p className="hidden text-sm text-slate-500 sm:block">
             Meu espaço{' '}
             <span className="mx-2 text-slate-300" aria-hidden="true">
               /
@@ -196,14 +196,16 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
                   : view === 'categories'
                     ? 'Categorias'
                     : view === 'dashboard'
-                      ? 'Dashboard'
+                      ? 'Visão geral'
                       : selectedList?.name}
             </span>
           </p>
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:ml-auto">
-            <span className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-sage-50 px-3 py-2 text-xs font-medium text-sage-900">
-              <span className="size-2 shrink-0 rounded-full bg-sage-600" aria-hidden="true" />
-              <span className="truncate" title={userName}>
+            <span className="inline-flex min-w-0 max-w-full items-center gap-3 text-sm font-medium text-slate-700">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-800" aria-hidden="true">
+                {userName.trim().charAt(0).toLocaleUpperCase('pt-BR')}
+              </span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">
                 Olá, {userName}
               </span>
             </span>
@@ -211,7 +213,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
               type="button"
               disabled={leaving}
               onClick={onSignOut}
-              className="min-h-11 shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-sage-700 hover:bg-sage-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700 disabled:cursor-wait disabled:opacity-60"
+              className="min-h-11 shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-wait disabled:opacity-60"
             >
               {leaving ? 'Saindo…' : 'Sair'}
             </button>
@@ -225,7 +227,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
         <main
           key={screenKey}
           id="main-content"
-          className="screen-enter mx-auto max-w-[1320px] px-5 py-8 focus-visible:outline-none sm:px-8 sm:py-10 xl:px-12"
+          className="screen-enter mx-auto max-w-[1440px] px-4 py-6 focus-visible:outline-none sm:px-8 sm:py-8 xl:px-10"
           tabIndex={-1}
         >
           {loading && <p role="status">Carregando suas listas…</p>}
