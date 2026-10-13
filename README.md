@@ -96,6 +96,10 @@ Production e Preview:
 - `NODE_ENV=production`.
 - `DATABASE_URL`: PostgreSQL gerenciado externo, com TLS e pool de conexões
   conforme as orientações do provedor. Não use o banco do Compose em produção.
+- `DIRECT_URL`: conexão direta ao mesmo banco, usada pela CLI Prisma e migrations.
+  No Neon, copie a URL com pooling desativado no painel. A configuração também
+  aceita `DATABASE_URL_UNPOOLED` quando fornecida pela integração. A prioridade
+  é `DIRECT_URL`, depois `DATABASE_URL_UNPOOLED`, depois `DATABASE_URL`.
 - `WEB_ORIGIN`: origem HTTPS exata, sem caminho ou barra final. Configure a origem
   correspondente ao ambiente; previews com URLs diferentes exigem configuração
   própria e não são liberados automaticamente pela API.
@@ -112,7 +116,8 @@ Em cada deploy da Vercel, o backend gera o Prisma Client, compila a API e execut
 `npm run db:deploy` (`prisma migrate deploy`). Somente as migrations pendentes
 versionadas em `backend/prisma/migrations` são aplicadas. Se a compilação falhar,
 as migrations não são executadas; se uma migration falhar, o build falha e a nova
-versão não é publicada. A conexão usada é `DATABASE_URL` do ambiente do deploy.
+versão não é publicada. A CLI usa a conexão direta configurada para o ambiente
+(`DIRECT_URL` ou `DATABASE_URL_UNPOOLED`), com fallback para `DATABASE_URL`.
 Configure bancos separados para Production e Preview: ambos executam esse comando,
 e previews não devem usar a conexão de produção. Novas mudanças de schema precisam
 de migrations criadas em desenvolvimento e commitadas junto com o código.
