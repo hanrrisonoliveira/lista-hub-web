@@ -15,8 +15,8 @@ interface MonthlyTemplateScreenProps {
   categoriesSaved: boolean
   brands: string[]
   brandsSaved: boolean
-  onSaveItem: (item: Omit<RecurringItem, 'id'>, id?: string) => void
-  onRemoveItem: (id: string) => void
+  onSaveItem: (item: Omit<RecurringItem, 'id'>, id?: string) => Promise<void>
+  onRemoveItem: (id: string) => Promise<void>
   onGenerate: (name: string) => Promise<void>
 }
 
@@ -41,7 +41,7 @@ export function MonthlyTemplateScreen({
   const [generateError, setGenerateError] = useState('')
   const total = template.items.reduce((sum, item) => sum + item.quantity * item.price, 0)
 
-  function saveProduct(event: SubmitEvent<HTMLFormElement>) {
+  async function saveProduct(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     let selectedBrands: { brand?: string; alternativeBrand?: string }
@@ -55,16 +55,24 @@ export function MonthlyTemplateScreen({
     }
 
     setBrandError('')
-    onSaveItem(
-      {
-        name: String(data.get('name')).trim(),
-        ...selectedBrands,
-        category: String(data.get('newCategory') ?? data.get('category') ?? 'Sem categoria'),
-        quantity: Number(data.get('quantity')),
-        price: Number(data.get('price')),
-      },
-      editing?.id,
-    )
+
+    try {
+      await onSaveItem(
+        {
+          name: String(data.get('name')).trim(),
+          ...selectedBrands,
+          category: String(data.get('newCategory') ?? data.get('category') ?? 'Sem categoria'),
+          quantity: Number(data.get('quantity')),
+          price: Number(data.get('price')),
+        },
+        editing?.id,
+      )
+    } catch (e) {
+      setBrandError(e instanceof Error ? e.message : 'Não foi possível salvar o produto.')
+
+      return
+    }
+
     setMessage(editing ? 'Produto atualizado no modelo.' : 'Produto adicionado ao modelo.')
     setEditing(null)
     setFormVersion((value) => value + 1)
@@ -84,8 +92,8 @@ export function MonthlyTemplateScreen({
       </div>
       <p className="text-xs text-slate-600">
         {saved
-          ? 'Produtos salvos automaticamente neste navegador.'
-          : 'Não foi possível salvar no navegador. Os produtos ficarão disponíveis apenas nesta sessão.'}
+          ? 'Produtos salvos na sua conta.'
+          : 'Não foi possível salvar os produtos. Tente novamente.'}
       </p>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section
@@ -150,8 +158,14 @@ export function MonthlyTemplateScreen({
                         <button
                           className="icon-button"
                           aria-label={`Remover ${item.name} da lista padrão`}
-                          onClick={() => {
-                            onRemoveItem(item.id)
+                          onClick={async () => {
+                            try {
+                              await onRemoveItem(item.id)
+                            } catch (e) {
+                              setBrandError(e instanceof Error ? e.message : 'Não foi possível remover o produto.')
+
+                              return
+                            }
 
                             if (editing?.id === item.id) {
                               setEditing(null)

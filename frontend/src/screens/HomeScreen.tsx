@@ -7,9 +7,7 @@ import { SummaryCard } from '../components/SummaryCard'
 import { ShoppingDialog } from '../components/home/ShoppingDialog'
 import type { DialogMode } from '../components/home/ShoppingDialog'
 import { useShoppingLists } from '../hooks/useShoppingLists'
-import { useMonthlyTemplate } from '../hooks/useMonthlyTemplate'
-import { useCategories } from '../hooks/useCategories'
-import { useBrands } from '../hooks/useBrands'
+import { usePlanning } from '../hooks/usePlanning'
 import { mergeBrands, normalizeBrand, renameBrand } from '../services/brandStorage'
 import { BrandsScreen } from './BrandsScreen'
 import {
@@ -36,8 +34,8 @@ type HomeScreenProps = {
 
 export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeScreenProps) {
   const {
-    loading,
-    busy,
+    loading: listsLoading,
+    busy: listsBusy,
     error: listsError,
     reload,
     removeItem,
@@ -54,16 +52,13 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
     useAlternativeBrand: applyAlternativeBrand,
     setBudget,
     removeList,
-    replaceCategory,
-    replaceBrand,
   } = useShoppingLists()
-  const monthly = useMonthlyTemplate()
-  const categoryStore = useCategories()
-  const brandStore = useBrands(
-    monthly.template.items
-      .flatMap((item) => [item.brand, item.alternativeBrand])
-      .filter((name): name is string => Boolean(name)),
-  )
+  const planning = usePlanning()
+  const loading = listsLoading || planning.loading
+  const busy = listsBusy || planning.busy
+  const monthly = { ...planning, saved: !planning.error }
+  const categoryStore = { categories: planning.categories, saved: !planning.error }
+  const brandStore = { brands: planning.brands, saved: !planning.error }
   const brands = mergeBrands([
     ...brandStore.brands,
     ...[...monthly.template.items, ...lists.flatMap((list) => list.items)]
@@ -123,7 +118,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
     if (dialog === 'edit-item' && editingItem) {
       await editItem(editingItem.id, {
         name,
-        category: categoryStore.createCategory(
+        category: normalizeCategory(
           String(data.get('newCategory') ?? data.get('category') ?? defaultCategory),
         ),
         brand: String(data.get('brand') ?? '').trim() || null,
@@ -148,15 +143,11 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
     }
 
     if (dialog === 'item') {
-      brandStore.registerBrands([
-        String(data.get('brand') ?? ''),
-        String(data.get('alternativeBrand') ?? ''),
-      ])
       await addItem({
         name,
         brand: String(data.get('brand') ?? '').trim() || undefined,
         alternativeBrand: String(data.get('alternativeBrand') ?? '').trim() || undefined,
-        category: categoryStore.createCategory(
+        category: normalizeCategory(
           String(data.get('newCategory') ?? data.get('category') ?? 'Sem categoria'),
         ),
         quantity: Number(data.get('quantity')),
@@ -264,19 +255,23 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
               </button>
             </div>
           )}
-          <fieldset disabled={loading || busy} className="min-w-0 border-0 p-0">
+          {planning.error && (
+            <div role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-800">
+              {planning.error}{' '}
+              <button type="button" onClick={planning.reload} disabled={busy}>Tentar novamente</button>
+            </div>
+          )}
+          <fieldset disabled={loading || busy || Boolean(planning.error)} className="min-w-0 border-0 p-0">
             {view === 'brands' ? (
               <BrandsScreen
                 brands={brands}
                 saved={brandStore.saved}
-                onCreate={(name) => brandStore.registerBrands([name])}
+                onCreate={(name) => planning.create('brands', name)}
                 onRename={async (current, name) => {
                   try {
-                    const updated = renameBrand(brands, current, name)
-
-                    await replaceBrand(current, normalizeBrand(name))
-                    brandStore.updateBrands(updated)
-                    monthly.replaceBrand(current, normalizeBrand(name))
+                    renameBrand(brands, current, name)
+                    await planning.change('brands', current, normalizeBrand(name))
+                    reload()
 
                     return null
                   } catch (error) {
@@ -286,24 +281,22 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
                   }
                 }}
                 onRemove={async (name) => {
-                  await replaceBrand(name)
-                  brandStore.updateBrands(brands.filter((brand) => brand !== name))
-                  monthly.replaceBrand(name)
+                  await planning.change('brands', name)
+                  reload()
                 }}
               />
             ) : view === 'categories' ? (
               <CategoriesScreen
                 categories={categories}
                 saved={categoryStore.saved}
-                onCreate={categoryStore.createCategory}
+                onCreate={(name) => planning.create('categories', name)}
                 onRename={async (current, name) => {
                   try {
-                    const updated = renameCategory(categories, current, name)
+                    renameCategory(categories, current, name)
                     const next = normalizeCategory(name)
 
-                    await replaceCategory(current, next)
-                    categoryStore.updateCategories(updated)
-                    monthly.replaceCategory(current, next)
+                    await planning.change('categories', current, next)
+                    reload()
 
                     return null
                   } catch (error) {
@@ -314,9 +307,8 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
                 }}
                 onRemove={async (category) => {
                   if (category === defaultCategory) return
-                  await replaceCategory(category, defaultCategory)
-                  categoryStore.updateCategories(categories.filter((name) => name !== category))
-                  monthly.replaceCategory(category, defaultCategory)
+                  await planning.change('categories', category)
+                  reload()
                 }}
               />
             ) : view === 'dashboard' ? (
@@ -339,13 +331,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
                 categoriesSaved={categoryStore.saved}
                 brands={brands}
                 brandsSaved={brandStore.saved}
-                onSaveItem={(item, id) => {
-                  brandStore.registerBrands([item.brand, item.alternativeBrand])
-                  monthly.saveItem(
-                    { ...item, category: categoryStore.createCategory(item.category) },
-                    id,
-                  )
-                }}
+                onSaveItem={monthly.saveItem}
                 onRemoveItem={monthly.removeItem}
                 onGenerate={async (name) => {
                   await createFromTemplate(monthly.template, name)
@@ -644,7 +630,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
             <p>Feito para deixar sua rotina mais leve.</p>
             <p>
               {isTemplate && monthly.saved
-                ? 'ListaHub · Modelo salvo neste navegador'
+                ? 'ListaHub · Modelo salvo na sua conta'
                 : 'ListaHub · Listas salvas na sua conta'}
             </p>
           </footer>

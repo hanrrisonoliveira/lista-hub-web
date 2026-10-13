@@ -33,13 +33,16 @@ test("Swagger documenta as rotas e mantém proteção nas escritas", async () =>
         (count: number, path) => count + Object.keys(path as object).length,
         0,
       ),
-      14,
+      24,
     );
     assert.equal(
       spec.components.securitySchemes.session.name,
       "listahub_session",
     );
     assert.deepEqual(spec.paths["/api/lists"].get.security, [{ session: [] }]);
+    assert.deepEqual(spec.paths["/api/monthly-template"].put.security, [{ session: [] }]);
+    assert.ok(spec.paths["/api/categories/{name}"].delete.responses[200]);
+    assert.ok(spec.paths["/api/brands/{name}"].patch.responses[409]);
     assert.equal(
       spec.paths["/api/lists/{id}/items/{itemId}"].patch.requestBody.required,
       true,

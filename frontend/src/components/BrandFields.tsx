@@ -74,8 +74,7 @@ export function BrandFields({
       })}
       {!saved && (
         <p role="status" className="text-xs text-slate-600">
-          Não foi possível salvar as marcas no navegador. Elas ficarão disponíveis apenas nesta
-          sessão.
+          Não foi possível salvar as marcas na sua conta. Tente novamente.
         </p>
       )}
     </div>

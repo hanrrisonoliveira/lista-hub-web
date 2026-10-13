@@ -13,6 +13,8 @@ import { allowedOrigins } from "./middlewares/allowed-origins.js";
 import { listsRoutes } from "./routes/lists.routes.js";
 import { ListsService } from "./services/lists.service.js";
 import { registerDocumentation } from "./documentation.js";
+import { planningRoutes } from "./routes/planning.routes.js";
+import { PlanningService } from "./services/planning.service.js";
 
 export async function buildApp(
   config: Config,
@@ -80,6 +82,7 @@ export async function buildApp(
 
   authRoutes(app, auth, config);
   await listsRoutes(app, new ListsService(db), auth);
+  await planningRoutes(app, new PlanningService(db), auth);
   app.get("/health", async () => ({ status: "ok" }));
   app.get("/health/ready", async () => {
     await db.$queryRaw`SELECT 1`;

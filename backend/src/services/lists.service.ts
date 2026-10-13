@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { AppError } from "../middlewares/error-handler.js";
+import { registerLabels } from "./planning.service.js";
 
 export interface ItemInput {
   name: string;
@@ -101,17 +102,23 @@ export class ListsService {
     return present(list);
   }
   async create(userId: string, input: ListInput) {
-    return present(
-      await this.db.shoppingList.create({
+    return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
+      const items = (input.items ?? []).map(clean) as ItemInput[];
+      const list = await tx.shoppingList.create({
         data: {
           userId,
           name: listName(input.name),
           budget: input.budget ?? 0,
-          items: { create: (input.items ?? []).map(clean) as ItemInput[] },
+          items: { create: items },
         },
         include,
-      }),
-    );
+      });
+
+      await registerLabels(tx, userId, items);
+
+      return present(list);
+    });
   }
   async update(userId: string, id: string, input: Partial<ListInput>) {
     const result = await this.db.shoppingList.updateMany({
@@ -134,6 +141,7 @@ export class ListsService {
   }
   async addItem(userId: string, id: string, input: ItemInput) {
     await this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
       // Lock the owned parent against concurrent deletion before inserting.
       const owned = await tx.$queryRaw<
         { id: string }[]
@@ -143,6 +151,7 @@ export class ListsService {
       await tx.shoppingItem.create({
         data: { ...(clean(input) as ItemInput), listId: id },
       });
+      await registerLabels(tx, userId, [clean(input)]);
     });
 
     return this.get(userId, id);
@@ -153,15 +162,19 @@ export class ListsService {
     itemId: string,
     input: Partial<ItemInput>,
   ) {
-    if (
-      !(
-        await this.db.shoppingItem.updateMany({
-          where: { id: itemId, listId: id, list: { userId } },
-          data: clean(input),
-        })
-      ).count
-    )
-      throw missing();
+    await this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
+      if (
+        !(
+          await tx.shoppingItem.updateMany({
+            where: { id: itemId, listId: id, list: { userId } },
+            data: clean(input),
+          })
+        ).count
+      )
+        throw missing();
+      await registerLabels(tx, userId, [clean(input)]);
+    });
 
     return this.get(userId, id);
   }

@@ -56,8 +56,7 @@ export function CategoryField({
       )}
       {!saved && (
         <p role="status" className="text-xs text-slate-600">
-          As categorias ficarão disponíveis apenas nesta sessão. Não foi possível salvá-las no
-          navegador.
+          Não foi possível salvar as categorias na sua conta. Tente novamente.
         </p>
       )}
     </div>

@@ -51,7 +51,29 @@ const listResponse = {
   required: ["list"],
   properties: { list },
 };
+const recurringProperties = Object.fromEntries(
+  Object.entries(list.properties.items.items.properties).filter(([name]) => name !== "purchased"),
+);
+const templateResponse = {
+  type: "object", required: ["template"], properties: { template: {
+    type: "object", required: ["name", "items"], properties: {
+      name: { type: "string" }, items: { type: "array", items: {
+        type: "object", required: ["id", "name", "category", "quantity", "price"], properties: recurringProperties,
+      } },
+    },
+  } },
+};
 const operations: Record<string, [string, string]> = {
+  "GET /api/categories": ["listCategories", "Consultar categorias da conta"],
+  "POST /api/categories": ["createCategory", "Cadastrar categoria"],
+  "PATCH /api/categories/:name": ["renameCategory", "Renomear categoria e seus produtos"],
+  "DELETE /api/categories/:name": ["deleteCategory", "Excluir categoria e mover produtos para Sem categoria"],
+  "GET /api/brands": ["listBrands", "Consultar marcas da conta"],
+  "POST /api/brands": ["createBrand", "Cadastrar marca"],
+  "PATCH /api/brands/:name": ["renameBrand", "Renomear marca e seus produtos"],
+  "DELETE /api/brands/:name": ["deleteBrand", "Excluir marca e remover dos produtos"],
+  "GET /api/monthly-template": ["getMonthlyTemplate", "Consultar modelo mensal da conta"],
+  "PUT /api/monthly-template": ["saveMonthlyTemplate", "Salvar modelo mensal com até 500 produtos"],
   "POST /api/auth/register": ["register", "Cadastrar usuário e iniciar sessão"],
   "POST /api/auth/login": ["login", "Iniciar sessão"],
   "GET /api/auth/me": ["currentUser", "Consultar usuário autenticado"],
@@ -109,7 +131,7 @@ export async function registerDocumentation(app: FastifyInstance) {
           "API de autenticação e listas de compras. Faça login ou cadastro pelo Try it out para receber o cookie HttpOnly de sessão. O navegador o envia automaticamente nas próximas requisições. Escritas exigem X-Requested-With: Listahub e uma origem permitida. Senhas têm 10 a 128 caracteres. Valores monetários aceitam até duas casas decimais. Erros seguem { error: { code, message } }.",
       },
       servers: [{ url: "/", description: "Servidor atual" }],
-      tags: [{ name: "Autenticação" }, { name: "Listas" }, { name: "Saúde" }],
+      tags: [{ name: "Autenticação" }, { name: "Listas" }, { name: "Planejamento" }, { name: "Saúde" }],
       components: {
         securitySchemes: {
           session: { type: "apiKey", in: "cookie", name: sessionCookie },
@@ -127,9 +149,12 @@ export async function registerDocumentation(app: FastifyInstance) {
 
       if (!operation) return { schema: { ...schema, hide: true }, url };
       const lists = url.startsWith("/api/lists");
+      const catalog = url.startsWith("/api/categories") ? "categories" : url.startsWith("/api/brands") ? "brands" : undefined;
+      const template = url === "/api/monthly-template";
+      const planning = Boolean(catalog) || template;
       const health = url.startsWith("/health");
       const write = !["GET", "HEAD", "OPTIONS"].includes(method);
-      const authenticated = lists || url === "/api/auth/me";
+      const authenticated = lists || planning || url === "/api/auth/me";
       const response: Record<string, unknown> = {
         ...(schema.response as Record<string, unknown> | undefined),
         429: {
@@ -169,13 +194,18 @@ export async function registerDocumentation(app: FastifyInstance) {
           ...error,
           description: "E-mail já cadastrado (EMAIL_IN_USE).",
         };
-      if (lists && schema.params)
+      if ((lists || planning) && (schema.params || method === "PUT"))
         response[404] = {
           ...error,
           description:
             "Lista/produto inexistente ou pertencente a outra conta (NOT_FOUND).",
         };
-      if (method === "DELETE" || url === "/api/auth/logout")
+      if (planning) {
+        response[method === "POST" ? 201 : 200] = template ? templateResponse : {
+          type: "object", required: [catalog!], properties: { [catalog!]: { type: "array", items: { type: "string" } } },
+        };
+        if (write) response[409] = { ...error, description: "Nome já cadastrado (NAME_IN_USE)." };
+      } else if (method === "DELETE" || url === "/api/auth/logout")
         response[204] = {
           type: "null",
           description: "Operação concluída, sem corpo.",
@@ -210,7 +240,7 @@ export async function registerDocumentation(app: FastifyInstance) {
               },
             }
             : {}),
-          tags: [lists ? "Listas" : health ? "Saúde" : "Autenticação"],
+          tags: [planning ? "Planejamento" : lists ? "Listas" : health ? "Saúde" : "Autenticação"],
           security: authenticated ? [{ session: [] }] : [],
           ...(write
             ? {

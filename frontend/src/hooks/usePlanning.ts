@@ -1,0 +1,92 @@
+import { useEffect, useRef, useState } from 'react'
+import { planningApi } from '../services/planning'
+import type { MonthlyTemplate, RecurringItem } from '../types/shopping'
+
+export function usePlanning() {
+  const [categories, setCategories] = useState<string[]>([])
+  const [brands, setBrands] = useState<string[]>([])
+  const [template, setTemplate] = useState<MonthlyTemplate>({ name: 'Produtos do mês', items: [] })
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
+  const active = useRef(false)
+  const locked = useRef(false)
+
+  async function refresh() {
+    const [categoryData, brandData, templateData] = await Promise.all([planningApi.categories(), planningApi.brands(), planningApi.template()])
+
+    if (active.current) {
+      setCategories(categoryData.categories)
+      setBrands(brandData.brands)
+      setTemplate(templateData.template)
+    }
+  }
+
+  useEffect(() => {
+    active.current = true
+    let current = true
+
+    setLoading(true)
+    setError('')
+    Promise.all([planningApi.categories(), planningApi.brands(), planningApi.template()])
+      .then(([categoryData, brandData, templateData]) => {
+        if (!current) return
+        setCategories(categoryData.categories)
+        setBrands(brandData.brands)
+        setTemplate(templateData.template)
+      })
+      .catch((e: unknown) => {
+        if (current) setError(e instanceof Error ? e.message : 'Não foi possível carregar seus dados.')
+      })
+      .finally(() => {
+        if (current) setLoading(false)
+      })
+
+    return () => { current = false; active.current = false }
+  }, [retry])
+
+  async function mutate(work: () => Promise<void>) {
+    if (locked.current) throw new Error('Aguarde a operação em andamento.')
+    locked.current = true
+    setBusy(true)
+    setError('')
+
+    try {
+      await work()
+    } catch (e) {
+      if (active.current) setError(e instanceof Error ? e.message : 'Não foi possível salvar os dados.')
+      throw e
+    } finally {
+      locked.current = false
+      if (active.current) setBusy(false)
+    }
+  }
+
+  const save = (next: MonthlyTemplate) => mutate(async () => {
+    await planningApi.saveTemplate(next)
+    await refresh()
+  })
+
+  return {
+    categories, brands, template, loading, busy, error,
+    reload: () => setRetry((value) => value + 1),
+    create: (kind: 'categories' | 'brands', name: string) => mutate(async () => {
+      const data = await planningApi.create(kind, name)
+
+      if (active.current) {
+        if (kind === 'categories') setCategories(data.categories)
+        else setBrands(data.brands)
+      }
+    }),
+    change: (kind: 'categories' | 'brands', name: string, next?: string) => mutate(async () => {
+      await planningApi.change(kind, name, next)
+      await refresh()
+    }),
+    saveItem: (item: Omit<RecurringItem, 'id'>, id?: string) => save({
+      ...template,
+      items: id ? template.items.map((existing) => existing.id === id ? { ...item, id } : existing) : [...template.items, { ...item, id: crypto.randomUUID() }],
+    }),
+    removeItem: (id: string) => save({ ...template, items: template.items.filter((item) => item.id !== id) }),
+  }
+}

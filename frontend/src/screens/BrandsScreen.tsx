@@ -6,7 +6,7 @@ import { normalizeBrand } from '../services/brandStorage'
 interface BrandsScreenProps {
   brands: string[]
   saved: boolean
-  onCreate: (name: string) => void
+  onCreate: (name: string) => Promise<void>
   onRename: (current: string, name: string) => Promise<string | null>
   onRemove: (name: string) => Promise<void>
 }
@@ -48,7 +48,14 @@ export function BrandsScreen({ brands, saved, onCreate, onRename, onRemove }: Br
         return
       }
 
-      onCreate(name)
+      try {
+        await onCreate(name)
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Não foi possível criar a marca.')
+
+        return
+      }
+
       form.reset()
       setMessage(`Marca ${name} criada.`)
     }
@@ -67,8 +74,8 @@ export function BrandsScreen({ brands, saved, onCreate, onRename, onRemove }: Br
       </div>
       <p className="text-xs text-slate-600">
         {saved
-          ? 'Marcas salvas automaticamente neste navegador.'
-          : 'Não foi possível salvar no navegador. As alterações ficarão disponíveis apenas nesta sessão.'}
+          ? 'Marcas salvas na sua conta.'
+          : 'Não foi possível salvar as marcas. Tente novamente.'}
       </p>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section

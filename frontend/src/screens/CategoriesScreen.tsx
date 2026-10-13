@@ -6,7 +6,7 @@ import { defaultCategory, normalizeCategory } from '../services/categoryStorage'
 interface CategoriesScreenProps {
   categories: string[]
   saved: boolean
-  onCreate: (name: string) => void
+  onCreate: (name: string) => Promise<void>
   onRename: (current: string, name: string) => Promise<string | null>
   onRemove: (category: string) => Promise<void>
 }
@@ -56,7 +56,14 @@ export function CategoriesScreen({
         return
       }
 
-      onCreate(name)
+      try {
+        await onCreate(name)
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Não foi possível criar a categoria.')
+
+        return
+      }
+
       setMessage(`Categoria ${name} criada.`)
       form.reset()
     }
@@ -75,8 +82,8 @@ export function CategoriesScreen({
       </div>
       <p className="text-xs text-slate-600">
         {saved
-          ? 'Categorias salvas automaticamente neste navegador.'
-          : 'Não foi possível salvar no navegador. As alterações ficarão disponíveis apenas nesta sessão.'}
+          ? 'Categorias salvas na sua conta.'
+          : 'Não foi possível salvar as categorias. Tente novamente.'}
       </p>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section

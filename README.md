@@ -158,10 +158,43 @@ incluindo edição de listas e produtos, orçamento, status de compra e exclusã
 As listas são restauradas ao abrir a conta e descartadas da tela no logout.
 O modelo mensal pode gerar uma nova lista persistida com produtos pendentes.
 
-Categorias, marcas e modelo mensal continuam no armazenamento local do navegador,
-sem separação por conta nesta etapa. Renomear ou excluir uma categoria/marca também
-atualiza os produtos nas listas da conta atual; os cadastros auxiliares serão
-migrados para o backend em uma entrega posterior. Recuperação de senha,
+Categorias, marcas e modelo mensal são persistidos no PostgreSQL por usuário e
+restaurados ao abrir a conta, inclusive em outro navegador. Renomear ou excluir
+uma categoria/marca atualiza os produtos nas listas e no modelo mensal em uma
+única transação. A categoria “Sem categoria” é fixa; excluir outra categoria move
+seus produtos para ela. Excluir uma marca remove a marca preferida/alternativa
+dos produtos vinculados, sem excluir os produtos. Nomes são normalizados e não
+se repetem por conta, desconsiderando maiúsculas/minúsculas.
+
+Produtos novos registram suas categorias e marcas automaticamente. A migration
+`20261013000300_planning` cria os cadastros para contas existentes a partir das
+listas persistidas e adiciona as categorias iniciais. Os antigos dados exclusivos
+do `localStorage` não são importados automaticamente, pois não identificam a conta
+proprietária; precisam ser cadastrados novamente na conta correta.
+
+Todas as rotas abaixo exigem sessão; escritas exigem `X-Requested-With: Listahub`.
+O parâmetro `:name` é o nome atual com codificação URL (`encodeURIComponent`).
+
+| Método | Rota | Ação |
+| --- | --- | --- |
+| GET | `/api/categories` | Consultar categorias: `{ categories: string[] }` |
+| POST | `/api/categories` | Cadastrar categoria com `{ name }` (201; idempotente) |
+| PATCH | `/api/categories/:name` | Renomear com `{ name }` e atualizar produtos |
+| DELETE | `/api/categories/:name` | Excluir e atualizar produtos |
+| GET | `/api/brands` | Consultar marcas: `{ brands: string[] }` |
+| POST | `/api/brands` | Cadastrar marca com `{ name }` (201; idempotente) |
+| PATCH | `/api/brands/:name` | Renomear com `{ name }` e atualizar produtos |
+| DELETE | `/api/brands/:name` | Excluir e remover dos produtos |
+| GET | `/api/monthly-template` | Consultar `{ template: { name, items } }` |
+| PUT | `/api/monthly-template` | Substituir modelo com `{ name, items }` |
+
+Escritas nos cadastros retornam o cadastro atualizado. O modelo mensal aceita
+até 500 produtos, com os mesmos limites de nome, quantidade e preço das listas;
+produtos não têm `purchased` e podem enviar `id` UUID para preservar sua identidade.
+Salvar o modelo é atômico e retorna `{ template }`. A geração de uma lista usa o
+modelo carregado da conta e cria os produtos como pendentes pela rota de listas.
+
+Recuperação de senha,
 verificação de email e compartilhamento também ficam para entregas posteriores.
 
 ## Verificação
@@ -182,7 +215,8 @@ formatados por esses comandos. A configuração `.editorconfig` permanece.
 O frontend usa TypeScript 5.9 para compatibilidade com `typescript-eslint`.
 Ao usar Docker, reconstrua as imagens após atualizar as dependências.
 
-`npm test` no backend verifica hashing. `npm run test:integration` exige o banco
-com migrations aplicadas e testa autenticação, listas, itens, validação, isolamento entre contas e persistência real com Fastify inject.
+`npm test` no backend verifica hashing, origens e Swagger. `npm run test:integration` exige o banco
+com migrations aplicadas e testa autenticação, listas, itens, categorias, marcas,
+modelo mensal, validação, isolamento entre contas e persistência real com Fastify inject.
 Execute apenas em banco de desenvolvimento/teste. Os registros criados têm email
 único e são removidos ao final. `npm run build` verifica e compila o backend.
