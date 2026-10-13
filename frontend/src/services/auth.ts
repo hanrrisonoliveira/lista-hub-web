@@ -17,6 +17,7 @@ async function request(path: string, body?: object): Promise<AuthUser | null> {
   const response = await fetch(`/api/auth/${path}`, {
     method: body ? 'POST' : 'GET',
     credentials: 'include',
+    signal: AbortSignal.timeout(15000),
     headers: body
       ? { 'Content-Type': 'application/json', 'X-Requested-With': 'Listahub' }
       : undefined,

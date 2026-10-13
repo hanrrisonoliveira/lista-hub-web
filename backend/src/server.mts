@@ -19,10 +19,9 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
   });
 }
 
-try {
-  await app.listen({ host: config.host, port: config.port });
-} catch (error) {
+// The platform intercepts listen(); awaiting it at module scope can block import.
+void app.listen({ host: config.host, port: config.port }).catch(async (error) => {
   app.log.error(error);
   await app.close();
   process.exitCode = 1;
-}
+});
