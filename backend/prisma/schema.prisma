@@ -97,9 +97,18 @@ model Session {
   tokenHash String   @unique @db.Char(64)
   userId    String   @db.Uuid
   expiresAt DateTime
+  lastSeenAt DateTime @default(now())
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([expiresAt])
+}
+
+model LoginThrottle {
+  key String @id @db.Char(64)
+  attempts Int
+  expiresAt DateTime
+
   @@index([expiresAt])
 }

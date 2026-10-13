@@ -33,13 +33,21 @@ export function authController(service: AuthService, config: Config) {
       request: FastifyRequest<{ Body: RegisterInput }>,
       reply: FastifyReply,
     ) {
-      return respond(reply, await service.register(request.body), 201);
+      const result = await service.register(request.body);
+
+      request.log.info({ event: "registration_success", userId: result.user.id }, "Conta criada");
+
+      return respond(reply, result, 201);
     },
     async login(
       request: FastifyRequest<{ Body: LoginInput }>,
       reply: FastifyReply,
     ) {
-      return respond(reply, await service.login(request.body), 200);
+      const result = await service.login(request.body);
+
+      request.log.info({ event: "login_success", userId: result.user.id }, "Sessão criada");
+
+      return respond(reply, result, 200);
     },
     async me(request: FastifyRequest, reply: FastifyReply) {
       return reply.send({ user: request.authUser });
@@ -47,6 +55,7 @@ export function authController(service: AuthService, config: Config) {
     async logout(request: FastifyRequest, reply: FastifyReply) {
       await service.logout(request.cookies[sessionCookie]);
       reply.clearCookie(sessionCookie, cookieOptions);
+      request.log.info({ event: "logout_success" }, "Logout concluído");
 
       return reply.code(204).send();
     },

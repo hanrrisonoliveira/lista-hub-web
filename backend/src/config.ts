@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { defaultLimits, type AccountLimits } from "./services/security-limits.js";
 
 export interface Config {
   nodeEnv: string;
@@ -7,6 +8,18 @@ export interface Config {
   databaseUrl: string;
   webOrigin: string;
   sessionTtlDays: number;
+  sessionIdleMinutes?: number;
+  maxSessions?: number;
+  accountLimits?: AccountLimits;
+}
+
+function integerSetting(name: string, fallback: number, minimum: number, maximum: number) {
+  const value = Number(process.env[name] ?? fallback);
+
+  if (!Number.isInteger(value) || value < minimum || value > maximum)
+    throw new Error(`${name} deve estar entre ${minimum} e ${maximum}.`);
+
+  return value;
 }
 
 export function loadConfig(): Config {
@@ -50,5 +63,12 @@ export function loadConfig(): Config {
     databaseUrl,
     webOrigin,
     sessionTtlDays,
+    sessionIdleMinutes: integerSetting("SESSION_IDLE_MINUTES", 30, 1, 1440),
+    maxSessions: integerSetting("MAX_SESSIONS_PER_USER", 5, 1, 20),
+    accountLimits: {
+      maxLists: integerSetting("MAX_LISTS_PER_USER", defaultLimits.maxLists, 1, 100),
+      maxCategories: integerSetting("MAX_CATEGORIES_PER_USER", defaultLimits.maxCategories, 12, 200),
+      maxBrands: integerSetting("MAX_BRANDS_PER_USER", defaultLimits.maxBrands, 1, 500),
+    },
   };
 }

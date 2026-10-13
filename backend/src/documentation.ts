@@ -226,6 +226,9 @@ export async function registerDocumentation(app: FastifyInstance) {
           properties: { status: { type: "string", enum: ["ok"] } },
         };
 
+      if ((lists || planning) && write)
+        response[409] = { ...error, description: "Limite de cadastros excedido (QUOTA_EXCEEDED) ou nome em uso (NAME_IN_USE)." };
+
       return {
         url,
         schema: {

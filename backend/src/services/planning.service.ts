@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { AppError } from "../middlewares/error-handler.js";
 import type { ItemInput } from "./lists.service.js";
+import { checkCatalogLimits, checkLimit, defaultLimits, maxItems, type AccountLimits } from "./security-limits.js";
 
 export const defaultCategory = "Sem categoria";
 export const predefinedCategories = [defaultCategory, "Hortifruti", "Carnes e peixes", "Laticínios", "Padaria", "Mercearia", "Bebidas", "Congelados", "Limpeza", "Higiene pessoal", "Pets", "Outros"];
@@ -16,7 +17,7 @@ export const normalizeName = (name: string) => {
 
 const key = (name: string) => normalizeName(name).toLocaleLowerCase("pt-BR");
 
-export async function registerLabels(tx: Prisma.TransactionClient, userId: string, items: Partial<ItemInput>[]) {
+export async function registerLabels(tx: Prisma.TransactionClient, userId: string, items: Partial<ItemInput>[], limits: AccountLimits = defaultLimits) {
   const categories = new Map<string, string>();
   const brands = new Map<string, string>();
 
@@ -37,6 +38,7 @@ export async function registerLabels(tx: Prisma.TransactionClient, userId: strin
 
   if (categories.size) await tx.category.createMany({ data: [...categories].map(([key, name]) => ({ userId, key, name })), skipDuplicates: true });
   if (brands.size) await tx.brand.createMany({ data: [...brands].map(([key, name]) => ({ userId, key, name })), skipDuplicates: true });
+  await checkCatalogLimits(tx, userId, limits);
 }
 
 type Catalog = "categories" | "brands";
@@ -47,7 +49,7 @@ export interface TemplateInput {
 const notFound = () => new AppError(404, "NOT_FOUND", "Cadastro não encontrado.");
 
 export class PlanningService {
-  constructor(private readonly db: PrismaClient) {}
+  constructor(private readonly db: PrismaClient, private readonly limits: AccountLimits = defaultLimits) {}
 
   async catalog(userId: string, kind: Catalog) {
     // Include labels from older lists and from products entered directly.
@@ -74,6 +76,7 @@ export class PlanningService {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
       if (kind === "categories") await tx.category.upsert({ where: { userId_key: { userId, key: data.key } }, create: data, update: {} });
       else await tx.brand.upsert({ where: { userId_key: { userId, key: data.key } }, create: data, update: {} });
+      await checkCatalogLimits(tx, userId, this.limits);
     });
 
     return this.catalog(userId, kind);
@@ -136,6 +139,7 @@ export class PlanningService {
   }
 
   async saveTemplate(userId: string, input: TemplateInput) {
+    checkLimit(input.items.length, maxItems);
     const name = normalizeName(input.name);
     const items = input.items.map((item, position) => ({
       name: normalizeName(item.name), category: normalizeName(item.category ?? defaultCategory),
@@ -156,7 +160,7 @@ export class PlanningService {
       if (foreign) throw notFound();
       await tx.monthlyTemplateItem.deleteMany({ where: { templateId: template.id } });
       await tx.monthlyTemplateItem.createMany({ data: items.map((item) => ({ ...item, templateId: template.id })) });
-      await registerLabels(tx, userId, items);
+      await registerLabels(tx, userId, items, this.limits);
 
       return new PlanningService(tx as PrismaClient).template(userId);
     });

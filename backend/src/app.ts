@@ -78,11 +78,11 @@ export async function buildApp(
       }
     }
   });
-  const auth = new AuthService(db, config.sessionTtlDays);
+  const auth = new AuthService(db, config.sessionTtlDays, config.sessionIdleMinutes, config.maxSessions);
 
   authRoutes(app, auth, config);
-  await listsRoutes(app, new ListsService(db), auth);
-  await planningRoutes(app, new PlanningService(db), auth);
+  await listsRoutes(app, new ListsService(db, config.accountLimits), auth);
+  await planningRoutes(app, new PlanningService(db, config.accountLimits), auth);
   app.get("/health", async () => ({ status: "ok" }));
   app.get("/health/ready", async () => {
     await db.$queryRaw`SELECT 1`;

@@ -25,7 +25,26 @@ export class AuthService {
   constructor(
     private readonly db: PrismaClient,
     private readonly ttlDays: number,
+    private readonly idleMinutes = 30,
+    private readonly maxSessions = 5,
   ) {}
+
+  private async throttleLogin(email: string) {
+    const key = tokenHash(email.trim().toLowerCase());
+
+    // Database time and one atomic upsert prevent bypass across processes/IPs.
+    await this.db.$executeRaw`DELETE FROM "LoginThrottle" WHERE "expiresAt" <= CURRENT_TIMESTAMP`;
+    const [attempt] = await this.db.$queryRaw<{ attempts: number }[]>`
+      INSERT INTO "LoginThrottle" ("key", "attempts", "expiresAt")
+      VALUES (${key}, 1, CURRENT_TIMESTAMP + INTERVAL '15 minutes')
+      ON CONFLICT ("key") DO UPDATE SET
+        "attempts" = CASE WHEN "LoginThrottle"."expiresAt" <= CURRENT_TIMESTAMP THEN 1 ELSE LEAST("LoginThrottle"."attempts" + 1, 11) END,
+        "expiresAt" = CASE WHEN "LoginThrottle"."expiresAt" <= CURRENT_TIMESTAMP THEN CURRENT_TIMESTAMP + INTERVAL '15 minutes' ELSE "LoginThrottle"."expiresAt" END
+      RETURNING "attempts"`;
+
+    if (attempt.attempts > 10)
+      throw new AppError(429, "RATE_LIMITED", "Muitas tentativas. Aguarde e tente novamente.");
+  }
 
   private sessionData() {
     const token = randomBytes(32).toString("base64url");
@@ -76,6 +95,7 @@ export class AuthService {
   }
 
   async login(input: LoginInput) {
+    await this.throttleLogin(input.email);
     const user = await this.db.user.findUnique({
       where: { email: input.email.trim().toLowerCase() },
     });
@@ -92,18 +112,26 @@ export class AuthService {
       );
     const session = this.sessionData();
 
-    await this.db.$transaction([
-      this.db.session.deleteMany({
-        where: { userId: user.id, expiresAt: { lte: new Date() } },
-      }),
-      this.db.session.create({
+    await this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id}::uuid FOR UPDATE`;
+      const now = new Date();
+
+      await tx.session.deleteMany({
+        where: { userId: user.id, OR: [{ expiresAt: { lte: now } }, { lastSeenAt: { lte: new Date(now.getTime() - this.idleMinutes * 60000) } }] },
+      });
+      const excess = await tx.session.findMany({
+        where: { userId: user.id }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: this.maxSessions - 1, select: { id: true },
+      });
+
+      await tx.session.deleteMany({ where: { id: { in: excess.map((session) => session.id) } } });
+      await tx.session.create({
         data: {
           userId: user.id,
           tokenHash: session.tokenHash,
           expiresAt: session.expiresAt,
         },
-      }),
-    ]);
+      });
+    });
     const { id, name, email, createdAt } = user;
 
     return {
@@ -116,6 +144,15 @@ export class AuthService {
   async authenticate(token?: string) {
     if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token))
       throw new AppError(401, "UNAUTHORIZED", "Faça login para continuar.");
+    const now = new Date();
+    // The conditional write cannot revive an idle/expired or revoked session.
+    const touched = await this.db.session.updateMany({
+      where: { tokenHash: tokenHash(token), expiresAt: { gt: now }, lastSeenAt: { gt: new Date(now.getTime() - this.idleMinutes * 60000) } },
+      data: { lastSeenAt: now },
+    });
+
+    if (!touched.count)
+      throw new AppError(401, "UNAUTHORIZED", "Sessão inválida ou expirada.");
     const session = await this.db.session.findUnique({
       where: { tokenHash: tokenHash(token) },
       include: { user: { select: publicUser } },

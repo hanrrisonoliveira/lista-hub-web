@@ -119,9 +119,17 @@ const response = await fetch("/api/auth/login", {
 
 Senhas usam scrypt com salt aleatório. O cookie é `HttpOnly`, `SameSite=Lax`
 e `Secure` em produção. O banco guarda apenas o hash SHA-256 do token aleatório
-de sessão. Sessões duram 7 dias por padrão, sem renovação automática; logout
-revoga apenas a sessão atual. Sessões expiradas de um usuário são removidas no
-próximo login. A API valida origem e header nas escritas e limita tentativas por IP.
+de sessão. Sessões duram no máximo 7 dias por padrão, sem renovação automática; logout
+revoga apenas a sessão atual. Sessões também expiram após 30 minutos de inatividade.
+Cada conta mantém até 5 sessões simultâneas; novos logins revogam as mais antigas.
+Sessões expiradas ou inativas de um usuário são removidas no próximo login.
+A API valida origem e header nas escritas e limita tentativas por IP.
+Login também aceita até 10 tentativas por email normalizado em uma janela de
+15 minutos, incluindo emails inexistentes e tentativas bem-sucedidas. O contador
+é atômico e compartilhado no PostgreSQL, inclusive entre instâncias da API;
+trocar de IP não o reinicia. Entradas vencidas são limpas ao realizar novos logins.
+Eventos de login, cadastro, logout, acesso negado e rate limit são registrados
+sem incluir senha, email, cookie ou token nos campos dos eventos de segurança.
 Em produção, frontend e API devem ser servidos na mesma origem ou em subdomínios
 do mesmo site, com HTTPS e `WEB_ORIGIN` correspondente. Clientes nativos podem
 usar o cookie retornado, enviando o mesmo header nas escritas.
@@ -150,6 +158,27 @@ Nomes têm até 80 caracteres. Marcas podem receber `null` para remover o víncu
 Respostas de criação/edição retornam `{ list: { id, name, budget, items } }`;
 preços e orçamento são números na API e `Decimal(12,2)` no PostgreSQL.
 Criar uma lista com itens (até 500) salva tudo em uma única operação atômica.
+O limite de 500 também vale para adições individuais, inclusive concorrentes.
+Por padrão, cada conta pode ter 100 listas, 200 categorias (incluindo as 12
+iniciais) e 500 marcas. As cotas também se aplicam a cadastros gerados por
+produtos e pelo modelo mensal; excedê-las retorna 409 `QUOTA_EXCEEDED` e reverte
+a operação inteira. Excluir registros libera espaço. Dados antigos não são apagados.
+
+`SESSION_IDLE_MINUTES` aceita 1–1440; `MAX_SESSIONS_PER_USER`, 1–20;
+`MAX_LISTS_PER_USER`, 1–100; `MAX_CATEGORIES_PER_USER`, 12–200; e
+`MAX_BRANDS_PER_USER`, 1–500. Os valores padrão estão em `backend/.env.example`.
+O Compose usa esses mesmos padrões; para mudá-los, configure o ambiente do serviço backend.
+
+A migration `20261013000400_security` adiciona a última atividade das sessões
+e o contador de login. Sessões existentes são invalidadas porque sua última
+atividade é desconhecida; usuários precisam entrar novamente. Gere o cliente
+Prisma e aplique as migrations antes de iniciar esta versão (`npm run db:generate`
+e `npm run db:deploy`), ou reconstrua o backend com Docker Compose.
+O plano de reversão está em `backend/prisma/rollbacks/20261013000400_security.sql`.
+Pare a API, execute o SQL de reversão e restaure a versão anterior. Para reinstalar
+esta migration após reversão manual, use `prisma migrate resolve --rolled-back
+20261013000400_security` somente após verificar que a reversão foi concluída.
+Sessões invalidadas não são reativadas pela reversão.
 
 ## Escopo desta entrega
 
@@ -215,8 +244,12 @@ formatados por esses comandos. A configuração `.editorconfig` permanece.
 O frontend usa TypeScript 5.9 para compatibilidade com `typescript-eslint`.
 Ao usar Docker, reconstrua as imagens após atualizar as dependências.
 
-`npm test` no backend verifica hashing, origens e Swagger. `npm run test:integration` exige o banco
+`npm test` no backend verifica hashing, origens, Swagger e eventos de segurança. `npm run test:integration` exige o banco
 com migrations aplicadas e testa autenticação, listas, itens, categorias, marcas,
 modelo mensal, validação, isolamento entre contas e persistência real com Fastify inject.
+Também verifica cotas concorrentes, reversão atômica ao exceder limites, login
+distribuído entre IPs/instâncias, sessões simultâneas e inatividade. O teste de
+migration cria um schema isolado dentro de uma transação, verifica expiração,
+rollback e reaplicação, e desfaz o schema ao terminar.
 Execute apenas em banco de desenvolvimento/teste. Os registros criados têm email
 único e são removidos ao final. `npm run build` verifica e compila o backend.

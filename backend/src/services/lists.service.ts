@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { AppError } from "../middlewares/error-handler.js";
 import { registerLabels } from "./planning.service.js";
+import { checkLimit, defaultLimits, maxItems, type AccountLimits } from "./security-limits.js";
 
 export interface ItemInput {
   name: string;
@@ -81,7 +82,7 @@ function listName(name: string) {
 }
 
 export class ListsService {
-  constructor(private db: PrismaClient) {}
+  constructor(private db: PrismaClient, private readonly limits: AccountLimits = defaultLimits) {}
   async all(userId: string) {
     return (
       await this.db.shoppingList.findMany({
@@ -105,6 +106,9 @@ export class ListsService {
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
       const items = (input.items ?? []).map(clean) as ItemInput[];
+
+      checkLimit(items.length, maxItems);
+      checkLimit(await tx.shoppingList.count({ where: { userId } }) + 1, this.limits.maxLists);
       const list = await tx.shoppingList.create({
         data: {
           userId,
@@ -115,7 +119,7 @@ export class ListsService {
         include,
       });
 
-      await registerLabels(tx, userId, items);
+      await registerLabels(tx, userId, items, this.limits);
 
       return present(list);
     });
@@ -148,10 +152,11 @@ export class ListsService {
       >`SELECT id FROM "ShoppingList" WHERE id = ${id}::uuid AND "userId" = ${userId}::uuid FOR UPDATE`;
 
       if (!owned.length) throw missing();
+      checkLimit(await tx.shoppingItem.count({ where: { listId: id } }) + 1, maxItems);
       await tx.shoppingItem.create({
         data: { ...(clean(input) as ItemInput), listId: id },
       });
-      await registerLabels(tx, userId, [clean(input)]);
+      await registerLabels(tx, userId, [clean(input)], this.limits);
     });
 
     return this.get(userId, id);
@@ -173,7 +178,7 @@ export class ListsService {
         ).count
       )
         throw missing();
-      await registerLabels(tx, userId, [clean(input)]);
+      await registerLabels(tx, userId, [clean(input)], this.limits);
     });
 
     return this.get(userId, id);
