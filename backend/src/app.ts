@@ -9,6 +9,7 @@ import { createDatabase } from "./database/client.js";
 import { AppError, registerErrorHandler } from "./middlewares/error-handler.js";
 import { authRoutes } from "./routes/auth.routes.js";
 import { AuthService } from "./services/auth.service.js";
+import { allowedOrigins } from "./middlewares/allowed-origins.js";
 
 export async function buildApp(
   config: Config,
@@ -31,7 +32,8 @@ export async function buildApp(
   });
   registerErrorHandler(app);
   await app.register(cookie);
-  await app.register(cors, { origin: config.webOrigin, credentials: true });
+  const origins = allowedOrigins(config);
+  await app.register(cors, { origin: origins, credentials: true });
   await app.register(helmet);
   await app.register(rateLimit, { max: 100, timeWindow: "1 minute" });
   app.decorateRequest("authUser", null);
@@ -42,8 +44,7 @@ export async function buildApp(
       // CORS alone does not prevent requests from changing state. Check origin
       // and a custom header (which requires a browser preflight) before writes.
       if (
-        (request.headers.origin &&
-          request.headers.origin !== config.webOrigin) ||
+        (request.headers.origin && !origins.includes(request.headers.origin)) ||
         request.headers["x-requested-with"] !== "Listahub"
       ) {
         throw new AppError(

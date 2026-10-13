@@ -24,7 +24,10 @@ aguarda o PostgreSQL, aplica as migrations e inicia os serviços.
 Para mudar a porta externa do banco, defina `POSTGRES_PORT` no ambiente ou em
 um `.env` na raiz. A comunicação entre containers continua usando a porta 5432.
 
-Use `localhost` no navegador, pois a origem permitida é `http://localhost:5173`.
+Use `http://localhost:5173` ou `http://127.0.0.1:5173` no navegador.
+Em desenvolvimento, aliases de loopback são permitidos somente na mesma porta
+e protocolo de `WEB_ORIGIN`. Em produção, somente a origem configurada é aceita.
+O Vite usa a porta 5173 e falha se ela estiver ocupada, em vez de trocar de porta.
 Os dados do banco persistem em um volume. Código em `backend/src` e `frontend/src`
 é montado nos containers para recarga automática. O frontend usa polling para
 detectar mudanças também no Docker Desktop. Ao mudar dependências, reconstrua as imagens.
