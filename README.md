@@ -51,6 +51,64 @@ docker compose exec backend npm run db:migrate -- --name nome_da_alteracao
 docker compose restart backend
 ```
 
+## Deploy na Vercel com Services
+
+Importe o repositório com **Root Directory `./`** e **Application Preset
+Services**. O `vercel.json` da raiz configura dois serviços no mesmo domínio:
+
+| Serviço | Diretório | Rotas públicas |
+| --- | --- | --- |
+| `backend` | `backend` | `/api` e `/api/*` |
+| `frontend` | `frontend` | Demais caminhos, incluindo `/` |
+
+O roteamento preserva o caminho original: `/api/auth/login` chega ao Fastify
+como `/api/auth/login`. O frontend chama a API pelo navegador, com URLs relativas
+e cookies na mesma origem. Não há chamadas entre funções de serviços, portanto
+não há bindings internos. Não configure URLs internas em variáveis `VITE_*`.
+O `API_PROXY_TARGET` do Vite continua exclusivo do desenvolvimento local/Docker.
+
+O entrypoint do backend é `src/server.ts`; `src/build-app.ts` apenas constrói a
+aplicação. A fábrica fica fora dos nomes de entrypoint detectados pelo Fastify
+na Vercel, para que a CLI selecione o servidor que realmente escuta requisições.
+Seu build gera o Prisma Client antes de compilar. O frontend gera `dist`.
+As rotas `/docs`, `/docs/json`, `/docs/yaml`, `/health` e `/health/ready` não são
+encaminhadas publicamente ao backend nesta configuração. Swagger e health checks
+continuam disponíveis ao acessar a API diretamente no desenvolvimento local.
+O frontend atual usa rotas no fragmento (`#`), sem necessidade de fallback
+para caminhos de um router no navegador.
+
+Configure Node.js 24.x e as variáveis no painel da Vercel, separadamente para
+Production e Preview:
+
+- `NODE_ENV=production`.
+- `DATABASE_URL`: PostgreSQL gerenciado externo, com TLS e pool de conexões
+  conforme as orientações do provedor. Não use o banco do Compose em produção.
+- `WEB_ORIGIN`: origem HTTPS exata, sem caminho ou barra final. Configure a origem
+  correspondente ao ambiente; previews com URLs diferentes exigem configuração
+  própria e não são liberados automaticamente pela API.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_FROM`, `SMTP_USER` e
+  `SMTP_PASSWORD`: serviço SMTP real com remetente verificado. Use porta 465
+  com `SMTP_SECURE=true`, ou 587 com `SMTP_SECURE=false` e STARTTLS.
+- `RECOVERY_WORKER_ENABLED=false`: documenta que os envios precisam de worker
+  externo. O entrypoint também desativa o timer automaticamente quando `VERCEL=1`.
+
+Não importe o `.env` local como configuração de produção. Use banco e credenciais
+de teste nos previews, sem colocar segredos em variáveis públicas `VITE_*`.
+
+Antes de liberar a aplicação, aplique as migrations com `npm run db:deploy`
+em `backend`, apontando para o banco do ambiente correto, em uma etapa controlada.
+O build não aplica migrations. Configure um worker/agendador externo para executar
+`npm run emails:process` em `backend` regularmente, com as mesmas variáveis do
+ambiente de destino. Sem esse processamento, os e-mails ficam na fila e a
+recuperação de senha não fica operacional. Um deploy da API não cria esse worker.
+
+Para verificar o conjunto localmente, use `vercel dev` na raiz com a CLI atualizada
+e as variáveis de desenvolvimento disponíveis para o backend. Teste cadastro,
+login, listas, logout e recuperação de senha no domínio publicado antes da liberação.
+Consulte a [documentação de Services](https://vercel.com/docs/services),
+o [roteamento](https://vercel.com/docs/services/routing) e
+os [bindings](https://vercel.com/docs/services/bindings).
+
 ## Backend sem Docker
 
 Use Node.js 24.11+ e um PostgreSQL disponível (ou `docker compose up -d db`).
@@ -266,8 +324,7 @@ produtos não têm `purchased` e podem enviar `id` UUID para preservar sua ident
 Salvar o modelo é atômico e retorna `{ template }`. A geração de uma lista usa o
 modelo carregado da conta e cria os produtos como pendentes pela rota de listas.
 
-Recuperação de senha,
-verificação de email e compartilhamento também ficam para entregas posteriores.
+Verificação de email e compartilhamento ficam para entregas posteriores.
 
 ## Verificação
 

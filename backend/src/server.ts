@@ -1,8 +1,14 @@
-import { buildApp } from "./app.js";
+import type { FastifyInstance } from "fastify";
+import { buildApp } from "./build-app.js";
 import { loadConfig } from "./config.js";
 
 const config = loadConfig();
-const app = await buildApp(config);
+
+// Vercel Functions cannot keep the recovery queue timer running reliably.
+// Process the PostgreSQL queue with an external worker instead.
+if (process.env.VERCEL === "1") config.recoveryWorkerEnabled = false;
+
+const app: FastifyInstance = await buildApp(config);
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {

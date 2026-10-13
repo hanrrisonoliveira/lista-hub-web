@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { Client } from "pg";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { buildApp } from "../../src/app.js";
+import { buildApp } from "../../src/build-app.js";
 import { loadConfig } from "../../src/config.js";
 import { PasswordRecoveryService } from "../../src/services/password-recovery.service.js";
 import { tokenHash } from "../../src/services/auth.service.js";
