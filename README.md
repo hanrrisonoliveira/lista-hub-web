@@ -74,8 +74,9 @@ Seu build gera o Prisma Client antes de compilar. O frontend gera `dist`.
 Os dois serviços usam `npm ci --include=dev` para instalar as ferramentas de
 build (TypeScript, Vite e Prisma), inclusive com `NODE_ENV=production`.
 O entrypoint `.mts` compila para `server.mjs`, explicitamente ESM. O backend inclui
-`package.json` e `src/package.json` no pacote da função para preservar `type: module`
-também junto aos arquivos internos `.js`, independentemente da raiz do pacote.
+seu `package.json` no pacote da função para preservar `type: module` nos arquivos
+internos `.js`. Mantenha o pacote npm e o lockfile em `backend`, sem outro
+`package.json` em `src`, para que a instalação use o diretório correto.
 As rotas `/docs`, `/docs/json`, `/docs/yaml`, `/health` e `/health/ready` não são
 encaminhadas publicamente ao backend nesta configuração. Swagger e health checks
 continuam disponíveis ao acessar a API diretamente no desenvolvimento local.
