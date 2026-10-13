@@ -30,6 +30,37 @@ test('inicia um modelo vazio quando não há dados salvos', () => {
   assert.deepEqual(loadMonthlyTemplate(), { name: 'Produtos do mês', items: [] })
 })
 
+test('preserva a marca principal e alternativa ao recarregar o modelo', () => {
+  const template = {
+    name: 'Mensal',
+    items: [
+      {
+        id: '1',
+        name: 'Arroz',
+        category: 'Mercearia',
+        brand: 'Principal',
+        alternativeBrand: 'Alternativa',
+        quantity: 2,
+        price: 10,
+      },
+    ],
+  }
+  assert.equal(saveMonthlyTemplate(template), true)
+  assert.deepEqual(loadMonthlyTemplate(), template)
+})
+
+test('valida os campos de marca salvos no modelo', () => {
+  for (const field of ['brand', 'alternativeBrand']) {
+    for (const value of [null, 123, 'x'.repeat(81)]) {
+      stored = JSON.stringify({
+        name: 'Mensal',
+        items: [{ id: '1', name: 'Arroz', quantity: 1, price: 10, [field]: value }],
+      })
+      assert.deepEqual(loadMonthlyTemplate(), { name: 'Produtos do mês', items: [] })
+    }
+  }
+})
+
 test('migra produtos antigos sem perder os dados ao adicionar categorias', () => {
   stored = JSON.stringify({
     name: 'Modelo antigo',

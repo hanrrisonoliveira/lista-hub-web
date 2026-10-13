@@ -18,6 +18,9 @@ export function loadMonthlyTemplate(): MonthlyTemplate {
         'name' in item &&
         typeof item.name === 'string' &&
         Boolean(item.name.trim()) &&
+        (!('brand' in item) || (typeof item.brand === 'string' && item.brand.length <= 80)) &&
+        (!('alternativeBrand' in item) ||
+          (typeof item.alternativeBrand === 'string' && item.alternativeBrand.length <= 80)) &&
         (!('category' in item) ||
           (typeof item.category === 'string' &&
             Boolean(item.category.trim()) &&
@@ -37,6 +40,10 @@ export function loadMonthlyTemplate(): MonthlyTemplate {
           name: value.name,
           items: value.items.map((item) => ({
             ...item,
+            ...('brand' in item ? { brand: item.brand.trim() } : {}),
+            ...('alternativeBrand' in item
+              ? { alternativeBrand: item.alternativeBrand.trim() }
+              : {}),
             category:
               typeof item.category === 'string'
                 ? item.category.trim().replace(/\s+/g, ' ')

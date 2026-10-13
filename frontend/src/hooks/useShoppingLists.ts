@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { replaceItemCategory } from '../services/categoryStorage'
+import { swapProductBrand } from '../services/productBrands'
+import { replaceItemBrand } from '../services/brandStorage'
 import type { MonthlyTemplate, ShoppingItem, ShoppingList } from '../types/shopping'
 
 export function useShoppingLists() {
@@ -51,6 +53,15 @@ export function useShoppingLists() {
     updateList((list) => ({ ...list, budget }))
   }
 
+  function useAlternativeBrand(id: string) {
+    updateList((list) => ({
+      ...list,
+      items: list.items.map((item) =>
+        item.id === id && !item.purchased ? swapProductBrand(item) : item,
+      ),
+    }))
+  }
+
   function removeList(id: string) {
     setLists((current) => current.filter((list) => list.id !== id))
     setSelectedId((current) => (current === id ? null : current))
@@ -62,6 +73,12 @@ export function useShoppingLists() {
     )
   }
 
+  function replaceBrand(current: string, next?: string) {
+    setLists((existing) =>
+      existing.map((list) => ({ ...list, items: replaceItemBrand(list.items, current, next) })),
+    )
+  }
+
   return {
     lists,
     selectedList,
@@ -70,8 +87,10 @@ export function useShoppingLists() {
     createFromTemplate,
     addItem,
     toggleItem,
+    useAlternativeBrand,
     setBudget,
     removeList,
     replaceCategory,
+    replaceBrand,
   }
 }

@@ -3,6 +3,8 @@ import type { SubmitEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { MoneyInput } from '../components/MoneyInput'
 import { CategoryField } from '../components/CategoryField'
+import { BrandFields } from '../components/BrandFields'
+import { resolveProductBrands } from '../services/brandStorage'
 import { groupItemsByCategory } from '../services/categoryStorage'
 import type { MonthlyTemplate, RecurringItem } from '../types/shopping'
 
@@ -11,6 +13,8 @@ interface MonthlyTemplateScreenProps {
   saved: boolean
   categories: string[]
   categoriesSaved: boolean
+  brands: string[]
+  brandsSaved: boolean
   onSaveItem: (item: Omit<RecurringItem, 'id'>, id?: string) => void
   onRemoveItem: (id: string) => void
   onGenerate: (name: string) => void
@@ -23,6 +27,8 @@ export function MonthlyTemplateScreen({
   saved,
   categories,
   categoriesSaved,
+  brands,
+  brandsSaved,
   onSaveItem,
   onRemoveItem,
   onGenerate,
@@ -30,14 +36,24 @@ export function MonthlyTemplateScreen({
   const [editing, setEditing] = useState<RecurringItem | null>(null)
   const [formVersion, setFormVersion] = useState(0)
   const [message, setMessage] = useState('')
+  const [brandError, setBrandError] = useState('')
   const total = template.items.reduce((sum, item) => sum + item.quantity * item.price, 0)
 
   function saveProduct(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
+    let selectedBrands: { brand?: string; alternativeBrand?: string }
+    try {
+      selectedBrands = resolveProductBrands(data, brands)
+    } catch (error) {
+      setBrandError(error instanceof Error ? error.message : 'Verifique as marcas selecionadas.')
+      return
+    }
+    setBrandError('')
     onSaveItem(
       {
         name: String(data.get('name')).trim(),
+        ...selectedBrands,
         category: String(data.get('newCategory') ?? data.get('category') ?? 'Sem categoria'),
         quantity: Number(data.get('quantity')),
         price: Number(data.get('price')),
@@ -101,6 +117,16 @@ export function MonthlyTemplateScreen({
                       <li key={item.id} className="flex flex-wrap items-center gap-3 py-4">
                         <div className="min-w-0 flex-1 basis-36">
                           <p className="break-words font-semibold">{item.name}</p>
+                          {item.brand && (
+                            <p className="break-words text-xs text-slate-600">
+                              Marca: {item.brand}
+                            </p>
+                          )}
+                          {item.alternativeBrand && (
+                            <p className="break-words text-xs text-slate-600">
+                              Se não encontrar: {item.alternativeBrand}
+                            </p>
+                          )}
                           <p className="mt-1 text-xs text-slate-600">
                             {item.quantity} × {currency.format(item.price)} ·{' '}
                             {currency.format(item.quantity * item.price)}
@@ -197,6 +223,17 @@ export function MonthlyTemplateScreen({
               saved={categoriesSaved}
               defaultValue={editing?.category}
             />
+            <BrandFields
+              brands={brands}
+              saved={brandsSaved}
+              brand={editing?.brand}
+              alternativeBrand={editing?.alternativeBrand}
+            />
+            {brandError && (
+              <p role="alert" className="text-sm text-red-700">
+                {brandError}
+              </p>
+            )}
             <label className="block text-sm font-semibold">
               Quantidade mensal
               <input

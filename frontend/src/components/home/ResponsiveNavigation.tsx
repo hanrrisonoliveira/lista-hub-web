@@ -15,6 +15,8 @@ interface ResponsiveNavigationProps {
   onSelectDashboard: () => void
   isCategories: boolean
   onSelectCategories: () => void
+  isBrands: boolean
+  onSelectBrands: () => void
 }
 
 export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
@@ -88,6 +90,10 @@ export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
           <Sidebar
             {...props}
             onClose={closeMenu}
+            onSelectBrands={() => {
+              closeMenu()
+              props.onSelectBrands()
+            }}
             onSelectCategories={() => {
               closeMenu()
               props.onSelectCategories()

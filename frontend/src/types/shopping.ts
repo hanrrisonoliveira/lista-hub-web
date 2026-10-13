@@ -2,6 +2,8 @@ export interface ShoppingItem {
   id: string
   name: string
   category: string
+  brand?: string
+  alternativeBrand?: string
   quantity: number
   price: number
   purchased: boolean

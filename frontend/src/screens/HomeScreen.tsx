@@ -9,6 +9,9 @@ import type { DialogMode } from '../components/home/ShoppingDialog'
 import { useShoppingLists } from '../hooks/useShoppingLists'
 import { useMonthlyTemplate } from '../hooks/useMonthlyTemplate'
 import { useCategories } from '../hooks/useCategories'
+import { useBrands } from '../hooks/useBrands'
+import { mergeBrands, normalizeBrand, renameBrand } from '../services/brandStorage'
+import { BrandsScreen } from './BrandsScreen'
 import {
   defaultCategory,
   groupItemsByCategory,
@@ -32,18 +35,33 @@ export function HomeScreen() {
     createFromTemplate,
     addItem,
     toggleItem,
+    useAlternativeBrand,
     setBudget,
     removeList,
     replaceCategory,
+    replaceBrand,
   } = useShoppingLists()
   const monthly = useMonthlyTemplate()
   const categoryStore = useCategories()
+  const brandStore = useBrands(
+    monthly.template.items
+      .flatMap((item) => [item.brand, item.alternativeBrand])
+      .filter((name): name is string => Boolean(name)),
+  )
+  const brands = mergeBrands([
+    ...brandStore.brands,
+    ...[...monthly.template.items, ...lists.flatMap((list) => list.items)]
+      .flatMap((item) => [item.brand, item.alternativeBrand])
+      .filter((name): name is string => Boolean(name)),
+  ])
   const categories = mergeCategories([
     ...categoryStore.categories,
     ...monthly.template.items.map((item) => item.category),
     ...lists.flatMap((list) => list.items.map((item) => item.category)),
   ])
-  const [view, setView] = useState<'dashboard' | 'list' | 'template' | 'categories'>('dashboard')
+  const [view, setView] = useState<'dashboard' | 'list' | 'template' | 'categories' | 'brands'>(
+    'dashboard',
+  )
   const isTemplate = view === 'template'
   const screenKey = view === 'list' ? selectedList?.id : view
 
@@ -86,8 +104,14 @@ export function HomeScreen() {
       setAnnouncement(`Lista ${name} criada.`)
     }
     if (dialog === 'item') {
+      brandStore.registerBrands([
+        String(data.get('brand') ?? ''),
+        String(data.get('alternativeBrand') ?? ''),
+      ])
       addItem({
         name,
+        brand: String(data.get('brand') ?? '').trim() || undefined,
+        alternativeBrand: String(data.get('alternativeBrand') ?? '').trim() || undefined,
         category: categoryStore.createCategory(
           String(data.get('newCategory') ?? data.get('category') ?? 'Sem categoria'),
         ),
@@ -113,6 +137,11 @@ export function HomeScreen() {
         Pular para o conteúdo
       </a>
       <ResponsiveNavigation
+        isBrands={view === 'brands'}
+        onSelectBrands={() => {
+          setView('brands')
+          setSelectedId(null)
+        }}
         isCategories={view === 'categories'}
         onSelectCategories={() => {
           setView('categories')
@@ -144,11 +173,13 @@ export function HomeScreen() {
             <span className="font-medium text-slate-800">
               {isTemplate
                 ? 'Lista padrão mensal'
-                : view === 'categories'
-                  ? 'Categorias'
-                  : view === 'dashboard'
-                    ? 'Dashboard'
-                    : selectedList?.name}
+                : view === 'brands'
+                  ? 'Marcas'
+                  : view === 'categories'
+                    ? 'Categorias'
+                    : view === 'dashboard'
+                      ? 'Dashboard'
+                      : selectedList?.name}
             </span>
           </p>
           <span className="hidden items-center gap-2 rounded-full bg-sage-50 px-3 py-2 text-xs font-medium text-sage-900 sm:flex">
@@ -162,7 +193,28 @@ export function HomeScreen() {
           className="screen-enter mx-auto max-w-[1320px] px-5 py-8 sm:px-8 sm:py-10 xl:px-12"
           tabIndex={-1}
         >
-          {view === 'categories' ? (
+          {view === 'brands' ? (
+            <BrandsScreen
+              brands={brands}
+              saved={brandStore.saved}
+              onCreate={(name) => brandStore.registerBrands([name])}
+              onRename={(current, name) => {
+                try {
+                  brandStore.updateBrands(renameBrand(brands, current, name))
+                  replaceBrand(current, normalizeBrand(name))
+                  monthly.replaceBrand(current, normalizeBrand(name))
+                  return null
+                } catch (error) {
+                  return error instanceof Error ? error.message : 'Não foi possível editar a marca.'
+                }
+              }}
+              onRemove={(name) => {
+                brandStore.updateBrands(brands.filter((brand) => brand !== name))
+                replaceBrand(name)
+                monthly.replaceBrand(name)
+              }}
+            />
+          ) : view === 'categories' ? (
             <CategoriesScreen
               categories={categories}
               saved={categoryStore.saved}
@@ -206,12 +258,15 @@ export function HomeScreen() {
               saved={monthly.saved}
               categories={categories}
               categoriesSaved={categoryStore.saved}
-              onSaveItem={(item, id) =>
+              brands={brands}
+              brandsSaved={brandStore.saved}
+              onSaveItem={(item, id) => {
+                brandStore.registerBrands([item.brand, item.alternativeBrand])
                 monthly.saveItem(
                   { ...item, category: categoryStore.createCategory(item.category) },
                   id,
                 )
-              }
+              }}
               onRemoveItem={monthly.removeItem}
               onGenerate={(name) => {
                 createFromTemplate(monthly.template, name)
@@ -408,6 +463,16 @@ export function HomeScreen() {
                                     >
                                       {item.name}
                                     </span>
+                                    {item.brand && (
+                                      <span className="block break-words text-xs text-slate-600">
+                                        Marca: {item.brand}
+                                      </span>
+                                    )}
+                                    {item.alternativeBrand && (
+                                      <span className="block break-words text-xs text-slate-600">
+                                        Alternativa: {item.alternativeBrand}
+                                      </span>
+                                    )}
                                     <span className="block text-xs text-slate-600">
                                       {item.quantity} × {currency.format(item.price)}
                                       <span className="ml-2">
@@ -416,9 +481,26 @@ export function HomeScreen() {
                                     </span>
                                   </span>
                                 </label>
-                                <span className="shrink-0 text-sm font-semibold">
-                                  {currency.format(item.price * item.quantity)}
-                                </span>
+                                <div className="flex max-w-[45%] flex-col items-end gap-2 text-right">
+                                  {item.alternativeBrand && !item.purchased && (
+                                    <button
+                                      type="button"
+                                      className="min-h-11 break-words rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-sage-700 hover:bg-sage-50"
+                                      aria-label={`Usar a marca ${item.alternativeBrand} para ${item.name}`}
+                                      onClick={() => {
+                                        useAlternativeBrand(item.id)
+                                        setAnnouncement(
+                                          `Marca de ${item.name} alterada para ${item.alternativeBrand}.`,
+                                        )
+                                      }}
+                                    >
+                                      Usar {item.alternativeBrand}
+                                    </button>
+                                  )}
+                                  <span className="shrink-0 text-sm font-semibold">
+                                    {currency.format(item.price * item.quantity)}
+                                  </span>
+                                </div>
                               </li>
                             ))}
                           </ul>
@@ -466,6 +548,8 @@ export function HomeScreen() {
         budget={selectedList?.budget ?? 0}
         categories={categories}
         categoriesSaved={categoryStore.saved}
+        brands={brands}
+        brandsSaved={brandStore.saved}
         onClose={() => setDialog(null)}
         onSubmit={submit}
       />
