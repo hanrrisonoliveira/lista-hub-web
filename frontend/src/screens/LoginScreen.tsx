@@ -112,7 +112,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
                     required
                     maxLength={80}
                     autoComplete="off"
-                    className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3"
+                    className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base"
                     placeholder="Como podemos chamar você?"
                   />
                 </label>
@@ -128,7 +128,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
                   autoComplete="off"
                   autoCapitalize="none"
                   spellCheck={false}
-                  className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3"
+                  className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base"
                   placeholder="voce@exemplo.com"
                 />
               </label>
@@ -146,7 +146,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
                     maxLength={register ? 30 : 128}
                     autoComplete="off"
                     aria-describedby={register ? 'password-help' : undefined}
-                    className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-4 pr-24"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-4 pr-24 text-base"
                   />
                   <button
                     type="button"
