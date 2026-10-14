@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { AppError } from "../middlewares/error-handler.mjs";
 import { registerLabels } from "./planning.service.mjs";
+import { purchaseState } from "./purchase-state.mjs";
 import { checkLimit, defaultLimits, maxItems, type AccountLimits } from "./security-limits.mjs";
 
 export interface ItemInput {
@@ -11,6 +12,7 @@ export interface ItemInput {
   quantity: number;
   price: number;
   purchased?: boolean;
+  purchasedQuantity?: number;
 }
 export interface ListInput {
   name: string;
@@ -36,6 +38,7 @@ const present = (list: StoredList) => ({
       quantity,
       price,
       purchased,
+      purchasedQuantity,
     }) => ({
       id,
       name,
@@ -45,6 +48,7 @@ const present = (list: StoredList) => ({
       quantity,
       price: Number(price),
       purchased,
+      purchasedQuantity,
     }),
   ),
 });
@@ -105,7 +109,7 @@ export class ListsService {
   async create(userId: string, input: ListInput) {
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
-      const items = (input.items ?? []).map(clean) as ItemInput[];
+      const items = (input.items ?? []).map((item) => ({ ...clean(item), ...purchaseState(item) })) as ItemInput[];
 
       checkLimit(items.length, maxItems);
       checkLimit(await tx.shoppingList.count({ where: { userId } }) + 1, this.limits.maxLists);
@@ -154,7 +158,7 @@ export class ListsService {
       if (!owned.length) throw missing();
       checkLimit(await tx.shoppingItem.count({ where: { listId: id } }) + 1, maxItems);
       await tx.shoppingItem.create({
-        data: { ...(clean(input) as ItemInput), listId: id },
+        data: { ...(clean(input) as ItemInput), ...purchaseState(input), listId: id },
       });
       await registerLabels(tx, userId, [clean(input)], this.limits);
     });
@@ -169,11 +173,16 @@ export class ListsService {
   ) {
     await this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
+      const current = await tx.shoppingItem.findFirst({
+        where: { id: itemId, listId: id, list: { userId } },
+      });
+
+      if (!current) throw missing();
       if (
         !(
           await tx.shoppingItem.updateMany({
             where: { id: itemId, listId: id, list: { userId } },
-            data: clean(input),
+            data: { ...clean(input), ...purchaseState(input, current) },
           })
         ).count
       )

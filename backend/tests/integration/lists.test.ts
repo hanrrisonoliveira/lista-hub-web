@@ -209,8 +209,30 @@ test("listas e itens persistem e respeitam proprietário, lista e validação", 
     )!;
 
     assert.equal(stored.purchased, true);
+    assert.equal(stored.purchasedQuantity, 3);
     assert.equal(Number(stored.price), 18.9);
     assert.equal(stored.brand, null);
+
+    for (const [purchasedQuantity, purchased] of [[1, false], [3, true], [4, true], [0, false]] as const) {
+      const response = await app.inject({
+        method: "PATCH", url: itemUrl, headers, payload: { purchasedQuantity },
+      });
+
+      assert.equal(response.statusCode, 200, response.body);
+      const product = response.json().list.items.find((entry: { id: string }) => entry.id === stored.id);
+
+      assert.equal(product.quantity, 3);
+      assert.equal(product.purchasedQuantity, purchasedQuantity);
+      assert.equal(product.purchased, purchased);
+      assert.equal((await db.shoppingItem.findUniqueOrThrow({ where: { id: stored.id } })).purchasedQuantity, purchasedQuantity);
+    }
+
+    for (const purchasedQuantity of [-1, 1.5, 1000]) {
+      assert.equal((await app.inject({
+        method: "PATCH", url: itemUrl, headers, payload: { purchasedQuantity },
+      })).statusCode, 400);
+    }
+
     const login = await app.inject({
       method: "POST",
       url: "/api/auth/login",
@@ -226,6 +248,7 @@ test("listas e itens persistem e respeitam proprietário, lista e validação", 
 
     assert.equal(reread.json().list.name, "Mensal");
     assert.equal(reread.json().list.items.length, 2);
+    assert.equal(reread.json().list.items.find((entry: { id: string }) => entry.id === stored.id).purchasedQuantity, 0);
     assert.equal(
       (await app.inject({ method: "DELETE", url: itemUrl, headers }))
         .statusCode,

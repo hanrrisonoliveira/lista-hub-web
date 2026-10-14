@@ -6,8 +6,9 @@ import { CategoryField } from '../CategoryField'
 import { BrandFields } from '../BrandFields'
 import { resolveProductBrands } from '../../services/brandStorage'
 import type { ShoppingItem } from '../../types/shopping'
+import { purchasedQuantity } from '../../services/purchaseQuantity'
 
-export type DialogMode = 'item' | 'list' | 'budget' | 'rename-item' | 'edit-item' | 'rename-list'
+export type DialogMode = 'item' | 'list' | 'budget' | 'rename-item' | 'edit-item' | 'rename-list' | 'purchase'
 
 interface ShoppingDialogProps {
   mode: DialogMode | null
@@ -113,7 +114,9 @@ export function ShoppingDialog({
                       ? 'Editar nome do produto'
                       : contentMode === 'list'
                         ? 'Criar nova lista'
-                        : 'Definir orçamento'}
+                        : contentMode === 'purchase'
+                          ? 'Quantidade comprada'
+                          : 'Definir orçamento'}
               </h2>
               <button
                 type="button"
@@ -125,7 +128,7 @@ export function ShoppingDialog({
                 <Icon name="close" />
               </button>
             </div>
-            {contentMode !== 'budget' && (
+            {contentMode !== 'budget' && contentMode !== 'purchase' && (
               <label className="block text-sm font-semibold">
                 {contentMode === 'item' ||
                 contentMode === 'rename-item' ||
@@ -177,7 +180,7 @@ export function ShoppingDialog({
             {isProduct && (
               <div className="grid grid-cols-2 gap-4 sm:col-span-2">
                 <label className="text-sm font-semibold">
-                  Quantidade
+                  Quantidade planejada
                   <input
                     className="field mt-2"
                     type="number"
@@ -209,6 +212,32 @@ export function ShoppingDialog({
                 </p>
               </div>
             )}
+            {contentMode === 'purchase' && item && (
+              <div>
+                <p className="mb-4 [overflow-wrap:anywhere] text-sm text-slate-600">
+                  {item.name} · Planejado: {item.quantity.toLocaleString('pt-BR')} un.
+                </p>
+                <label className="block text-sm font-semibold">
+                  Quantas unidades você comprou?
+                  <input
+                    autoFocus
+                    className="field mt-2"
+                    type="number"
+                    name="purchasedQuantity"
+                    min="0"
+                    max="999"
+                    step="1"
+                    defaultValue={purchasedQuantity(item)}
+                    aria-describedby="purchase-help"
+                    required
+                  />
+                </label>
+                <p id="purchase-help" className="mt-2 text-xs leading-5 text-slate-600">
+                  Informe o total levado, mesmo que seja menor ou maior que o planejado.
+                  Use zero para remover este produto do carrinho.
+                </p>
+              </div>
+            )}
             {brandError && (
               <p role="alert" className="text-sm text-red-700 sm:col-span-2">
                 {brandError}
@@ -219,7 +248,7 @@ export function ShoppingDialog({
               className="primary-button w-full sm:col-span-2 disabled:opacity-60"
               type="submit"
             >
-              {busy ? 'Salvando…' : contentMode === 'edit-item' || contentMode === 'rename-list'
+              {busy ? 'Salvando…' : contentMode === 'edit-item' || contentMode === 'rename-list' || contentMode === 'purchase'
                 ? 'Salvar alterações'
                 : contentMode === 'item'
                   ? 'Adicionar à lista'

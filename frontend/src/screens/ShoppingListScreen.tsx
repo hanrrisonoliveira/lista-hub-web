@@ -4,6 +4,7 @@ import { SummaryCard } from '../components/SummaryCard'
 import { PlanningCards } from '../components/home/PlanningCards'
 import type { DialogMode } from '../components/home/ShoppingDialog'
 import { groupItemsByCategory } from '../services/categoryStorage'
+import { purchasedQuantity, purchaseDetail, purchaseExcess, budgetEstimate } from '../services/purchaseQuantity'
 import type { ShoppingList } from '../types/shopping'
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -15,6 +16,7 @@ interface ShoppingListScreenProps {
   onOpenDialog: (mode: DialogMode) => void
   onDeleteList: (id: string) => void
   onEditItem: (id: string) => void
+  onEditPurchase: (id: string) => void
   onBack: () => void
   onAnnounce: (message: string) => void
   toggleItem: (id: string) => Promise<void>
@@ -23,7 +25,7 @@ interface ShoppingListScreenProps {
 }
 
 export function ShoppingListScreen({
-  selectedList, onOpenDialog, onDeleteList, onEditItem, onBack, onAnnounce,
+  selectedList, onOpenDialog, onDeleteList, onEditItem, onEditPurchase, onBack, onAnnounce,
   toggleItem, removeItem, applyAlternativeBrand,
 }: ShoppingListScreenProps) {
   const [query, setQuery] = useState('')
@@ -31,8 +33,10 @@ export function ShoppingListScreen({
   const items = selectedList.items
   const purchased = items.filter((item) => item.purchased).length
   const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+  const estimate = budgetEstimate(items)
+  const excess = purchaseExcess(items)
   const cartTotal = items.reduce(
-    (sum, item) => sum + (item.purchased ? item.price * item.quantity : 0), 0,
+    (sum, item) => sum + item.price * purchasedQuantity(item), 0,
   )
   const visibleItems = items.filter((item) =>
     item.name.toLocaleLowerCase('pt-BR').includes(query.trim().toLocaleLowerCase('pt-BR')) &&
@@ -88,7 +92,7 @@ export function ShoppingListScreen({
           </button>
         </div>
       </div>
-      <section aria-label="Resumo da lista" className="mb-6 grid gap-4 md:grid-cols-3">
+      <section aria-label="Resumo da lista" className="mb-6 grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
         <SummaryCard
           label="Itens na lista"
           value={String(items.length).padStart(1, '0')}
@@ -103,9 +107,15 @@ export function ShoppingListScreen({
         />
         <SummaryCard
           label="Total estimado"
-          value={currency.format(total)}
-          detail="para comprar sem surpresas"
+          value={currency.format(estimate)}
+          detail="considerando o total já comprado"
           variant="total"
+        />
+        <SummaryCard
+          label="Comprado além do planejado"
+          value={currency.format(excess.amount)}
+          detail={`${excess.quantity.toLocaleString('pt-BR')} ${excess.quantity === 1 ? 'unidade comprada' : 'unidades compradas'} a mais`}
+          variant="overBudget"
         />
       </section>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
@@ -252,14 +262,23 @@ export function ShoppingListScreen({
                               </span>
                             )}
                             <span className="block text-xs text-slate-600">
-                              {item.quantity} × {currency.format(item.price)}
+                              Planejado: {item.quantity} × {currency.format(item.price)}
                               <span className="ml-2">
-                                {item.purchased ? 'Comprado' : 'Pendente'}
+                                {purchaseDetail(item)}
                               </span>
                             </span>
                           </span>
                         </label>
                         <div className="flex w-full flex-wrap items-center justify-end gap-2 text-right sm:w-auto sm:max-w-[45%] sm:flex-col sm:items-end">
+                          <button
+                            type="button"
+                            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50"
+                            aria-label={`Ajustar quantidade comprada de ${item.name}: ${purchasedQuantity(item)} unidades`}
+                            onClick={() => onEditPurchase(item.id)}
+                          >
+                            Comprado: {purchasedQuantity(item).toLocaleString('pt-BR')} un.
+                            <Icon name="edit" className="size-4" />
+                          </button>
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
@@ -297,7 +316,10 @@ export function ShoppingListScreen({
                             </button>
                           )}
                           <span className="shrink-0 text-sm font-semibold">
-                            {currency.format(item.price * item.quantity)}
+                            {currency.format(item.price * (purchasedQuantity(item) > 0 ? purchasedQuantity(item) : item.quantity))}
+                            <span className="mt-1 block text-xs font-normal text-slate-600">
+                              {purchasedQuantity(item) > 0 ? 'no carrinho' : 'planejado'}
+                            </span>
                           </span>
                         </div>
                       </li>
@@ -312,9 +334,13 @@ export function ShoppingListScreen({
               <Icon name="check" className="size-4 text-brand-700" />
               {purchased} de {items.length} produtos comprados
             </span>
-            <span>
-              <strong className="text-slate-900">{currency.format(total)}</strong> total
-              estimado
+            <span className="flex flex-wrap gap-x-4 gap-y-2">
+              <span>
+                <strong className="text-slate-900">{currency.format(estimate)}</strong> total estimado
+              </span>
+              <span>
+                <strong className="text-amber-900">{currency.format(excess.amount)}</strong> comprado em excesso
+              </span>
             </span>
           </footer>
         </section>

@@ -44,7 +44,7 @@ export async function registerLabels(tx: Prisma.TransactionClient, userId: strin
 type Catalog = "categories" | "brands";
 export interface TemplateInput {
   name: string;
-  items: (Omit<ItemInput, "purchased"> & { id?: string })[];
+  items: (Omit<ItemInput, "purchased" | "purchasedQuantity"> & { id?: string })[];
 }
 const notFound = () => new AppError(404, "NOT_FOUND", "Cadastro não encontrado.");
 

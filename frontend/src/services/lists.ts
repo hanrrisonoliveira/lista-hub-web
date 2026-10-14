@@ -23,12 +23,12 @@ async function request<T>(path = '', method = 'GET', body?: unknown): Promise<T>
 
 export const listsApi = {
   all: () => request<{ lists: ShoppingList[] }>(),
-  create: (name: string, items: Omit<ItemInput, 'purchased'>[] = []) =>
+  create: (name: string, items: Omit<ItemInput, 'purchased' | 'purchasedQuantity'>[] = []) =>
     request<{ list: ShoppingList }>('', 'POST', { name, items }),
   update: (id: string, data: Partial<Pick<ShoppingList, 'name' | 'budget'>>) =>
     request<{ list: ShoppingList }>(`/${id}`, 'PATCH', data),
   remove: (id: string) => request<void>(`/${id}`, 'DELETE'),
-  addItem: (id: string, item: Omit<ItemInput, 'purchased'>) =>
+  addItem: (id: string, item: Omit<ItemInput, 'purchased' | 'purchasedQuantity'>) =>
     request<{ list: ShoppingList }>(`/${id}/items`, 'POST', item),
   updateItem: (
     id: string,
