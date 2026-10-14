@@ -382,3 +382,24 @@ migration cria um schema isolado dentro de uma transação, verifica expiração
 rollback e reaplicação, e desfaz o schema ao terminar.
 Execute apenas em banco de desenvolvimento/teste. Os registros criados têm email
 único e são removidos ao final. `npm run build` verifica e compila o backend.
+
+## Navegação do frontend
+
+O frontend usa React Router com BrowserRouter. As telas têm caminhos próprios:
+`/login`, `/visao-geral`, `/listas/:listId`, `/modelo-mensal`, `/categorias`,
+`/marcas`, `/recuperar-senha` e `/redefinir-senha`. Voltar/Avançar usam o histórico
+do navegador, e a URL identifica a lista ao recarregar. Rotas privadas exigem
+autenticação; o logout substitui a rota atual por `/login`. O backend continua
+validando o proprietário de cada recurso.
+
+O serviço frontend em `vercel.json` tem fallback de suas rotas para `index.html`,
+mantendo `/api` no serviço backend. Vite também oferece fallback no desenvolvimento
+e preview. Em outra hospedagem, configure esse fallback preservando os arquivos
+estáticos e as rotas da API. Valide o acesso direto a `/listas/:listId` após publicar.
+
+Links antigos com `#/listas/...` ou `#/redefinir-senha?token=...` são convertidos
+na abertura do aplicativo. Novos emails usam `/redefinir-senha#token=...` para
+não enviar o token ao servidor na URL; após a leitura, o fragmento é removido e
+o token fica apenas na memória da tela. Esse fragmento transporta o token,
+não é usado como mecanismo de roteamento. Ao recarregar depois da remoção,
+é necessário abrir novamente o link original do email.

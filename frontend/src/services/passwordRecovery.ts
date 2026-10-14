@@ -30,6 +30,12 @@ export const passwordRecovery = {
 
 export type RecoveryRoute = { kind: 'forgot' | 'reset'; token: string | null }
 
+export function recoveryToken(hash: string): string | null {
+  const token = new URLSearchParams(hash.replace(/^#/, '')).get('token')
+
+  return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null
+}
+
 export function parseRecoveryRoute(hash: string): RecoveryRoute | null {
   const [path, query = ''] = hash.replace(/^#/, '').split('?')
 

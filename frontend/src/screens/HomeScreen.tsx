@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useHomeRoute } from '../hooks/useHomeRoute'
 import { DeleteListDialog } from '../components/DeleteListDialog'
 import { ResponsiveNavigation } from '../components/home/ResponsiveNavigation'
 import { ShoppingDialog } from '../components/home/ShoppingDialog'
@@ -26,6 +27,9 @@ type HomeScreenProps = {
 }
 
 export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeScreenProps) {
+  const { route, navigate } = useHomeRoute()
+  const view = route.view
+  const routeListId = route.view === 'list' ? route.listId : null
   const planning = usePlanning()
   const {
     loading: listsLoading,
@@ -35,7 +39,6 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
     removeItem,
     lists,
     selectedList,
-    setSelectedId,
     createList,
     createFromTemplate,
     addItem,
@@ -46,7 +49,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
     useAlternativeBrand: applyAlternativeBrand,
     setBudget,
     removeList,
-  } = useShoppingLists(planning.rememberItemLabels)
+  } = useShoppingLists(planning.rememberItemLabels, routeListId)
   const loading = listsLoading || planning.loading
   const busy = listsBusy || planning.busy
   const monthly = { ...planning, saved: !planning.error }
@@ -63,9 +66,6 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
     ...monthly.template.items.map((item) => item.category),
     ...lists.flatMap((list) => list.items.map((item) => item.category)),
   ])
-  const [view, setView] = useState<'dashboard' | 'list' | 'template' | 'categories' | 'brands'>(
-    'dashboard',
-  )
   const isTemplate = view === 'template'
   const screenKey = view === 'list' ? selectedList?.id : view
   const previousScreenKey = useRef(screenKey)
@@ -88,9 +88,21 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const listToDelete = lists.find((list) => list.id === deleteId) ?? null
 
+  useEffect(() => {
+    setDialog(null)
+    setDeleteId(null)
+    setEditingItemId(null)
+  }, [view, routeListId])
+
+  useEffect(() => {
+    if (route.view === 'list' && !listsLoading && !listsError && !selectedList) {
+      navigate({ view: 'dashboard' }, true)
+      setAnnouncement('Esta lista não está mais disponível.')
+    }
+  }, [route, listsLoading, listsError, selectedList, navigate])
+
   function selectList(id: string) {
-    setView('list')
-    setSelectedId(id)
+    navigate({ view: 'list', listId: id })
   }
 
   async function submit(data: FormData) {
@@ -128,8 +140,9 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
     }
 
     if (dialog === 'list') {
-      await createList(name)
-      setView('list')
+      const id = await createList(name)
+
+      selectList(id)
       setAnnouncement(`Lista ${name} criada.`)
     }
 
@@ -157,6 +170,10 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
     <div className="min-h-dvh lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
       <a
         href="#main-content"
+        onClick={(event) => {
+          event.preventDefault()
+          document.getElementById('main-content')?.focus()
+        }}
         className="sr-only fixed left-4 top-4 z-50 rounded-xl bg-white p-4 font-semibold text-brand-800 focus:not-sr-only"
       >
         Pular para o conteúdo
@@ -164,13 +181,11 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
       <ResponsiveNavigation
         isBrands={view === 'brands'}
         onSelectBrands={() => {
-          setView('brands')
-          setSelectedId(null)
+          navigate({ view: 'brands' })
         }}
         isCategories={view === 'categories'}
         onSelectCategories={() => {
-          setView('categories')
-          setSelectedId(null)
+          navigate({ view: 'categories' })
         }}
         lists={lists}
         selectedId={view === 'list' ? (selectedList?.id ?? null) : null}
@@ -179,13 +194,11 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
         isTemplate={isTemplate}
         templateCount={monthly.template.items.length}
         onSelectTemplate={() => {
-          setView('template')
-          setSelectedId(null)
+          navigate({ view: 'template' })
         }}
         isDashboard={view === 'dashboard'}
         onSelectDashboard={() => {
-          setView('dashboard')
-          setSelectedId(null)
+          navigate({ view: 'dashboard' })
         }}
       />
       <div className="min-w-0">
@@ -310,8 +323,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
                 onCreateList={() => setDialog('list')}
                 onDeleteList={setDeleteId}
                 onOpenTemplate={() => {
-                  setView('template')
-                  setSelectedId(null)
+                  navigate({ view: 'template' })
                 }}
               />
             ) : isTemplate ? (
@@ -325,8 +337,9 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
                 onSaveItem={monthly.saveItem}
                 onRemoveItem={monthly.removeItem}
                 onGenerate={async (name) => {
-                  await createFromTemplate(monthly.template, name)
-                  setView('list')
+                  const id = await createFromTemplate(monthly.template, name)
+
+                  selectList(id)
                   setAnnouncement(`Lista ${name} criada a partir do modelo mensal.`)
                 }}
               />
@@ -345,8 +358,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
                   setDialog('purchase')
                 }}
                 onBack={() => {
-                  setView('dashboard')
-                  setSelectedId(null)
+                  navigate({ view: 'dashboard' })
                 }}
                 onAnnounce={setAnnouncement}
                 toggleItem={toggleItem}
@@ -392,7 +404,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
           setDeleteId(null)
 
           if (selectedList?.id === listToDelete.id) {
-            setView('dashboard')
+            navigate({ view: 'dashboard' }, true)
           }
 
           setAnnouncement(`Lista ${listToDelete.name} excluída.`)

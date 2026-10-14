@@ -48,7 +48,7 @@ test("recuperação preserva privacidade, entrega e repete e-mails, expira links
   const newPassword = "  nova senha segura  ";
   const forgot = (address: string) => app.inject({ method: "POST", url: "/api/auth/forgot-password", headers, payload: { email: address } });
   const reset = (token: string, value = newPassword) => app.inject({ method: "POST", url: "/api/auth/reset-password", headers, payload: { token, password: value } });
-  const lastToken = () => new URLSearchParams(deliveries.at(-1)!.split("?")[1]).get("token")!;
+  const lastToken = () => new URLSearchParams(new URL(deliveries.at(-1)!).hash.slice(1)).get("token")!;
 
   try {
     const registration = await app.inject({ method: "POST", url: "/api/auth/register", headers, payload: { name: "Teste", email, password } });
@@ -79,7 +79,9 @@ test("recuperação preserva privacidade, entrega e repete e-mails, expira links
     await recovery.processEmails();
     assert.equal(deliveries.length, 1);
     assert.equal(new URL(deliveries[0]).origin, config.webOrigin);
-    assert.match(deliveries[0], /#\/redefinir-senha\?token=/);
+    assert.equal(new URL(deliveries[0]).pathname, "/redefinir-senha");
+    assert.equal(new URL(deliveries[0]).search, "");
+    assert.match(deliveries[0], /#token=/);
     const token = lastToken();
     const stored = await db.passwordResetToken.findUniqueOrThrow({ where: { tokenHash: tokenHash(token) } });
 

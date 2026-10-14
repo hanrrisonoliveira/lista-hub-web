@@ -1,56 +1,40 @@
+import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes, matchRoutes, useLocation, useNavigate } from 'react-router-dom'
 import { HomeScreen } from './screens/HomeScreen'
 import { LoginScreen } from './screens/LoginScreen'
-import { useAuth } from './hooks/useAuth'
-import { useEffect, useState } from 'react'
 import { PasswordRecoveryScreen } from './screens/PasswordRecoveryScreen'
-import { parseRecoveryRoute } from './services/passwordRecovery'
+import { useAuth } from './hooks/useAuth'
+import { homeRoutes } from './services/homeRoutes'
+import { recoveryToken } from './services/passwordRecovery'
+
+function RecoveryPage({ kind, onBack }: { kind: 'forgot' | 'reset'; onBack: () => void }) {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [token] = useState(() => kind === 'reset' ? recoveryToken(location.hash) : null)
+
+  useEffect(() => {
+    // Keep the token only in memory, never in history state or server URLs.
+    if (location.hash || location.search)
+      void navigate(location.pathname, { replace: true, state: null })
+  }, [location.hash, location.search, location.pathname, navigate])
+
+  return <PasswordRecoveryScreen route={{ kind, token }} onBack={onBack} />
+}
 
 export default function App() {
   const { user, loading, error, signIn, signOut, reload } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
   const [leaving, setLeaving] = useState(false)
   const [logoutError, setLogoutError] = useState('')
-  const [recoveryRoute, setRecoveryRoute] = useState(() => parseRecoveryRoute(window.location.hash))
-  const [recoveryVersion, setRecoveryVersion] = useState(0)
 
-  useEffect(() => {
-    function changeRoute() {
-      setRecoveryRoute(parseRecoveryRoute(window.location.hash))
-      setRecoveryVersion((version) => version + 1)
-    }
+  async function login(email: string, password: string, name?: string) {
+    await signIn(email, password, name)
+    const from = (location.state as { from?: unknown } | null)?.from
+    const destination = typeof from === 'string' && matchRoutes([...homeRoutes], from) ? from : '/visao-geral'
 
-    window.addEventListener('hashchange', changeRoute)
-
-    return () => window.removeEventListener('hashchange', changeRoute)
-  }, [])
-
-  useEffect(() => {
-    if (recoveryRoute?.token)
-      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/redefinir-senha`)
-  }, [recoveryRoute])
-
-  if (recoveryRoute) return (
-    <PasswordRecoveryScreen key={recoveryVersion} route={recoveryRoute} onBack={() => {
-      window.location.hash = ''
-      reload()
-    }} />
-  )
-
-  if (loading)
-    return (
-      <main className="flex min-h-dvh items-center justify-center" role="status">
-        Carregando sua conta…
-      </main>
-    )
-  if (error)
-    return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-5 p-6">
-        <p role="alert">{error}</p>
-        <button className="primary-button" onClick={reload}>
-          Tentar novamente
-        </button>
-      </main>
-    )
-  if (!user) return <LoginScreen onSignIn={signIn} />
+    await navigate(destination, { replace: true, state: null })
+  }
 
   async function logout() {
     setLeaving(true)
@@ -58,6 +42,7 @@ export default function App() {
 
     try {
       await signOut()
+      await navigate('/login', { replace: true, state: null })
     } catch {
       setLogoutError('Não foi possível sair. Tente novamente.')
     } finally {
@@ -65,13 +50,33 @@ export default function App() {
     }
   }
 
+  function backFromRecovery() {
+    void navigate('/login', { replace: true, state: null })
+    reload()
+  }
+
+  const accountStatus = loading ? (
+    <main className="flex min-h-dvh items-center justify-center" role="status">
+      Carregando sua conta…
+    </main>
+  ) : error ? (
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-5 p-6">
+      <p role="alert">{error}</p>
+      <button className="primary-button" onClick={reload}>Tentar novamente</button>
+    </main>
+  ) : null
+  const home = accountStatus ?? (user ? (
+    <HomeScreen key={user.id} userName={user.name} onSignOut={logout} leaving={leaving} logoutError={logoutError} />
+  ) : <Navigate to="/login" replace state={{ from: location.pathname }} />)
+
   return (
-    <HomeScreen
-      key={user.id}
-      userName={user.name}
-      onSignOut={logout}
-      leaving={leaving}
-      logoutError={logoutError}
-    />
+    <Routes>
+      <Route path="/" element={accountStatus ?? <Navigate to={user ? '/visao-geral' : '/login'} replace />} />
+      <Route path="/login" element={accountStatus ?? (user ? <Navigate to="/visao-geral" replace /> : <LoginScreen onSignIn={login} />)} />
+      <Route path="/recuperar-senha" element={<RecoveryPage key="forgot" kind="forgot" onBack={backFromRecovery} />} />
+      <Route path="/redefinir-senha" element={<RecoveryPage key="reset" kind="reset" onBack={backFromRecovery} />} />
+      {homeRoutes.map((route) => <Route key={route.path} path={route.path} element={home} />)}
+      <Route path="*" element={<Navigate to="/visao-geral" replace />} />
+    </Routes>
   )
 }
