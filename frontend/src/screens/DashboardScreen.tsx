@@ -1,5 +1,6 @@
 import { Icon } from '../components/Icon'
 import { SummaryCard } from '../components/SummaryCard'
+import { budgetEstimate } from '../services/purchaseQuantity'
 import type { ShoppingList } from '../types/shopping'
 
 interface DashboardScreenProps {
@@ -24,11 +25,11 @@ export function DashboardScreen({
   const items = lists.flatMap((list) => list.items)
   const purchased = items.filter((item) => item.purchased).length
   const pending = items.length - purchased
-  const total = items.reduce((sum, item) => sum + item.quantity * item.price, 0)
+  const total = lists.reduce((sum, list) => sum + budgetEstimate(list.items), 0)
   const overBudgetTotal = lists.reduce((sum, list) => {
     if (list.budget <= 0) return sum
 
-    const estimate = list.items.reduce((subtotal, item) => subtotal + item.quantity * item.price, 0)
+    const estimate = budgetEstimate(list.items)
 
     return sum + Math.max(estimate - list.budget, 0)
   }, 0)
@@ -72,7 +73,7 @@ export function DashboardScreen({
         <SummaryCard
           label="Total estimado"
           value={currency.format(total)}
-          detail="soma de todas as listas de compras"
+          detail="soma das listas, considerando o total já comprado"
           variant="total"
         />
         <SummaryCard
@@ -115,10 +116,7 @@ export function DashboardScreen({
             >
               {lists.map((list) => {
                 const bought = list.items.filter((item) => item.purchased).length
-                const estimate = list.items.reduce(
-                  (sum, item) => sum + item.quantity * item.price,
-                  0,
-                )
+                const estimate = budgetEstimate(list.items)
                 const progress = list.items.length
                   ? Math.round((bought / list.items.length) * 100)
                   : 0

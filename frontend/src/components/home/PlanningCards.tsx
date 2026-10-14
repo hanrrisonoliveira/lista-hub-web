@@ -20,6 +20,8 @@ export function PlanningCards({
   onEditBudget,
 }: PlanningCardsProps) {
   const progress = count ? Math.round((purchased / count) * 100) : 0
+  const budgetTotal = Math.max(total, cartTotal)
+  const overBudget = budget > 0 && budgetTotal > budget
 
   return (
     <aside aria-label="Planejamento da compra" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
@@ -93,7 +95,7 @@ export function PlanningCards({
         </div>
         <dl className="mt-5 space-y-3 text-xs">
           <div className="flex justify-between text-slate-600">
-            <dt>Total da lista</dt>
+            <dt>Total planejado</dt>
             <dd>{currency.format(total)}</dd>
           </div>
           <div className="flex justify-between text-slate-600">
@@ -101,12 +103,12 @@ export function PlanningCards({
             <dd>{currency.format(cartTotal)}</dd>
           </div>
           <div
-            className={`flex justify-between gap-2 rounded-lg p-3 font-semibold ${budget && total > budget ? 'bg-amber-50 text-amber-900' : 'bg-brand-50 text-brand-900'}`}
+            className={`flex justify-between gap-2 rounded-lg p-3 font-semibold ${overBudget ? 'bg-amber-50 text-amber-900' : 'bg-brand-50 text-brand-900'}`}
           >
             <dt>
-              {budget ? (total > budget ? 'Acima do limite' : 'Ainda disponível') : 'No seu ritmo'}
+              {budget ? (overBudget ? 'Acima do limite' : 'Ainda disponível') : 'No seu ritmo'}
             </dt>
-            <dd>{budget ? currency.format(Math.abs(budget - total)) : 'Sem limite'}</dd>
+            <dd>{budget ? currency.format(Math.abs(budget - budgetTotal)) : 'Sem limite'}</dd>
           </div>
         </dl>
         {!budget && (

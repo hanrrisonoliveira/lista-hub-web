@@ -64,7 +64,7 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void)
     }
   }
 
-  const create = (name: string, items: Omit<ShoppingItem, 'id' | 'purchased'>[] = []) =>
+  const create = (name: string, items: Omit<ShoppingItem, 'id' | 'purchased' | 'purchasedQuantity'>[] = []) =>
     mutate(async () => {
       const { list } = await listsApi.create(name, items)
 
@@ -122,7 +122,7 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void)
         name,
         template.items.map(({ id: _id, ...item }) => item),
       ),
-    addItem: (item: Omit<ShoppingItem, 'id' | 'purchased'>) =>
+    addItem: (item: Omit<ShoppingItem, 'id' | 'purchased' | 'purchasedQuantity'>) =>
       mutate(async () => {
         if (!selectedList) throw new Error('Selecione uma lista.')
         accept((await listsApi.addItem(selectedList.id, item)).list)

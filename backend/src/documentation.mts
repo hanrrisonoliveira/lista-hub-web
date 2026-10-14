@@ -23,7 +23,7 @@ const list = {
       type: "array",
       items: {
         type: "object",
-        required: ["id", "name", "category", "quantity", "price", "purchased"],
+        required: ["id", "name", "category", "quantity", "price", "purchased", "purchasedQuantity"],
         properties: {
           id: { type: "string", format: "uuid" },
           name: { type: "string", example: "Arroz" },
@@ -39,6 +39,7 @@ const list = {
           quantity: { type: "integer", example: 2 },
           price: { type: "number", example: 18.9 },
           purchased: { type: "boolean", example: false },
+          purchasedQuantity: { type: "integer", example: 0, description: "Quantidade efetivamente comprada; purchased indica se atingiu a quantidade planejada." },
         },
       },
     },
@@ -50,7 +51,7 @@ const listResponse = {
   properties: { list },
 };
 const recurringProperties = Object.fromEntries(
-  Object.entries(list.properties.items.items.properties).filter(([name]) => name !== "purchased"),
+  Object.entries(list.properties.items.items.properties).filter(([name]) => name !== "purchased" && name !== "purchasedQuantity"),
 );
 const templateResponse = {
   type: "object", required: ["template"], properties: { template: {

@@ -19,6 +19,7 @@ const itemProperties = {
   quantity: { type: "integer", minimum: 1, maximum: 999 },
   price: money,
   purchased: { type: "boolean" },
+  purchasedQuantity: { type: "integer", minimum: 0, maximum: 999 },
 };
 const item = {
   type: "object",

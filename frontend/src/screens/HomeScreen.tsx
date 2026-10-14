@@ -115,6 +115,13 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
       setAnnouncement('Produto atualizado.')
     }
 
+    if (dialog === 'purchase' && editingItem) {
+      const purchasedQuantity = Number(data.get('purchasedQuantity'))
+
+      await editItem(editingItem.id, { purchasedQuantity })
+      setAnnouncement(`Quantidade comprada de ${editingItem.name} atualizada para ${purchasedQuantity}.`)
+    }
+
     if (dialog === 'rename-item' && editingItem) {
       await renameItem(editingItem.id, name)
       setAnnouncement(`Nome do produto atualizado para ${name}.`)
@@ -333,6 +340,10 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
                   setEditingItemId(id)
                   setDialog('edit-item')
                 }}
+                onEditPurchase={(id) => {
+                  setEditingItemId(id)
+                  setDialog('purchase')
+                }}
                 onBack={() => {
                   setView('dashboard')
                   setSelectedId(null)
@@ -361,7 +372,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
         mode={dialog}
         budget={selectedList?.budget ?? 0}
         itemName={editingItem?.name}
-        item={dialog === 'edit-item' ? editingItem : undefined}
+        item={dialog === 'edit-item' || dialog === 'purchase' ? editingItem : undefined}
         listName={selectedList?.name}
         categories={categories}
         categoriesSaved={categoryStore.saved}
