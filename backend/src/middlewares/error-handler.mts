@@ -11,6 +11,9 @@ export class AppError extends Error {
 }
 
 export function registerErrorHandler(app: FastifyInstance) {
+  app.setNotFoundHandler(async () => {
+    throw new AppError(404, "NOT_FOUND", "Recurso não encontrado.");
+  });
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof AppError) {
       if ([401, 403, 404, 429].includes(error.statusCode))

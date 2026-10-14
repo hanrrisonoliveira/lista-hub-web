@@ -15,7 +15,13 @@ test("produção inicia sem Swagger e mantém autenticação protegida", async (
       sessionTtlDays: 7,
       recoveryWorkerEnabled: false,
     },
-    { $disconnect: async () => {} } as unknown as PrismaClient,
+    {
+      $disconnect: async () => {},
+      $transaction: async (work: (tx: unknown) => Promise<unknown>) => work({
+        $executeRaw: async () => 0,
+        $queryRaw: async () => [{ current: 1, ttl: 60000 }],
+      }),
+    } as unknown as PrismaClient,
     false,
   );
 

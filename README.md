@@ -382,3 +382,36 @@ migration cria um schema isolado dentro de uma transação, verifica expiração
 rollback e reaplicação, e desfaz o schema ao terminar.
 Execute apenas em banco de desenvolvimento/teste. Os registros criados têm email
 único e são removidos ao final. `npm run build` verifica e compila o backend.
+
+## Correções de segurança: logs, limites compartilhados e rollback
+
+Os logs automáticos registram somente método e template da rota. Query strings,
+valores dos parâmetros de caminho, mensagens, stacks e causas brutas de erros
+não são registrados. IDs de requisição e eventos de segurança continuam disponíveis
+para correlação; o diagnóstico deve usar esses identificadores sem registrar secrets.
+Rotas inexistentes retornam uma mensagem genérica, sem repetir a URL.
+
+Em produção, os limites globais por IP e os limites das rotas de autenticação usam
+contadores atômicos no PostgreSQL, compartilhados entre instâncias. Os IPs são
+armazenados como hashes; os contadores expirados são removidos em lotes limitados.
+Desenvolvimento e testes comuns mantêm o store em memória. Os limites por email
+continuam persistidos separadamente. Se o store de produção falhar, a requisição
+é recusada; não há fallback que desative a proteção.
+
+Antes de publicar, aplique `20261014000200_request_rate_limit` com
+`npm run db:deploy` e gere o cliente Prisma com `npm run db:generate`.
+O build da Vercel já executa esses passos. O rate limit adiciona operações ao banco
+por requisição; monitore latência, pool de conexões e capacidade na hospedagem.
+
+`TRUSTED_PROXY_CIDRS` aceita uma lista separada por vírgulas dos IPs ou CIDRs dos
+proxies efetivamente verificados na infraestrutura. Vazio significa que
+`X-Forwarded-For` não é confiável. Não use confiança irrestrita, `true` ou redes
+`/0`. Confirme que o proxy sobrescreve headers fornecidos pelo cliente e que o IP
+efetivo distingue usuários reais antes de configurar a variável em produção.
+A auditoria não inspecionou a cadeia de proxies da conta de hospedagem.
+
+Todas as migrações possuem scripts de reversão e teste de reaplicação em schema
+isolado. Consulte [o procedimento de rollback](backend/prisma/rollbacks/README.md)
+antes de utilizá-los. Eles não são executados automaticamente e alguns removem
+dados: exigem backup restaurado em ambiente isolado, exportações verificadas e
+escritas suspensas. Isso não substitui o teste de restauração do backup do provedor.
