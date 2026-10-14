@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { planningApi } from '../services/planning'
+import { mergeBrands } from '../services/brandStorage'
+import { mergeCategories } from '../services/categoryStorage'
 import type { MonthlyTemplate, RecurringItem } from '../types/shopping'
 
 export function usePlanning() {
@@ -70,6 +72,16 @@ export function usePlanning() {
 
   return {
     categories, brands, template, loading, busy, error,
+    rememberItemLabels: (items: Pick<RecurringItem, 'category' | 'brand' | 'alternativeBrand'>[]) => {
+      if (!active.current) return
+      // List writes also persist these labels in the account's catalog.
+      setCategories((current) => mergeCategories([...current, ...items.map((item) => item.category)]))
+      setBrands((current) => mergeBrands([
+        ...current,
+        ...items.flatMap((item) => [item.brand, item.alternativeBrand])
+          .filter((name): name is string => Boolean(name)),
+      ]))
+    },
     reload: () => setRetry((value) => value + 1),
     create: (kind: 'categories' | 'brands', name: string) => mutate(async () => {
       const data = await planningApi.create(kind, name)

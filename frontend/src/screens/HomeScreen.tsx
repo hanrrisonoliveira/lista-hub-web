@@ -26,6 +26,7 @@ type HomeScreenProps = {
 }
 
 export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeScreenProps) {
+  const planning = usePlanning()
   const {
     loading: listsLoading,
     busy: listsBusy,
@@ -45,8 +46,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
     useAlternativeBrand: applyAlternativeBrand,
     setBudget,
     removeList,
-  } = useShoppingLists()
-  const planning = usePlanning()
+  } = useShoppingLists(planning.rememberItemLabels)
   const loading = listsLoading || planning.loading
   const busy = listsBusy || planning.busy
   const monthly = { ...planning, saved: !planning.error }

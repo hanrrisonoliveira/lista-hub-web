@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { AuthError } from '../services/auth'
 
@@ -12,7 +12,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending) return
     const data = new FormData(event.currentTarget)

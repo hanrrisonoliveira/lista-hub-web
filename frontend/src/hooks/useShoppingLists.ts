@@ -3,7 +3,7 @@ import { listsApi } from '../services/lists'
 import { swapProductBrand } from '../services/productBrands'
 import type { MonthlyTemplate, ShoppingItem, ShoppingList } from '../types/shopping'
 
-export function useShoppingLists() {
+export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void) {
   const [lists, setLists] = useState<ShoppingList[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -58,8 +58,10 @@ export function useShoppingLists() {
   }
 
   function accept(list: ShoppingList) {
-    if (active.current)
+    if (active.current) {
       setLists((current) => current.map((entry) => (entry.id === list.id ? list : entry)))
+      onItemsSaved?.(list.items)
+    }
   }
 
   const create = (name: string, items: Omit<ShoppingItem, 'id' | 'purchased'>[] = []) =>
@@ -69,6 +71,7 @@ export function useShoppingLists() {
       if (active.current) {
         setLists((current) => [...current, list])
         setSelectedId(list.id)
+        onItemsSaved?.(list.items)
       }
     })
   const updateItem = (

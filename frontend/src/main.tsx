@@ -1,6 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Analytics } from '@vercel/analytics/react'
 import App from './App'
+import { sanitizeAnalyticsEvent } from './services/analytics'
 import './styles/global.css'
 
 const root = document.getElementById('root')
@@ -12,5 +14,6 @@ if (!root) {
 createRoot(root).render(
   <StrictMode>
     <App />
+    <Analytics beforeSend={sanitizeAnalyticsEvent} />
   </StrictMode>,
 )

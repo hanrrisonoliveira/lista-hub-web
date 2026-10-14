@@ -47,6 +47,23 @@ npm run preview
 npm test
 ```
 
+## Vercel Web Analytics
+
+O componente `Analytics` em `src/main.tsx` registra visitantes e visualizações
+de páginas. Antes do envio, parâmetros e fragmentos são removidos das URLs,
+incluindo tokens de recuperação de senha. Não são enviados dados dos produtos
+nem identificadores de usuários por eventos personalizados.
+
+Habilite **Web Analytics** no painel do projeto na Vercel e publique um novo
+deploy. Visite o site publicado e confira a coleta na aba **Analytics**.
+Na aba Network do navegador, confira o carregamento do script de analytics e
+o envio de visualizações; bloqueadores de conteúdo podem impedir a coleta.
+
+Como as telas internas usam estado React na mesma URL, alternar entre dashboard,
+listas e marcas não gera uma visualização separada para cada tela nesta integração.
+Web Analytics mede tráfego; logs, erros e tempos das requisições da API continuam
+no backend e no painel de execução da hospedagem.
+
 ## Estrutura
 
 ```text
