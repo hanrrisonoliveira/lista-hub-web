@@ -56,8 +56,12 @@ export default function App() {
   }
 
   const accountStatus = loading ? (
-    <main className="flex min-h-dvh items-center justify-center" role="status">
-      Carregando sua conta…
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-3" role="status">
+      <span
+        className="size-8 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin"
+        aria-hidden="true"
+      />
+      <span>Carregando..</span>
     </main>
   ) : error ? (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-5 p-6">
