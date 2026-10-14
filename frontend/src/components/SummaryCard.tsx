@@ -4,13 +4,14 @@ interface SummaryCardProps {
   label: string
   value: string
   detail: string
-  variant: 'items' | 'purchased' | 'total'
+  variant: 'items' | 'purchased' | 'total' | 'overBudget'
 }
 
 const themes = {
   items: { background: 'bg-brand-50 text-brand-700', icon: 'basket' as const },
   purchased: { background: 'bg-slate-100 text-slate-700', icon: 'check' as const },
   total: { background: 'bg-accent-soft text-accent-ink', icon: 'wallet' as const },
+  overBudget: { background: 'bg-amber-50 text-amber-900', icon: 'wallet' as const },
 }
 
 export function SummaryCard({ label, value, detail, variant }: SummaryCardProps) {

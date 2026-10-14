@@ -25,6 +25,13 @@ export function DashboardScreen({
   const purchased = items.filter((item) => item.purchased).length
   const pending = items.length - purchased
   const total = items.reduce((sum, item) => sum + item.quantity * item.price, 0)
+  const overBudgetTotal = lists.reduce((sum, list) => {
+    if (list.budget <= 0) return sum
+
+    const estimate = list.items.reduce((subtotal, item) => subtotal + item.quantity * item.price, 0)
+
+    return sum + Math.max(estimate - list.budget, 0)
+  }, 0)
   const completed = lists.filter(
     (list) => list.items.length > 0 && list.items.every((item) => item.purchased),
   ).length
@@ -49,7 +56,7 @@ export function DashboardScreen({
           Nova lista
         </button>
       </div>
-      <section aria-label="Resumo de todas as compras" className="grid gap-4 md:grid-cols-3">
+      <section aria-label="Resumo de todas as compras" className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
         <SummaryCard
           label="Listas de compras"
           value={String(lists.length).padStart(1, '0')}
@@ -67,6 +74,12 @@ export function DashboardScreen({
           value={currency.format(total)}
           detail="soma de todas as listas de compras"
           variant="total"
+        />
+        <SummaryCard
+          label="Estimativa acima do orçamento"
+          value={currency.format(overBudgetTotal)}
+          detail="soma dos excedentes das listas com orçamento definido"
+          variant="overBudget"
         />
       </section>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_288px]">
