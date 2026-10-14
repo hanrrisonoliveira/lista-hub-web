@@ -116,6 +116,14 @@ model LoginThrottle {
   @@index([expiresAt])
 }
 
+model RequestThrottle {
+  key String @id @db.Char(64)
+  attempts Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
 model PasswordResetToken {
   id        String @id @default(uuid()) @db.Uuid
   tokenHash String @unique @db.Char(64)

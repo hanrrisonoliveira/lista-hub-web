@@ -38,7 +38,7 @@ export function authRoutes(
   const controller = authController(service, config, recovery);
 
   app.post<{ Body: { email: string } }>("/api/auth/forgot-password", {
-    config: { rateLimit: { max: 5, timeWindow: "1 minute" } },
+    config: { rateLimit: { max: 5, timeWindow: "1 minute", groupId: "forgot-password" } },
     schema: {
       body: { type: "object", additionalProperties: false, required: ["email"], properties: { email: credentials.email } },
       response: {
@@ -47,7 +47,7 @@ export function authRoutes(
     },
   }, controller.forgotPassword);
   app.post<{ Body: { token: string; password: string } }>("/api/auth/reset-password", {
-    config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+    config: { rateLimit: { max: 10, timeWindow: "1 minute", groupId: "reset-password" } },
     schema: {
       body: {
         type: "object", additionalProperties: false, required: ["token", "password"],
@@ -60,7 +60,7 @@ export function authRoutes(
   app.post(
     "/api/auth/register",
     {
-      config: { rateLimit: { max: 5, timeWindow: "1 minute" } },
+      config: { rateLimit: { max: 5, timeWindow: "1 minute", groupId: "register" } },
       schema: {
         body: {
           type: "object",
@@ -80,7 +80,7 @@ export function authRoutes(
   app.post(
     "/api/auth/login",
     {
-      config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+      config: { rateLimit: { max: 10, timeWindow: "1 minute", groupId: "login" } },
       schema: {
         body: {
           type: "object",

@@ -16,6 +16,8 @@ import { planningRoutes } from "./routes/planning.routes.mjs";
 import { PlanningService } from "./services/planning.service.mjs";
 import { createRecoveryMailer, type RecoveryMailer } from "./services/email.service.mjs";
 import { PasswordRecoveryService } from "./services/password-recovery.service.mjs";
+import { securityLogger } from "./middlewares/security-logger.mjs";
+import { requestRateStore } from "./services/request-rate-store.mjs";
 
 export async function buildApp(
   config: Config,
@@ -25,15 +27,8 @@ export async function buildApp(
 ) {
   const db = database ?? createDatabase(config.databaseUrl);
   const app = Fastify({
-    logger: logger
-      ? {
-        redact: [
-          "req.headers.cookie",
-          "req.headers.authorization",
-          'res.headers["set-cookie"]',
-        ],
-      }
-      : false,
+    logger: logger ? securityLogger : false,
+    trustProxy: config.trustedProxies ?? false,
     bodyLimit: 16384,
     ajv: {
       customOptions: {
@@ -58,7 +53,10 @@ export async function buildApp(
 
   await app.register(cors, { origin: origins, credentials: true });
   await app.register(helmet);
-  await app.register(rateLimit, { max: 100, timeWindow: "1 minute" });
+  await app.register(rateLimit, {
+    max: 100, timeWindow: "1 minute", skipOnError: false,
+    ...(config.nodeEnv === "production" ? { store: requestRateStore(db) } : {}),
+  });
 
   if (config.nodeEnv !== "production") {
     const { registerDocumentation } = await import("./documentation.mjs");

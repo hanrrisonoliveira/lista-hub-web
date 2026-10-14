@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { isIP } from "node:net";
 import { defaultLimits, type AccountLimits } from "./services/security-limits.mjs";
 
 export interface Config {
@@ -20,6 +21,7 @@ export interface Config {
     from: string;
   };
   recoveryWorkerEnabled?: boolean;
+  trustedProxies?: string[];
 }
 
 function integerSetting(name: string, fallback: number, minimum: number, maximum: number) {
@@ -36,6 +38,15 @@ export function loadConfig(): Config {
 
   if (!databaseUrl) throw new Error("DATABASE_URL é obrigatória.");
   const nodeEnv = process.env.NODE_ENV ?? "development";
+  const trustedProxies = (process.env.TRUSTED_PROXY_CIDRS ?? "").split(",").map((value) => value.trim()).filter(Boolean);
+
+  for (const proxy of trustedProxies) {
+    const [address, prefix, extra] = proxy.split("/");
+    const family = isIP(address);
+
+    if (!family || extra !== undefined || (prefix !== undefined && (!/^\d+$/.test(prefix) || Number(prefix) < 0 || Number(prefix) > (family === 4 ? 32 : 128))) || Number(prefix) === 0)
+      throw new Error("TRUSTED_PROXY_CIDRS deve conter apenas IPs ou redes específicas de proxies confiáveis, sem /0.");
+  }
 
   if (!["development", "test", "production"].includes(nodeEnv))
     throw new Error("NODE_ENV inválido.");
@@ -81,6 +92,7 @@ export function loadConfig(): Config {
 
   return {
     nodeEnv,
+    trustedProxies: trustedProxies.length ? trustedProxies : undefined,
     host: process.env.HOST ?? "0.0.0.0",
     port,
     databaseUrl,
