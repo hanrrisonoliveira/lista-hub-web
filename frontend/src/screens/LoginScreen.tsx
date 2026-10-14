@@ -39,7 +39,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
   }
 
   return (
-    <main className="grid min-h-dvh lg:grid-cols-2">
+    <main className="screen-enter grid min-h-dvh lg:grid-cols-2">
       <section
         className="relative hidden flex-col justify-between overflow-hidden bg-brand-900 p-12 text-white lg:flex xl:p-20"
         aria-label="Sobre o ListaHub"
@@ -88,7 +88,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
             SEU PLANEJAMENTO EM UM SÓ LUGAR
           </p>
           <h2 className="text-3xl font-extrabold tracking-tight">
-            {register ? 'Crie sua conta' : 'Bem-vindo de volta'}
+            {register ? 'Crie sua conta' : 'Entrar no ListaHub'}
           </h2>
           <p className="mt-3 text-sm leading-6 text-slate-600">
             {register

@@ -10,6 +10,8 @@ interface PasswordRecoveryScreenProps {
 }
 
 export function PasswordRecoveryScreen({ route, onBack }: PasswordRecoveryScreenProps) {
+  const screen = useRef<HTMLElement>(null)
+  const returning = useRef(false)
   const locked = useRef(false)
   const confirmation = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState(false)
@@ -18,7 +20,29 @@ export function PasswordRecoveryScreen({ route, onBack }: PasswordRecoveryScreen
   const [invalid, setInvalid] = useState(route.kind === 'reset' && !route.token)
   const [visible, setVisible] = useState(false)
   const [mismatch, setMismatch] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const isReset = route.kind === 'reset'
+
+  async function backToLogin() {
+    if (returning.current) return
+    returning.current = true
+    setLeaving(true)
+
+    if (screen.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const animation = screen.current.animate(
+        [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(8px)' }],
+        { duration: 180, easing: 'ease-in', fill: 'forwards' },
+      )
+
+      try {
+        await animation.finished
+      } catch {
+        // A cancelled animation should not prevent navigation.
+      }
+    }
+
+    onBack()
+  }
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -57,7 +81,7 @@ export function PasswordRecoveryScreen({ route, onBack }: PasswordRecoveryScreen
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center px-4 py-10 sm:px-6">
+    <main ref={screen} inert={leaving} className="screen-enter flex min-h-dvh items-center justify-center px-4 py-10 sm:px-6">
       <section className="surface-panel w-full max-w-md p-6 sm:p-8" aria-labelledby="recovery-title">
         <div className="mb-8 flex items-center gap-3 text-xl font-extrabold">
           <span className="rounded-xl bg-brand-700 p-3 text-white"><Icon name="basket" /></span>
@@ -118,7 +142,7 @@ export function PasswordRecoveryScreen({ route, onBack }: PasswordRecoveryScreen
             setError('')
           }}>Solicitar outro link</a>
         )}
-        <button type="button" disabled={pending} className={`${success && isReset ? 'primary-button' : 'secondary-button'} mt-4 w-full`} onClick={onBack}>
+        <button type="button" disabled={pending || leaving} className={`${success && isReset ? 'primary-button' : 'secondary-button'} mt-4 w-full`} onClick={() => void backToLogin()}>
           <Icon name="arrow" className="rotate-180" />
           Voltar ao login
         </button>
