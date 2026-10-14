@@ -105,12 +105,12 @@ export function Sidebar({
         </div>
         <div className="flex flex-col gap-1">
           {lists.length === 0 && (
-            <div className="px-3 py-2">
-              <p className="text-xs text-slate-300">Nenhuma lista criada</p>
+            <div className="py-2">
+              <p className="px-3 text-xs text-slate-300">Nenhuma lista criada</p>
               <button
                 type="button"
                 onClick={onCreate}
-                className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-accent hover:bg-white/10"
+                className="nav-item mt-2 font-semibold text-accent"
               >
                 <Icon name="plus" className="size-4" />
                 Criar lista
