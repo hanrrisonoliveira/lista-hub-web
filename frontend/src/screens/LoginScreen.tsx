@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { AuthError } from '../services/auth'
+import { Link } from 'react-router-dom'
 
 interface LoginScreenProps {
   onSignIn: (email: string, password: string, name?: string) => Promise<void>
@@ -180,9 +181,9 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
             </button>
           </form>
           {!register && (
-            <a href="#/recuperar-senha" className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline underline-offset-4">
+            <Link to="/recuperar-senha" className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline underline-offset-4">
               Esqueci minha senha
-            </a>
+            </Link>
           )}
           <p className="mt-7 text-center text-sm text-slate-600">
             {register ? 'Já tem uma conta?' : 'Ainda não tem uma conta?'}{' '}

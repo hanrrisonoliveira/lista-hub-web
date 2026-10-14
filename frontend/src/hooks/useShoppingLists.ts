@@ -3,9 +3,8 @@ import { listsApi } from '../services/lists'
 import { swapProductBrand } from '../services/productBrands'
 import type { MonthlyTemplate, ShoppingItem, ShoppingList } from '../types/shopping'
 
-export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void) {
+export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void, selectedId: string | null = null) {
   const [lists, setLists] = useState<ShoppingList[]>([])
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -39,14 +38,14 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void)
     }
   }, [retry])
 
-  async function mutate(work: () => Promise<void>) {
+  async function mutate<T>(work: () => Promise<T>): Promise<T> {
     if (locked.current) throw new Error('Aguarde a operação em andamento.')
     locked.current = true
     setBusy(true)
     setError('')
 
     try {
-      await work()
+      return await work()
     } catch (e) {
       if (active.current)
         setError(e instanceof Error ? e.message : 'Não foi possível salvar os dados.')
@@ -70,9 +69,10 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void)
 
       if (active.current) {
         setLists((current) => [...current, list])
-        setSelectedId(list.id)
         onItemsSaved?.(list.items)
       }
+
+      return list.id
     })
   const updateItem = (
     id: string,
@@ -111,7 +111,6 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void)
   return {
     lists,
     selectedList,
-    setSelectedId,
     loading,
     busy,
     error,
@@ -158,7 +157,6 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void)
 
         if (active.current) {
           setLists((current) => current.filter((list) => list.id !== id))
-          setSelectedId((current) => (current === id ? null : current))
         }
       }),
     removeItem: (id: string) =>

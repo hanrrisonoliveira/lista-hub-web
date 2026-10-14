@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { passwordRecovery, RecoveryError, parseRecoveryRoute } from '../src/services/passwordRecovery.ts'
+import { passwordRecovery, RecoveryError, parseRecoveryRoute, recoveryToken } from '../src/services/passwordRecovery.ts'
 
 test('recuperação envia token no corpo com proteção de escrita e preserva erros', async () => {
   const original = globalThis.fetch
@@ -44,4 +44,14 @@ test('links de recuperação funcionam sem roteador e rejeitam tokens malformado
   assert.deepEqual(parseRecoveryRoute(`#/redefinir-senha?token=${'a'.repeat(43)}`), { kind: 'reset', token: 'a'.repeat(43) })
   assert.deepEqual(parseRecoveryRoute('#/redefinir-senha?token=invalid'), { kind: 'reset', token: null })
   assert.deepEqual(parseRecoveryRoute('#/redefinir-senha'), { kind: 'reset', token: null })
+})
+
+test('nova rota de recuperação lê o token do fragmento, sem incluí-lo no caminho ou query', () => {
+  const url = new URL(`https://listahub.example/redefinir-senha#token=${'a'.repeat(43)}`)
+
+  assert.equal(url.pathname, '/redefinir-senha')
+  assert.equal(url.search, '')
+  assert.equal(recoveryToken(url.hash), 'a'.repeat(43))
+  assert.equal(recoveryToken('#token=invalid'), null)
+  assert.equal(recoveryToken(''), null)
 })

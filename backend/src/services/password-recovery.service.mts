@@ -116,7 +116,8 @@ export class PasswordRecoveryService {
           // Only the hash is persisted; plaintext exists only during SMTP delivery.
           const url = new URL(this.webOrigin);
 
-          url.hash = `/redefinir-senha?token=${token}`;
+          url.pathname = "/redefinir-senha";
+          url.hash = `token=${token}`;
           await this.mailer.sendReset(job.user.email, url.toString());
         } else {
           await this.mailer.sendNotification(job.user.email);

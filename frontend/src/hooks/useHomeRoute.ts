@@ -1,0 +1,24 @@
+import { useCallback, useMemo } from 'react'
+import { matchRoutes, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { homeRoutePath, homeRoutes } from '../services/homeRoutes'
+import type { HomeRoute } from '../services/homeRoutes'
+
+export function useHomeRoute() {
+  const location = useLocation()
+  const routerNavigate = useNavigate()
+  const { listId } = useParams<{ listId: string }>()
+  const route = useMemo<HomeRoute>(() => {
+    if (listId) return { view: 'list', listId }
+    const view = matchRoutes([...homeRoutes], location.pathname)?.at(-1)?.route.view
+
+    return { view: view && view !== 'list' ? view : 'dashboard' }
+  }, [location.pathname, listId])
+
+  const navigate = useCallback((next: HomeRoute, replace = false) => {
+    const path = homeRoutePath(next)
+
+    if (location.pathname !== path) void routerNavigate(path, { replace })
+  }, [location.pathname, routerNavigate])
+
+  return { route, navigate }
+}
