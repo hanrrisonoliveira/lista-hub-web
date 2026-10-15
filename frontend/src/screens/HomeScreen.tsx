@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SuccessToast } from '../components/SuccessToast'
+import { ScreenLoadingSkeleton } from '../components/ScreenLoadingSkeleton'
 import { useHomeRoute } from '../hooks/useHomeRoute'
 import { DeleteListDialog } from '../components/DeleteListDialog'
 import { ResponsiveNavigation } from '../components/home/ResponsiveNavigation'
@@ -52,6 +53,11 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
     removeList,
   } = useShoppingLists(planning.rememberItemLabels, routeListId)
   const loading = listsLoading || planning.loading
+  const [hasLoaded, setHasLoaded] = useState(false)
+
+  useEffect(() => {
+    if (!loading) setHasLoaded(true)
+  }, [loading])
   const busy = listsBusy || planning.busy
   const monthly = { ...planning, saved: !planning.error }
   const categoryStore = { categories: planning.categories, saved: !planning.error }
@@ -93,7 +99,6 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
 
   useEffect(() => {
     setDialog(null)
-    setSuccessMessage('')
     setDeleteId(null)
     setEditingItemId(null)
   }, [view, routeListId])
@@ -114,7 +119,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
 
     if (dialog === 'rename-list') {
       await renameList(name)
-      setAnnouncement('Nome da lista atualizado.')
+      setSuccessMessage('Nome da lista atualizado.')
     }
 
     if (dialog === 'edit-item' && editingItem) {
@@ -128,7 +133,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
         quantity: Number(data.get('quantity')),
         price: Number(data.get('price')),
       })
-      setAnnouncement('Produto atualizado.')
+      setSuccessMessage(`${name} atualizado na lista.`)
     }
 
     if (dialog === 'purchase' && editingItem) {
@@ -140,14 +145,14 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
 
     if (dialog === 'rename-item' && editingItem) {
       await renameItem(editingItem.id, name)
-      setAnnouncement(`Nome do produto atualizado para ${name}.`)
+      setSuccessMessage(`Nome do produto atualizado para ${name}.`)
     }
 
     if (dialog === 'list') {
       const id = await createList(name)
 
       selectList(id)
-      setAnnouncement(`Lista ${name} criada.`)
+      setSuccessMessage(`Lista ${name} criada.`)
     }
 
     if (dialog === 'item') {
@@ -166,7 +171,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
 
     if (dialog === 'budget') {
       await setBudget(Number(data.get('budget')))
-      setAnnouncement('Orçamento atualizado.')
+      setSuccessMessage('Orçamento atualizado.')
     }
   }
 
@@ -254,7 +259,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
           className="screen-enter mx-auto max-w-[1440px] px-4 py-6 focus-visible:outline-none sm:px-8 sm:py-8 xl:px-10"
           tabIndex={-1}
         >
-          {loading && <p role="status">Carregando suas listas…</p>}
+          <p role="status" className="sr-only">{loading ? 'Carregando suas listas…' : ''}</p>
           {listsError && (
             <div role="alert" className="mb-5 text-red-700">
               {listsError}{' '}
@@ -270,7 +275,9 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
             </div>
           )}
           <fieldset disabled={loading || busy || Boolean(planning.error)} className="min-w-0 border-0 p-0">
-            {view === 'brands' ? (
+            {loading && !hasLoaded && view !== 'dashboard' ? (
+              <ScreenLoadingSkeleton view={view} />
+            ) : view === 'brands' ? (
               <BrandsScreen
                 brands={brands}
                 saved={brandStore.saved}
@@ -321,6 +328,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
               />
             ) : view === 'dashboard' ? (
               <DashboardScreen
+                initialLoading={loading && !hasLoaded}
                 lists={lists}
                 templateCount={monthly.template.items.length}
                 onOpenList={selectList}
@@ -339,12 +347,13 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
                 brands={brands}
                 brandsSaved={brandStore.saved}
                 onSaveItem={monthly.saveItem}
+                onSuccess={setSuccessMessage}
                 onRemoveItem={monthly.removeItem}
                 onGenerate={async (name) => {
                   const id = await createFromTemplate(monthly.template, name)
 
                   selectList(id)
-                  setAnnouncement(`Lista ${name} criada a partir do modelo mensal.`)
+                  setSuccessMessage(`Lista ${name} criada a partir do modelo mensal.`)
                 }}
               />
             ) : selectedList ? (
@@ -417,7 +426,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
             navigate({ view: 'dashboard' }, true)
           }
 
-          setAnnouncement(`Lista ${listToDelete.name} excluída.`)
+          setSuccessMessage(`Lista ${listToDelete.name} excluída.`)
           requestAnimationFrame(() => document.getElementById('main-content')?.focus())
         }}
       />
