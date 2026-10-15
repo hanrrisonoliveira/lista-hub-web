@@ -20,6 +20,11 @@ interface ResponsiveNavigationProps {
 }
 
 export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
+  const selectedList = props.lists.find((list) => list.id === props.selectedId)
+  const mobileTitle = props.isTemplate ? 'Lista padrão mensal'
+    : props.isCategories ? 'Categorias'
+      : props.isBrands ? 'Marcas'
+        : !props.isDashboard ? selectedList?.name : undefined
   const menu = useRef<HTMLDialogElement>(null)
   const [isOpen, setIsOpen] = useState(false)
 
@@ -74,7 +79,22 @@ export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
         >
           <Icon name="menu" className="size-6" />
         </button>
-        <span className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
+        {mobileTitle && (
+          <button
+            type="button"
+            className="icon-button sm:hidden"
+            aria-label="Voltar à visão geral"
+            onClick={props.onSelectDashboard}
+          >
+            <Icon name="arrow" className="rotate-180" />
+          </button>
+        )}
+        {mobileTitle && (
+          <span className="min-w-0 flex-1 truncate font-bold sm:hidden" title={mobileTitle}>
+            {mobileTitle}
+          </span>
+        )}
+        <span className={`${mobileTitle ? 'hidden sm:flex' : 'flex'} items-center gap-2 text-xl font-extrabold tracking-tight`}>
           <Icon name="basket" className="size-6 text-brand-700" />
           Lista<span className="-ml-2 text-brand-700">Hub.</span>
         </span>

@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { SuccessToast } from '../components/SuccessToast'
 import { useHomeRoute } from '../hooks/useHomeRoute'
 import { DeleteListDialog } from '../components/DeleteListDialog'
 import { ResponsiveNavigation } from '../components/home/ResponsiveNavigation'
@@ -85,11 +86,14 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
   const [editingItemId, setEditingItemId] = useState<string | null>(null)
   const editingItem = selectedList?.items.find((item) => item.id === editingItemId)
   const [announcement, setAnnouncement] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
+  const dismissSuccess = useCallback(() => setSuccessMessage(''), [])
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const listToDelete = lists.find((list) => list.id === deleteId) ?? null
 
   useEffect(() => {
     setDialog(null)
+    setSuccessMessage('')
     setDeleteId(null)
     setEditingItemId(null)
   }, [view, routeListId])
@@ -157,7 +161,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
         quantity: Number(data.get('quantity')),
         price: Number(data.get('price')),
       })
-      setAnnouncement(`${name} adicionado à lista.`)
+      setSuccessMessage(`${name} adicionado à lista.`)
     }
 
     if (dialog === 'budget') {
@@ -362,7 +366,12 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
                 }}
                 onAnnounce={setAnnouncement}
                 toggleItem={toggleItem}
-                removeItem={removeItem}
+                removeItem={async (id) => {
+                  const item = selectedList.items.find((product) => product.id === id)
+
+                  await removeItem(id)
+                  setSuccessMessage(`${item?.name ?? 'Produto'} removido da lista.`)
+                }}
                 applyAlternativeBrand={applyAlternativeBrand}
               />
             ) : null}
@@ -394,6 +403,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
         onSubmit={submit}
         busy={busy}
       />
+      <SuccessToast message={successMessage} onDismiss={dismissSuccess} />
       <DeleteListDialog
         list={listToDelete}
         busy={busy}

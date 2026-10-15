@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { MobileAddButton } from '../components/MobileAddButton'
 import { Icon } from '../components/Icon'
 import { SummaryCard } from '../components/SummaryCard'
 import { PlanningCards } from '../components/home/PlanningCards'
@@ -53,7 +54,7 @@ export function ShoppingListScreen({
   }
 
   return (
-    <>
+    <div className="mobile-action-screen">
       <div className="page-heading mb-6">
         <div>
           <p className="mb-3 text-[11px] font-bold tracking-[0.18em] text-brand-700">
@@ -84,7 +85,7 @@ export function ShoppingListScreen({
             Excluir lista
           </button>
           <button
-            className="secondary-button hover:border-brand-700 hover:bg-brand-700 hover:text-white"
+            className="secondary-button hidden hover:border-brand-700 hover:bg-brand-700 hover:text-white sm:inline-flex"
             onClick={onBack}
           >
             <Icon name="arrow" className="rotate-180" />
@@ -138,7 +139,7 @@ export function ShoppingListScreen({
                   </p>
                 </div>
               </div>
-              <button className="primary-button" onClick={() => onOpenDialogAndReset('item')}>
+              <button className="primary-button hidden sm:inline-flex" onClick={() => onOpenDialogAndReset('item')}>
                 <Icon name="plus" />
                 Adicionar item
               </button>
@@ -353,6 +354,7 @@ export function ShoppingListScreen({
           onEditBudget={() => onOpenDialog('budget')}
         />
       </div>
-    </>
+      <MobileAddButton label="Adicionar item" onClick={() => onOpenDialogAndReset('item')} />
+    </div>
   )
 }

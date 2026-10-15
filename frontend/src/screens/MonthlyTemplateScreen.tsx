@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { MobileAddButton } from '../components/MobileAddButton'
 import type { SubmitEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { MoneyInput } from '../components/MoneyInput'
@@ -34,6 +35,7 @@ export function MonthlyTemplateScreen({
   onGenerate,
 }: MonthlyTemplateScreenProps) {
   const [editing, setEditing] = useState<RecurringItem | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const [formVersion, setFormVersion] = useState(0)
   const [message, setMessage] = useState('')
   const [brandError, setBrandError] = useState('')
@@ -79,7 +81,16 @@ export function MonthlyTemplateScreen({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mobile-action-screen space-y-6">
+      <MobileAddButton
+        label="Adicionar produto recorrente"
+        onClick={() => {
+          setEditing(null)
+          setFormVersion((value) => value + 1)
+          setBrandError('')
+          requestAnimationFrame(() => inputRef.current?.focus())
+        }}
+      />
       <div className="surface-panel p-5 sm:p-7">
         <p className="mb-3 text-xs font-bold tracking-widest text-brand-700">
           SEU PLANEJAMENTO MENSAL
@@ -248,6 +259,7 @@ export function MonthlyTemplateScreen({
               <input
                 className="field mt-2"
                 name="name"
+                ref={inputRef}
                 autoFocus={Boolean(editing)}
                 defaultValue={editing?.name ?? ''}
                 placeholder="Ex.: Café"
