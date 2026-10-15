@@ -96,7 +96,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
               : 'Entre na sua conta para acessar o ListaHub.'}
           </p>
           <form
-            autoComplete="off"
+            autoComplete="on"
             key={String(register)}
             onSubmit={submit}
             className="mt-8 space-y-5"
@@ -125,7 +125,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
                   type="email"
                   required
                   maxLength={254}
-                  autoComplete="off"
+                  autoComplete={register ? 'email' : 'username'}
                   autoCapitalize="none"
                   spellCheck={false}
                   className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base"

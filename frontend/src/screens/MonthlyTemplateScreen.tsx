@@ -19,6 +19,7 @@ interface MonthlyTemplateScreenProps {
   onSaveItem: (item: Omit<RecurringItem, 'id'>, id?: string) => Promise<void>
   onRemoveItem: (id: string) => Promise<void>
   onGenerate: (name: string) => Promise<void>
+  onSuccess: (message: string) => void
 }
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -33,11 +34,11 @@ export function MonthlyTemplateScreen({
   onSaveItem,
   onRemoveItem,
   onGenerate,
+  onSuccess,
 }: MonthlyTemplateScreenProps) {
   const [editing, setEditing] = useState<RecurringItem | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const [formVersion, setFormVersion] = useState(0)
-  const [message, setMessage] = useState('')
   const [brandError, setBrandError] = useState('')
   const [generating, setGenerating] = useState(false)
   const [generateError, setGenerateError] = useState('')
@@ -75,7 +76,9 @@ export function MonthlyTemplateScreen({
       return
     }
 
-    setMessage(editing ? 'Produto atualizado no modelo.' : 'Produto adicionado ao modelo.')
+    const name = String(data.get('name')).trim()
+
+    onSuccess(editing ? `${name} atualizado no modelo.` : `${name} adicionado ao modelo.`)
     setEditing(null)
     setFormVersion((value) => value + 1)
   }
@@ -183,7 +186,7 @@ export function MonthlyTemplateScreen({
                               setFormVersion((value) => value + 1)
                             }
 
-                            setMessage(`${item.name} removido do modelo.`)
+                            onSuccess(`${item.name} removido do modelo.`)
                           }}
                         >
                           <Icon name="close" />
@@ -321,9 +324,6 @@ export function MonthlyTemplateScreen({
           </form>
         </section>
       </div>
-      <p role="status" aria-live="polite" className="text-sm text-brand-800">
-        {message}
-      </p>
     </div>
   )
 }
