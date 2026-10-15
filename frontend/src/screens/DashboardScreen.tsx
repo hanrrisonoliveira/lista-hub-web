@@ -1,4 +1,5 @@
 import { Icon } from '../components/Icon'
+import { MobileAddButton } from '../components/MobileAddButton'
 import { SummaryCard } from '../components/SummaryCard'
 import { budgetEstimate } from '../services/purchaseQuantity'
 import type { ShoppingList } from '../types/shopping'
@@ -38,7 +39,8 @@ export function DashboardScreen({
   ).length
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="mobile-action-screen space-y-6 sm:space-y-8">
+      <MobileAddButton label="Criar lista" onClick={onCreateList} />
       <div className="page-heading">
         <div>
           <p className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-widest text-brand-700">
@@ -52,7 +54,7 @@ export function DashboardScreen({
             Uma visão geral para planejar melhor o próximo mercado.
           </p>
         </div>
-        <button className="primary-button" onClick={onCreateList}>
+        <button className="primary-button hidden sm:inline-flex" onClick={onCreateList}>
           <Icon name="plus" />
           Nova lista
         </button>
