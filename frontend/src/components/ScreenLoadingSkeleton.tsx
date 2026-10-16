@@ -1,13 +1,13 @@
 interface ScreenLoadingSkeletonProps {
-  view: 'list' | 'template' | 'categories' | 'brands'
+  view: 'list' | 'template' | 'list-categories' | 'categories' | 'brands'
 }
 
 export function ScreenLoadingSkeleton({ view }: ScreenLoadingSkeletonProps) {
-  const catalog = view === 'categories' || view === 'brands'
-  const title = view === 'categories' ? 'Categorias'
-    : view === 'brands' ? 'Marcas' : 'Lista padrão mensal'
-  const description = view === 'categories'
-    ? 'Crie e edite as categorias usadas nas listas de compras e no modelo mensal.'
+  const catalog = view === 'categories' || view === 'brands' || view === 'list-categories'
+  const title = view === 'list-categories' ? 'Categorias de listas' : view === 'categories' ? 'Categorias de produtos'
+    : view === 'brands' ? 'Marcas de produtos' : 'Lista padrão mensal'
+  const description = view === 'list-categories' ? 'Organize suas listas por finalidade, como Mercado, Escola ou Casa. As categorias de produtos são gerenciadas separadamente.' : view === 'categories'
+    ? 'Crie e edite as categorias dos produtos das listas de compras e do modelo mensal.'
     : view === 'brands'
       ? 'Gerencie as marcas preferidas e alternativas dos produtos. Escolher uma marca continua opcional.'
       : 'Defina os produtos que você compra todo mês. Use este modelo para começar uma nova compra, sem precisar anotar tudo de novo.'

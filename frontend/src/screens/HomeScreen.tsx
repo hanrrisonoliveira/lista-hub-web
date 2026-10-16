@@ -3,6 +3,8 @@ import { Toast } from '../components/Toast'
 import { ScreenLoadingSkeleton } from '../components/ScreenLoadingSkeleton'
 import { useHomeRoute } from '../hooks/useHomeRoute'
 import { DeleteListDialog } from '../components/DeleteListDialog'
+import type { ListAction } from '../services/listLifecycle'
+import { getListCategories } from '../services/listCategories'
 import { ResponsiveNavigation } from '../components/home/ResponsiveNavigation'
 import { ShoppingDialog } from '../components/home/ShoppingDialog'
 import type { DialogMode } from '../components/home/ShoppingDialog'
@@ -17,8 +19,10 @@ import {
   renameCategory,
 } from '../services/categoryStorage'
 import { CategoriesScreen } from './CategoriesScreen'
+import { ListCategoriesScreen } from './ListCategoriesScreen'
 import { MonthlyTemplateScreen } from './MonthlyTemplateScreen'
 import { DashboardScreen } from './DashboardScreen'
+import { ListsHistoryScreen } from './ListsHistoryScreen'
 import { ShoppingListScreen } from './ShoppingListScreen'
 import { ProfileScreen } from './ProfileScreen'
 import type { AuthUser } from '../services/auth'
@@ -34,12 +38,15 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
   const userName = user.name
   const { route, navigate } = useHomeRoute()
   const view = route.view
+  const historyView = view === 'completed' || view === 'archived' ? view : null
   const routeListId = route.view === 'list' ? route.listId : null
   const planning = usePlanning()
   const {
     loading: listsLoading,
     busy: listsBusy,
-    error: listsError,
+    error: listMutationError,
+    loadingError: listsError,
+    clearError: clearListError,
     reload,
     removeItem,
     lists,
@@ -54,7 +61,8 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
     useAlternativeBrand: applyAlternativeBrand,
     setBudget,
     removeList,
-  } = useShoppingLists(planning.rememberItemLabels, routeListId)
+    transitionList,
+  } = useShoppingLists(planning.rememberItemLabels, routeListId, planning.rememberListCategory)
   const loading = listsLoading || planning.loading
   const [hasLoaded, setHasLoaded] = useState(false)
 
@@ -62,19 +70,29 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
     if (!loading) setHasLoaded(true)
   }, [loading])
   const busy = listsBusy || planning.busy
-  const monthly = { ...planning, saved: !planning.error }
-  const categoryStore = { categories: planning.categories, saved: !planning.error }
-  const brandStore = { brands: planning.brands, saved: !planning.error }
+
+  async function changeListStatus(id: string, action: ListAction) {
+    await transitionList(id, action)
+    setSuccessMessage(action === 'complete' ? 'Lista finalizada. As pendências foram preservadas.'
+      : action === 'archive' ? 'Lista arquivada. Acesse Listas arquivadas no menu.'
+        : action === 'restore' ? 'Lista restaurada em Finalizadas.' : 'Lista reaberta para continuar as compras.')
+    requestAnimationFrame(() => document.getElementById('main-content')?.focus())
+  }
+
+  const monthly = { ...planning, saved: !planning.loadingError }
+  const listCategories = mergeCategories([...planning.listCategories, ...getListCategories(lists.filter((list) => !list.completedAt))])
+  const categoryStore = { categories: planning.categories, saved: !planning.loadingError }
+  const brandStore = { brands: planning.brands, saved: !planning.loadingError }
   const brands = mergeBrands([
     ...brandStore.brands,
-    ...[...monthly.template.items, ...lists.flatMap((list) => list.items)]
+    ...[...monthly.template.items, ...lists.filter((list) => !list.completedAt).flatMap((list) => list.items)]
       .flatMap((item) => [item.brand, item.alternativeBrand])
       .filter((name): name is string => Boolean(name)),
   ])
   const categories = mergeCategories([
     ...categoryStore.categories,
     ...monthly.template.items.map((item) => item.category),
-    ...lists.flatMap((list) => list.items.map((item) => item.category)),
+    ...lists.filter((list) => !list.completedAt).flatMap((list) => list.items.map((item) => item.category)),
   ])
   const isTemplate = view === 'template'
   const screenKey = view === 'list' ? selectedList?.id : view
@@ -96,7 +114,21 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
   const editingItem = selectedList?.items.find((item) => item.id === editingItemId)
   const [announcement, setAnnouncement] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
-  const dismissSuccess = useCallback(() => setSuccessMessage(''), [])
+  const [loadingErrorNotice, setLoadingErrorNotice] = useState('')
+  const clearPlanningError = planning.clearError
+  const feedbackError = listMutationError || planning.error
+  const toastError = loadingErrorNotice || feedbackError
+
+  useEffect(() => {
+    setLoadingErrorNotice(listsError || planning.loadingError)
+  }, [listsError, planning.loadingError])
+
+  const dismissFeedback = useCallback(() => {
+    setSuccessMessage('')
+    setLoadingErrorNotice('')
+    clearListError()
+    clearPlanningError()
+  }, [clearListError, clearPlanningError])
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const listToDelete = lists.find((list) => list.id === deleteId) ?? null
 
@@ -121,8 +153,8 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
     const name = String(data.get('name') ?? '').trim()
 
     if (dialog === 'rename-list') {
-      await renameList(name)
-      setSuccessMessage('Nome da lista atualizado.')
+      await renameList(name, String(data.get('listCategory') ?? ''))
+      setSuccessMessage('Lista atualizada.')
     }
 
     if (dialog === 'edit-item' && editingItem) {
@@ -152,7 +184,7 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
     }
 
     if (dialog === 'list') {
-      const id = await createList(name)
+      const id = await createList(name, String(data.get('listCategory') ?? ''))
 
       selectList(id)
       setSuccessMessage(`Lista ${name} criada.`)
@@ -198,10 +230,14 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
           navigate({ view: 'brands' })
         }}
         isCategories={view === 'categories'}
+        isListCategories={view === 'list-categories'}
+        onSelectListCategories={() => navigate({ view: 'list-categories' })}
         onSelectCategories={() => {
           navigate({ view: 'categories' })
         }}
         lists={lists}
+        historyView={historyView}
+        onSelectHistory={(view) => navigate({ view })}
         selectedId={view === 'list' ? (selectedList?.id ?? null) : null}
         onSelect={selectList}
         onCreate={() => setDialog('list')}
@@ -226,12 +262,15 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
               {view === 'profile' ? 'Meu perfil' : isTemplate
                 ? 'Lista padrão mensal'
                 : view === 'brands'
-                  ? 'Marcas'
-                  : view === 'categories'
-                    ? 'Categorias'
-                    : view === 'dashboard'
-                      ? 'Visão geral'
-                      : selectedList?.name}
+                  ? 'Marcas de produtos'
+                  : view === 'list-categories' ? 'Categorias de listas'
+                    : view === 'categories'
+                      ? 'Categorias de produtos'
+                      : view === 'dashboard'
+                        ? 'Visão geral'
+                        : view === 'completed' ? 'Listas finalizadas'
+                          : view === 'archived' ? 'Listas arquivadas'
+                            : selectedList?.name}
             </span>
           </p>
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:ml-auto">
@@ -252,7 +291,7 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
               {leaving ? 'Saindo…' : 'Sair'}
             </button>
             {logoutError && (
-              <p role="alert" className="w-full text-sm text-red-700">
+              <p role="alert" className="page-feedback w-full text-sm text-red-700">
                 {logoutError}
               </p>
             )}
@@ -265,23 +304,40 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
           tabIndex={-1}
         >
           <p role="status" className="sr-only">{loading ? 'Carregando suas listas…' : ''}</p>
-          {listsError && (
-            <div role="alert" className="mb-5 text-red-700">
-              {listsError}{' '}
-              <button type="button" onClick={reload} disabled={busy}>
-                Tentar novamente
-              </button>
-            </div>
-          )}
-          {planning.error && (
-            <div role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-800">
-              {planning.error}{' '}
-              <button type="button" onClick={planning.reload} disabled={busy}>Tentar novamente</button>
-            </div>
-          )}
-          <fieldset disabled={view !== 'profile' && (loading || busy || Boolean(planning.error))} className="min-w-0 border-0 p-0">
-            {view === 'profile' ? <ProfileScreen user={user} /> : loading && !hasLoaded && view !== 'dashboard' ? (
+          <fieldset disabled={view !== 'profile' && (loading || busy || Boolean(planning.loadingError))} className="min-w-0 border-0 p-0">
+            {view === 'profile' ? <ProfileScreen user={user} /> : view === 'completed' || view === 'archived' ? (
+              <ListsHistoryScreen
+                status={view}
+                lists={lists}
+                loading={loading && !hasLoaded}
+                busy={busy}
+                onOpenList={selectList}
+                onDeleteList={setDeleteId}
+                onListAction={changeListStatus}
+                onBack={() => navigate({ view: 'dashboard' })}
+              />
+            ) : loading && !hasLoaded && view !== 'dashboard' ? (
               <ScreenLoadingSkeleton view={view} />
+            ) : view === 'list-categories' ? (
+              <ListCategoriesScreen
+                categories={planning.listCategories}
+                saved={!planning.loadingError}
+                onCreate={planning.createListCategory}
+                onRename={async (current, name) => {
+                  try {
+                    await planning.changeListCategory(current, name)
+                    reload()
+
+                    return null
+                  } catch (error) {
+                    return error instanceof Error ? error.message : 'Não foi possível editar a categoria da lista.'
+                  }
+                }}
+                onRemove={async (name) => {
+                  await planning.changeListCategory(name)
+                  reload()
+                }}
+              />
             ) : view === 'brands' ? (
               <BrandsScreen
                 brands={brands}
@@ -333,8 +389,10 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
               />
             ) : view === 'dashboard' ? (
               <DashboardScreen
+                busy={busy}
                 initialLoading={loading && !hasLoaded}
                 lists={lists}
+                onListAction={changeListStatus}
                 templateCount={monthly.template.items.length}
                 onOpenList={selectList}
                 onCreateList={() => setDialog('list')}
@@ -345,6 +403,7 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
               />
             ) : isTemplate ? (
               <MonthlyTemplateScreen
+                listCategories={listCategories}
                 template={monthly.template}
                 saved={monthly.saved}
                 categories={categories}
@@ -354,8 +413,8 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
                 onSaveItem={monthly.saveItem}
                 onSuccess={setSuccessMessage}
                 onRemoveItem={monthly.removeItem}
-                onGenerate={async (name) => {
-                  const id = await createFromTemplate(monthly.template, name)
+                onGenerate={async (name, category) => {
+                  const id = await createFromTemplate(monthly.template, name, category)
 
                   selectList(id)
                   setSuccessMessage(`Lista ${name} criada a partir do modelo mensal.`)
@@ -365,6 +424,8 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
               <ShoppingListScreen
                 key={selectedList.id}
                 selectedList={selectedList}
+                busy={busy}
+                onListAction={changeListStatus}
                 onOpenDialog={setDialog}
                 onDeleteList={setDeleteId}
                 onEditItem={(id) => {
@@ -404,6 +465,8 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
         {announcement}
       </p>
       <ShoppingDialog
+        listCategories={listCategories}
+        listCategory={selectedList?.category}
         mode={dialog}
         budget={selectedList?.budget ?? 0}
         itemName={editingItem?.name}
@@ -417,7 +480,19 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
         onSubmit={submit}
         busy={busy}
       />
-      <Toast message={successMessage} onDismiss={dismissSuccess} />
+      <Toast
+        message={toastError || successMessage}
+        variant={toastError ? 'error' : 'success'}
+        onDismiss={dismissFeedback}
+        action={loadingErrorNotice ? {
+          label: 'Tentar novamente',
+          disabled: loading || busy,
+          onClick: () => {
+            if (listsError) reload()
+            if (planning.loadingError) planning.reload()
+          },
+        } : undefined}
+      />
       <DeleteListDialog
         list={listToDelete}
         busy={busy}

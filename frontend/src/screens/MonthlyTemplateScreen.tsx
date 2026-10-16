@@ -4,12 +4,14 @@ import type { SubmitEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { MoneyInput } from '../components/MoneyInput'
 import { CategoryField } from '../components/CategoryField'
+import { ListCategoryField } from '../components/ListCategoryField'
 import { BrandFields } from '../components/BrandFields'
 import { resolveProductBrands } from '../services/brandStorage'
 import { groupItemsByCategory } from '../services/categoryStorage'
 import type { MonthlyTemplate, RecurringItem } from '../types/shopping'
 
 interface MonthlyTemplateScreenProps {
+  listCategories: string[]
   template: MonthlyTemplate
   saved: boolean
   categories: string[]
@@ -18,13 +20,14 @@ interface MonthlyTemplateScreenProps {
   brandsSaved: boolean
   onSaveItem: (item: Omit<RecurringItem, 'id'>, id?: string) => Promise<void>
   onRemoveItem: (id: string) => Promise<void>
-  onGenerate: (name: string) => Promise<void>
+  onGenerate: (name: string, category: string) => Promise<void>
   onSuccess: (message: string) => void
 }
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 export function MonthlyTemplateScreen({
+  listCategories,
   template,
   saved,
   categories,
@@ -204,13 +207,15 @@ export function MonthlyTemplateScreen({
             onSubmit={async (event) => {
               event.preventDefault()
               if (generating) return
-              const name = String(new FormData(event.currentTarget).get('listName')).trim()
+              const data = new FormData(event.currentTarget)
+              const name = String(data.get('listName')).trim()
+              const category = String(data.get('listCategory') ?? '')
 
               setGenerating(true)
               setGenerateError('')
 
               try {
-                await onGenerate(name)
+                await onGenerate(name, category)
               } catch (e) {
                 setGenerateError(e instanceof Error ? e.message : 'Não foi possível criar a lista.')
               } finally {
@@ -230,6 +235,7 @@ export function MonthlyTemplateScreen({
               pattern=".*\S.*"
               required
             />
+            <ListCategoryField categories={listCategories} disabled={generating} />
             <button
               type="submit"
               disabled={!template.items.length || generating}

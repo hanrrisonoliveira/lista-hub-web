@@ -1,0 +1,2 @@
+ALTER TABLE "ShoppingList"
+  ADD COLUMN "category" VARCHAR(80) NOT NULL DEFAULT 'Sem categoria';

@@ -1,4 +1,5 @@
 import type { ShoppingList } from '../../types/shopping'
+import { listStatus } from '../../services/listLifecycle'
 import { Icon } from '../Icon'
 import { Link } from 'react-router-dom'
 
@@ -13,8 +14,12 @@ export interface SidebarProps {
   templateCount: number
   onSelectTemplate: () => void
   isDashboard: boolean
+  historyView: 'completed' | 'archived' | null
+  onSelectHistory: (view: 'completed' | 'archived') => void
   onSelectDashboard: () => void
   isCategories: boolean
+  isListCategories: boolean
+  onSelectListCategories: () => void
   onSelectCategories: () => void
   isBrands: boolean
   onSelectBrands: () => void
@@ -32,14 +37,19 @@ export function Sidebar({
   templateCount,
   onSelectTemplate,
   isDashboard,
+  historyView,
+  onSelectHistory,
   onSelectDashboard,
   isCategories,
+  isListCategories,
+  onSelectListCategories,
   onSelectCategories,
   isBrands,
   onSelectBrands,
   isProfile,
 }: SidebarProps) {
   const names = userName.trim().split(/\s+/).filter(Boolean)
+  const menuLists = lists.filter((list) => listStatus(list) === 'active')
   const initials = [names[0], ...(names.length > 1 ? [names.at(-1)] : [])]
     .map((name) => Array.from(name ?? '')[0] ?? '')
     .join('').toLocaleUpperCase('pt-BR') || 'U'
@@ -112,16 +122,10 @@ export function Sidebar({
         <div className="mb-2 mt-6 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-xs font-semibold tracking-widest text-slate-400">
             MINHAS LISTAS
-            <span
-              className="rounded-md bg-white/10 px-2 py-0.5 tracking-normal text-slate-300"
-              aria-label={`${lists.length} listas`}
-            >
-              {lists.length}
-            </span>
           </h2>
           <button
             type="button"
-            className="flex size-11 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
+            className="flex size-11 items-center justify-center rounded-xl text-accent hover:bg-white/10 hover:text-amber-300"
             aria-label="Criar nova lista"
             onClick={onCreate}
           >
@@ -129,37 +133,71 @@ export function Sidebar({
           </button>
         </div>
         <div className="flex flex-col gap-1">
-          {lists.length === 0 && (
-            <div className="py-2">
-              <p className="px-3 text-xs text-slate-300">Nenhuma lista criada</p>
+          <section aria-label="Listas em andamento" className="mb-2">
+            <h3 className="flex min-h-11 items-center gap-3 px-3 py-3 text-sm font-semibold text-slate-300">
+              <Icon name="basket" />
+              <span className="min-w-0 flex-1">Listas em andamento</span>
+              <span className="shrink-0 rounded-md bg-white/10 px-2 py-0.5 text-xs text-white">
+                {menuLists.length}
+              </span>
+            </h3>
+            {menuLists.length === 0 && (
+              <div className="py-2">
+                <p className="px-3 text-xs text-slate-300">Nenhuma lista em andamento</p>
+                <button
+                  type="button"
+                  onClick={onCreate}
+                  className="nav-item mt-2 font-semibold text-accent"
+                >
+                  <Icon name="plus" className="size-4" />
+                  Criar lista
+                </button>
+              </div>
+            )}
+            {menuLists.map((list) => (
               <button
                 type="button"
-                onClick={onCreate}
-                className="nav-item mt-2 font-semibold text-accent"
+                key={list.id}
+                aria-current={!isTemplate && list.id === selectedId ? 'page' : undefined}
+                onClick={() => onSelect(list.id)}
+                className="nav-item pl-5"
               >
-                <Icon name="plus" className="size-4" />
-                Criar lista
+                <span
+                  className={`size-2 shrink-0 rounded-full ${list.id === selectedId ? 'bg-accent' : 'bg-slate-400'}`}
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{list.name}</span>
+                <span className="ml-auto pl-2 text-xs">{list.items.length}</span>
               </button>
-            </div>
-          )}
-          {lists.map((list) => (
+            ))}
+          </section>
+          {(['completed', 'archived'] as const).map((status) => (
             <button
+              key={status}
               type="button"
-              key={list.id}
-              aria-current={!isTemplate && list.id === selectedId ? 'page' : undefined}
-              onClick={() => onSelect(list.id)}
+              onClick={() => onSelectHistory(status)}
+              aria-current={historyView === status ? 'page' : undefined}
               className="nav-item"
             >
-              <span
-                className={`size-2 shrink-0 rounded-full ${list.id === selectedId ? 'bg-accent' : 'bg-slate-400'}`}
-                aria-hidden="true"
-              />
-              <span className="min-w-0 [overflow-wrap:anywhere]">{list.name}</span>
-              <span className="ml-auto pl-2 text-xs">{list.items.length}</span>
+              <Icon name={status === 'completed' ? 'check' : 'archive'} />
+              <span className="min-w-0 flex-1">{status === 'completed' ? 'Listas finalizadas' : 'Listas arquivadas'}</span>
+              <span className="shrink-0 rounded-md bg-white/10 px-2 py-0.5 text-xs text-white">
+                {lists.filter((list) => listStatus(list) === status).length}
+              </span>
             </button>
           ))}
         </div>
-        <h2 className="mt-7 text-xs font-semibold tracking-widest text-slate-400">CADASTROS</h2>
+        <h2 className="mt-7 text-xs font-semibold tracking-widest text-slate-400">CADASTROS DE LISTAS</h2>
+        <button
+          type="button"
+          onClick={onSelectListCategories}
+          aria-current={isListCategories ? 'page' : undefined}
+          className="nav-item mt-3"
+        >
+          <Icon name="list" />
+          Categorias de listas
+        </button>
+        <h2 className="mt-7 text-xs font-semibold tracking-widest text-slate-400">CADASTROS DE PRODUTOS</h2>
         <button
           type="button"
           onClick={onSelectCategories}
@@ -167,7 +205,7 @@ export function Sidebar({
           className="nav-item mt-3"
         >
           <Icon name="edit" />
-          Categorias
+          Categorias de produtos
         </button>
         <button
           type="button"
@@ -176,7 +214,7 @@ export function Sidebar({
           className="nav-item mt-2"
         >
           <Icon name="list" />
-          Marcas
+          Marcas de produtos
         </button>
       </nav>
       <div className="mt-auto pt-8">

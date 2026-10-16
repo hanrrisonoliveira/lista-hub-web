@@ -279,9 +279,13 @@ pertence à conta retorna 404.
 | Método | Rota | Ação |
 | --- | --- | --- |
 | GET | `/api/lists` | Listas da conta com seus itens: `{ lists: [...] }` |
-| POST | `/api/lists` | Criar lista: `{ name, budget?, items? }` (201) |
+| POST | `/api/lists` | Criar lista: `{ name, category?, budget?, items? }` (201) |
 | GET | `/api/lists/:id` | Consultar lista |
-| PATCH | `/api/lists/:id` | Alterar nome e/ou orçamento |
+| POST | `/api/lists/:id/complete` | Finalizar, mesmo com produtos pendentes |
+| POST | `/api/lists/:id/archive` | Arquivar lista finalizada |
+| POST | `/api/lists/:id/restore` | Restaurar como finalizada |
+| POST | `/api/lists/:id/reopen` | Reabrir para edição e continuação da compra |
+| PATCH | `/api/lists/:id` | Alterar nome, categoria e/ou orçamento |
 | DELETE | `/api/lists/:id` | Excluir lista e seus itens (204) |
 | POST | `/api/lists/:id/items` | Adicionar produto (201) |
 | PATCH | `/api/lists/:id/items/:itemId` | Editar produto ou status de comprado |
@@ -291,17 +295,85 @@ Criação de produto recebe `{ name, quantity, price, category?, brand?,
 alternativeBrand?, purchased? }`. Quantidade é inteira entre 1 e 999;
 preço e orçamento são não negativos, com até duas casas decimais.
 Nomes têm até 80 caracteres. Marcas podem receber `null` para remover o vínculo.
-Respostas de criação/edição retornam `{ list: { id, name, budget, items } }`;
+Respostas de criação/edição retornam `{ list: { id, name, category, budget, completedAt, archivedAt, items } }`;
 preços e orçamento são números na API e `Decimal(12,2)` no PostgreSQL.
 Criar uma lista com itens (até 500) salva tudo em uma única operação atômica.
+Cada lista tem uma categoria livre e opcional de até 80 caracteres, independente
+das categorias dos produtos: por exemplo, **Mercado**, **Escola** ou **Casa**.
+O campo aparece ao criar/editar uma lista e ao gerar uma compra pelo modelo mensal,
+com sugestões das categorias de listas já usadas pela conta. Espaços são normalizados;
+um campo vazio fica como **Sem categoria**. A categoria aparece nos cartões e nos
+detalhes. A visão geral e as páginas de finalizadas/arquivadas oferecem filtro por
+categoria, sem distinguir maiúsculas/minúsculas, com contadores e opção de limpar.
+Na visão geral, os indicadores acompanham as listas da categoria selecionada.
+A categoria é preservada ao finalizar, arquivar, restaurar e reabrir uma lista.
+A migration `20261016000200_list_category` adiciona o campo com o padrão
+**Sem categoria** nas listas existentes, sem alterar os produtos. Gere o Prisma
+Client e aplique as migrations antes de executar a nova API (`npm run db:generate`
+e `npm run db:deploy` em `backend`).
+
+Listas novas ficam em andamento até o usuário escolher **Finalizar lista**. A confirmação
+mostra produtos pendentes e o total efetivamente comprado, sem alterar as quantidades.
+As páginas **Listas finalizadas** e **Listas arquivadas** separam o histórico do
+planejamento. A visão geral e seus indicadores consideram apenas listas
+em andamento. Listas finalizadas e arquivadas ficam disponíveis para consulta;
+edições retornam 409 `LIST_CLOSED` até a reabertura. Arquivar uma lista em andamento
+retorna 409 `LIST_NOT_COMPLETED`. As ações são idempotentes e retornam 200 com `{ list }`.
+Restaurar mantém a finalização; reabrir remove a finalização e o arquivamento.
+Renomear/excluir marcas e categorias preserva os produtos das listas finalizadas.
+
+A migration `20261016000100_list_lifecycle` adiciona as datas de finalização e
+arquivamento. Listas antigas com pelo menos um produto e todos comprados são
+preservadas como finalizadas, usando `updatedAt` como data de referência; nenhuma
+lista é arquivada automaticamente. Gere o Prisma Client e aplique a migration
+antes de iniciar a nova versão: `npm run db:generate` e `npm run db:deploy` em `backend`.
+O arquivamento preserva registros e continua contando no limite de listas da conta.
+
+O menu lateral oferece **Listas finalizadas** e **Listas arquivadas**, com contadores
+e acesso a páginas próprias, inclusive no menu móvel. Essas páginas exibem somente
+o histórico e suas ações, sem os indicadores e os cartões de planejamento mensal.
+A seção **Listas em andamento** fica acima de **Listas finalizadas** e mostra
+somente os nomes das listas ativas, com contador e opção de criar uma lista.
+As rotas `/listas-finalizadas` e `/listas-arquivadas` preservam o destino ao
+recarregar e ao usar Voltar/Avançar. Links antigos com `/visao-geral?status=completed`
+ou `/visao-geral?status=archived` são redirecionados para as páginas correspondentes.
+O acesso **Visão geral** continua abrindo as listas em andamento.
+
+O menu distingue **Cadastros de listas → Categorias de listas** de
+**Cadastros de produtos → Categorias de produtos / Marcas de produtos**, no desktop
+e no menu móvel. `/categorias-de-listas` permite cadastrar, renomear e excluir
+categorias mesmo sem nenhuma lista criada. O cadastro é persistido por conta;
+digitar uma categoria nova ao criar/editar uma lista também a cadastra automaticamente.
+Nomes são normalizados e não se repetem por conta, desconsiderando maiúsculas/minúsculas.
+“Sem categoria” é uma opção fixa. Há um limite de 200 categorias de listas
+personalizadas, incluindo cadastros automáticos; exceder o limite reverte a operação
+com 409 `QUOTA_EXCEEDED`.
+
+Renomear uma categoria atualiza somente as listas em andamento; excluir move essas
+listas para “Sem categoria”. Produtos, modelo mensal e listas finalizadas/arquivadas
+são preservados. Reabrir uma lista registra novamente sua categoria histórica caso
+ela tenha sido excluída do cadastro. A migration `20261016000300_list_categories_catalog`
+cria o cadastro a partir dos nomes já usados pelas listas existentes, sem alterar as listas.
+
+| Método | Rota | Ação |
+| --- | --- | --- |
+| GET | `/api/list-categories` | Consultar `{ listCategories: string[] }` |
+| POST | `/api/list-categories` | Cadastrar com `{ name }` (201; idempotente) |
+| PATCH | `/api/list-categories/:name` | Renomear com `{ name }` e atualizar listas em andamento |
+| DELETE | `/api/list-categories/:name` | Excluir e mover listas em andamento para Sem categoria |
+
+Essas rotas exigem sessão e o header `X-Requested-With: Listahub` nas escritas.
+O parâmetro `:name` usa `encodeURIComponent`; nomes têm até 80 caracteres.
+As escritas retornam `{ listCategories }` e preservam o isolamento entre contas.
+
 O limite de 500 também vale para adições individuais, inclusive concorrentes.
-Por padrão, cada conta pode ter 100 listas, 200 categorias (incluindo as 12
-iniciais) e 500 marcas. As cotas também se aplicam a cadastros gerados por
+Por padrão, cada conta pode ter 100 listas, 200 categorias (incluindo
+“Sem categoria”) e 500 marcas. As cotas também se aplicam a cadastros gerados por
 produtos e pelo modelo mensal; excedê-las retorna 409 `QUOTA_EXCEEDED` e reverte
 a operação inteira. Excluir registros libera espaço. Dados antigos não são apagados.
 
 `SESSION_IDLE_MINUTES` aceita 1–1440; `MAX_SESSIONS_PER_USER`, 1–20;
-`MAX_LISTS_PER_USER`, 1–100; `MAX_CATEGORIES_PER_USER`, 12–200; e
+`MAX_LISTS_PER_USER`, 1–100; `MAX_CATEGORIES_PER_USER`, 1–200; e
 `MAX_BRANDS_PER_USER`, 1–500. Os valores padrão estão em `backend/.env.example`.
 O Compose usa esses mesmos padrões; para mudá-los, configure o ambiente do serviço backend.
 
@@ -331,9 +403,15 @@ seus produtos para ela. Excluir uma marca remove a marca preferida/alternativa
 dos produtos vinculados, sem excluir os produtos. Nomes são normalizados e não
 se repetem por conta, desconsiderando maiúsculas/minúsculas.
 
+Novas contas começam apenas com “Sem categoria”. As categorias sugeridas nas
+primeiras versões não são mais cadastradas automaticamente. Contas existentes
+preservam suas categorias e os produtos vinculados; o usuário pode excluir
+as categorias que não utiliza pela tela de categorias de produtos.
+
 Produtos novos registram suas categorias e marcas automaticamente. A migration
 `20261013000300_planning` cria os cadastros para contas existentes a partir das
-listas persistidas e adiciona as categorias iniciais. Os antigos dados exclusivos
+listas persistidas e adicionou as categorias iniciais daquela versão. Essa migration
+histórica permanece inalterada. Os antigos dados exclusivos
 do `localStorage` não são importados automaticamente, pois não identificam a conta
 proprietária; precisam ser cadastrados novamente na conta correta.
 
@@ -392,7 +470,7 @@ Execute apenas em banco de desenvolvimento/teste. Os registros criados têm emai
 ## Navegação do frontend
 
 O frontend usa React Router com BrowserRouter. As telas têm caminhos próprios:
-`/login`, `/visao-geral`, `/listas/:listId`, `/modelo-mensal`, `/categorias`,
+`/login`, `/visao-geral`, `/listas-finalizadas`, `/listas-arquivadas`, `/listas/:listId`, `/modelo-mensal`, `/categorias`,
 `/marcas`, `/recuperar-senha` e `/redefinir-senha`. Voltar/Avançar usam o histórico
 do navegador, e a URL identifica a lista ao recarregar. Rotas privadas exigem
 autenticação; o logout substitui a rota atual por `/login`. O backend continua

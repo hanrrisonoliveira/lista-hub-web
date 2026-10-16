@@ -11,7 +11,7 @@ test("cotas resistem à concorrência e cadastros implícitos revertem atomicame
 
   if (config.nodeEnv === "production") throw new Error("Não execute testes em produção.");
   const db = createDatabase(config.databaseUrl);
-  const app = await buildApp({ ...config, accountLimits: { maxLists: 2, maxCategories: 13, maxBrands: 1 } }, db, false);
+  const app = await buildApp({ ...config, accountLimits: { maxLists: 2, maxCategories: 2, maxBrands: 1 } }, db, false);
   const email = `quota-${randomUUID()}@example.com`;
   const headers = { origin: config.webOrigin, "x-requested-with": "Listahub" };
 

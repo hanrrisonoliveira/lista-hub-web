@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { AppError } from "../middlewares/error-handler.mjs";
 import { hashPassword, replacePassword, verifyPassword } from "./password.service.mjs";
-import { predefinedCategories } from "./planning.service.mjs";
+import { defaultCategory } from "./planning.service.mjs";
 
 export interface LoginInput {
   email: string;
@@ -66,7 +66,7 @@ export class AuthService {
           name,
           email: input.email.trim().toLowerCase(),
           passwordHash,
-          categories: { create: predefinedCategories.map((name) => ({ name, key: name.toLocaleLowerCase("pt-BR") })) },
+          categories: { create: { name: defaultCategory, key: defaultCategory.toLocaleLowerCase("pt-BR") } },
           sessions: {
             create: {
               tokenHash: session.tokenHash,

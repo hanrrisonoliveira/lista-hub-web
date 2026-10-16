@@ -13,7 +13,10 @@ export interface ShoppingItem {
 export interface ShoppingList {
   id: string
   name: string
+  category: string
   budget: number
+  completedAt: string | null
+  archivedAt: string | null
   items: ShoppingItem[]
 }
 

@@ -7,6 +7,7 @@ interface PlanningCardsProps {
   total: number
   cartTotal: number
   onEditBudget: () => void
+  readOnly?: boolean
 }
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -18,6 +19,7 @@ export function PlanningCards({
   total,
   cartTotal,
   onEditBudget,
+  readOnly = false,
 }: PlanningCardsProps) {
   const progress = count ? Math.round((purchased / count) * 100) : 0
   const budgetTotal = Math.max(total, cartTotal)
@@ -52,7 +54,7 @@ export function PlanningCards({
               {progress}
               <span className="text-base">%</span>
             </p>
-            <p className="mt-1 text-xs text-slate-600">concluído</p>
+            <p className="mt-1 text-xs text-slate-600">comprado</p>
           </div>
         </div>
         <div
@@ -64,7 +66,7 @@ export function PlanningCards({
           className="sr-only"
         />
         <p className="text-center text-xs text-slate-600">
-          {progress === 100
+          {readOnly ? 'Compra finalizada. Quantidades preservadas.' : progress === 100
             ? 'Tudo no carrinho. Boa compra!'
             : 'Um item de cada vez. Você chega lá.'}
         </p>
@@ -85,13 +87,13 @@ export function PlanningCards({
               {budget ? currency.format(budget) : 'Ainda não definido'}
             </p>
           </div>
-          <button
+          {!readOnly && <button
             className="icon-button"
             aria-label="Editar limite do orçamento"
             onClick={onEditBudget}
           >
             <Icon name="edit" className="size-4" />
-          </button>
+          </button>}
         </div>
         <dl className="mt-5 space-y-3 text-xs">
           <div className="flex justify-between text-slate-600">
@@ -111,7 +113,7 @@ export function PlanningCards({
             <dd>{budget ? currency.format(Math.abs(budget - budgetTotal)) : 'Sem limite'}</dd>
           </div>
         </dl>
-        {!budget && (
+        {!budget && !readOnly && (
           <button
             onClick={onEditBudget}
             className="mt-3 min-h-11 text-sm font-semibold text-brand-800 underline decoration-brand-300 underline-offset-4"

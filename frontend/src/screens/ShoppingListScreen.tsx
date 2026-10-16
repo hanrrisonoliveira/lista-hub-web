@@ -3,6 +3,9 @@ import { MobileAddButton } from '../components/MobileAddButton'
 import { Icon } from '../components/Icon'
 import { SummaryCard } from '../components/SummaryCard'
 import { PlanningCards } from '../components/home/PlanningCards'
+import { CompleteListDialog } from '../components/CompleteListDialog'
+import { listStatus, listStatusLabel, type ListAction } from '../services/listLifecycle'
+import { listCategoryName } from '../services/listCategories'
 import type { DialogMode } from '../components/home/ShoppingDialog'
 import { groupItemsByCategory } from '../services/categoryStorage'
 import { purchasedQuantity, purchaseDetail, purchaseExcess, budgetEstimate } from '../services/purchaseQuantity'
@@ -14,6 +17,8 @@ type Filter = 'all' | 'pending' | 'purchased'
 
 interface ShoppingListScreenProps {
   selectedList: ShoppingList
+  busy: boolean
+  onListAction: (id: string, action: ListAction) => Promise<void>
   onOpenDialog: (mode: DialogMode) => void
   onDeleteList: (id: string) => void
   onEditItem: (id: string) => void
@@ -27,10 +32,13 @@ interface ShoppingListScreenProps {
 
 export function ShoppingListScreen({
   selectedList, onOpenDialog, onDeleteList, onEditItem, onEditPurchase, onBack, onAnnounce,
-  toggleItem, removeItem, applyAlternativeBrand,
+  toggleItem, removeItem, applyAlternativeBrand, busy, onListAction,
 }: ShoppingListScreenProps) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
+  const [confirmComplete, setConfirmComplete] = useState(false)
+  const readOnly = Boolean(selectedList.completedAt)
+  const status = listStatus(selectedList)
   const items = selectedList.items
   const purchased = items.filter((item) => item.purchased).length
   const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
@@ -63,19 +71,22 @@ export function ShoppingListScreen({
           <h1 className="[overflow-wrap:anywhere] text-3xl font-extrabold tracking-tight sm:text-4xl">
             {selectedList.name}
           </h1>
+          <p className="mt-3 [overflow-wrap:anywhere] text-sm font-semibold text-brand-800">
+            Categoria: {listCategoryName(selectedList)}
+          </p>
           <p className="mt-3 text-sm leading-6 text-slate-600 sm:text-base">
             Planeje com calma. Leve só o que precisa.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <button
+          {!readOnly && <button
             type="button"
             className="icon-button"
-            aria-label="Editar nome da lista"
+            aria-label="Editar nome e categoria da lista"
             onClick={() => onOpenDialog('rename-list')}
           >
             <Icon name="edit" />
-          </button>
+          </button>}
           <button
             type="button"
             onClick={() => onDeleteList(selectedList.id)}
@@ -93,6 +104,41 @@ export function ShoppingListScreen({
           </button>
         </div>
       </div>
+      <section aria-label="Situação da lista" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-200 bg-brand-50 p-5">
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 font-bold text-brand-900">
+            <Icon name={status === 'archived' ? 'archive' : status === 'completed' ? 'check' : 'basket'} />
+            {listStatusLabel[status]}
+          </p>
+          <p className="mt-2 text-sm leading-6 text-slate-700">
+            {readOnly
+              ? `${items.length - purchased} ${items.length - purchased === 1 ? 'produto pendente preservado' : 'produtos pendentes preservados'}. ${selectedList.archivedAt ? 'Restaure a lista para voltar às finalizadas.' : 'Reabra para continuar comprando ou arquive para guardar o histórico.'}`
+              : 'Você pode finalizar a compra mesmo sem comprar todos os produtos.'}
+          </p>
+          {selectedList.completedAt && <p className="mt-2 text-xs text-slate-600">
+            Finalizada em {new Date(selectedList.completedAt).toLocaleDateString('pt-BR')}
+            {selectedList.archivedAt && ` · Arquivada em ${new Date(selectedList.archivedAt).toLocaleDateString('pt-BR')}`}
+          </p>}
+        </div>
+        <div className="flex flex-wrap gap-3">
+          {status === 'active' ? (
+            <button type="button" className="secondary-button" disabled={busy} onClick={() => setConfirmComplete(true)}>
+              <Icon name="check" /> Finalizar lista
+            </button>
+          ) : status === 'archived' ? (
+            <button type="button" className="primary-button" disabled={busy} onClick={() => { void onListAction(selectedList.id, 'restore').catch(() => {}) }}>
+              {busy ? 'Restaurando…' : 'Restaurar lista'}
+            </button>
+          ) : <>
+            <button type="button" className="secondary-button" disabled={busy} onClick={() => { void onListAction(selectedList.id, 'reopen').catch(() => {}) }}>
+              Reabrir lista
+            </button>
+            <button type="button" className="primary-button" disabled={busy} onClick={() => { void onListAction(selectedList.id, 'archive').catch(() => {}) }}>
+              <Icon name="archive" /> {busy ? 'Arquivando…' : 'Arquivar lista'}
+            </button>
+          </>}
+        </div>
+      </section>
       <section aria-label="Resumo da lista" className="mb-6 grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
         <SummaryCard
           label="Itens na lista"
@@ -107,9 +153,9 @@ export function ShoppingListScreen({
           variant="purchased"
         />
         <SummaryCard
-          label="Total estimado"
-          value={currency.format(estimate)}
-          detail="considerando o total já comprado"
+          label={readOnly ? 'Total comprado' : 'Total estimado'}
+          value={currency.format(readOnly ? cartTotal : estimate)}
+          detail={readOnly ? 'valor dos produtos efetivamente comprados' : 'considerando o total já comprado'}
           variant="total"
         />
         <SummaryCard
@@ -139,10 +185,10 @@ export function ShoppingListScreen({
                   </p>
                 </div>
               </div>
-              <button className="primary-button hidden sm:inline-flex" onClick={() => onOpenDialogAndReset('item')}>
+              {!readOnly && <button className="primary-button hidden sm:inline-flex" onClick={() => onOpenDialogAndReset('item')}>
                 <Icon name="plus" />
                 Adicionar item
-              </button>
+              </button>}
             </div>
             <label className="relative mt-6 block">
               <span className="sr-only">Buscar produtos nesta lista</span>
@@ -199,19 +245,18 @@ export function ShoppingListScreen({
                 />
               </div>
               <p className="mb-2 text-xs font-bold tracking-widest text-brand-700">
-                TUDO COMEÇA COM O PRIMEIRO ITEM
+                {readOnly ? 'HISTÓRICO DA COMPRA' : 'TUDO COMEÇA COM O PRIMEIRO ITEM'}
               </p>
               <h3 className="text-xl font-bold tracking-tight sm:text-2xl">
-                Uma lista cheia de possibilidades
+                {readOnly ? 'Lista finalizada sem produtos' : 'Uma lista cheia de possibilidades'}
               </h3>
               <p className="mt-3 max-w-xs text-sm leading-6 text-slate-600">
-                Do café da manhã ao jantar: anote o que falta e deixe o resto com a sua
-                lista.
+                {readOnly ? 'Nenhum produto foi registrado nesta compra. Reabra a lista se quiser adicionar produtos.' : 'Do café da manhã ao jantar: anote o que falta e deixe o resto com a sua lista.'}
               </p>
-              <button className="primary-button mt-6" onClick={() => onOpenDialogAndReset('item')}>
+              {!readOnly && <button className="primary-button mt-6" onClick={() => onOpenDialogAndReset('item')}>
                 <Icon name="plus" />
                 Adicionar primeiro item
-              </button>
+              </button>}
               <p className="mt-4 text-xs text-slate-500">
                 Uma coisa a menos para guardar na cabeça.
               </p>
@@ -237,6 +282,7 @@ export function ShoppingListScreen({
                           <input
                             type="checkbox"
                             checked={item.purchased}
+                            disabled={readOnly}
                             onChange={() => {
                               void toggleItem(item.id).then(() => {
                                 onAnnounce(
@@ -271,7 +317,9 @@ export function ShoppingListScreen({
                           </span>
                         </label>
                         <div className="flex w-full flex-wrap items-center justify-end gap-2 text-right sm:w-auto sm:max-w-[45%] sm:flex-col sm:items-end">
-                          <button
+                          {readOnly ? <span className="px-3 py-2 text-xs text-slate-600">
+                            Comprado: {purchasedQuantity(item).toLocaleString('pt-BR')} un.
+                          </span> : <button
                             type="button"
                             className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50"
                             aria-label={`Ajustar quantidade comprada de ${item.name}: ${purchasedQuantity(item)} unidades`}
@@ -279,8 +327,8 @@ export function ShoppingListScreen({
                           >
                             Comprado: {purchasedQuantity(item).toLocaleString('pt-BR')} un.
                             <Icon name="edit" className="size-4" />
-                          </button>
-                          <div className="flex items-center gap-2">
+                          </button>}
+                          {!readOnly && <div className="flex items-center gap-2">
                             <button
                               type="button"
                               className="icon-button"
@@ -299,8 +347,8 @@ export function ShoppingListScreen({
                             >
                               <Icon name="trash" />
                             </button>
-                          </div>
-                          {item.alternativeBrand && !item.purchased && (
+                          </div>}
+                          {!readOnly && item.alternativeBrand && !item.purchased && (
                             <button
                               type="button"
                               className="min-h-11 break-words rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50"
@@ -317,9 +365,9 @@ export function ShoppingListScreen({
                             </button>
                           )}
                           <span className="shrink-0 text-sm font-semibold">
-                            {currency.format(item.price * (purchasedQuantity(item) > 0 ? purchasedQuantity(item) : item.quantity))}
+                            {currency.format(item.price * (readOnly ? purchasedQuantity(item) : purchasedQuantity(item) > 0 ? purchasedQuantity(item) : item.quantity))}
                             <span className="mt-1 block text-xs font-normal text-slate-600">
-                              {purchasedQuantity(item) > 0 ? 'no carrinho' : 'planejado'}
+                              {readOnly ? 'comprado' : purchasedQuantity(item) > 0 ? 'no carrinho' : 'planejado'}
                             </span>
                           </span>
                         </div>
@@ -337,7 +385,7 @@ export function ShoppingListScreen({
             </span>
             <span className="flex flex-wrap gap-x-4 gap-y-2">
               <span>
-                <strong className="text-slate-900">{currency.format(estimate)}</strong> total estimado
+                <strong className="text-slate-900">{currency.format(readOnly ? cartTotal : estimate)}</strong> {readOnly ? 'total comprado' : 'total estimado'}
               </span>
               <span>
                 <strong className="text-amber-900">{currency.format(excess.amount)}</strong> comprado em excesso
@@ -352,9 +400,19 @@ export function ShoppingListScreen({
           total={total}
           cartTotal={cartTotal}
           onEditBudget={() => onOpenDialog('budget')}
+          readOnly={readOnly}
         />
       </div>
-      <MobileAddButton label="Adicionar item" onClick={() => onOpenDialogAndReset('item')} />
+      {!readOnly && <MobileAddButton label="Adicionar item" onClick={() => onOpenDialogAndReset('item')} />}
+      {confirmComplete && <CompleteListDialog
+        list={selectedList}
+        busy={busy}
+        onCancel={() => setConfirmComplete(false)}
+        onConfirm={async () => {
+          await onListAction(selectedList.id, 'complete')
+          setConfirmComplete(false)
+        }}
+      />}
     </div>
   )
 }

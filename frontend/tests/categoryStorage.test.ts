@@ -4,11 +4,13 @@ import {
   groupItemsByCategory,
   loadCategories,
   mergeCategories,
-  predefinedCategories,
+  defaultCategory,
   saveCategories,
   renameCategory,
   replaceItemCategory,
 } from '../src/services/categoryStorage.ts'
+
+const legacyCategories = [defaultCategory, 'Limpeza', 'Bebidas']
 
 let stored: string | null
 
@@ -25,10 +27,10 @@ beforeEach(() => {
   })
 })
 
-test('mantém categorias predefinidas e recupera categorias personalizadas', () => {
-  assert.deepEqual(loadCategories(), predefinedCategories)
-  assert.equal(saveCategories([...predefinedCategories, 'Bebê']), true)
-  assert.deepEqual(loadCategories(), [...predefinedCategories, 'Bebê'])
+test('inicia apenas com Sem categoria e recupera categorias personalizadas', () => {
+  assert.deepEqual(loadCategories(), [defaultCategory])
+  assert.equal(saveCategories([defaultCategory, 'Bebê']), true)
+  assert.deepEqual(loadCategories(), [defaultCategory, 'Bebê'])
 })
 
 test('evita duplicatas com diferenças de caixa e espaços', () => {
@@ -41,15 +43,17 @@ test('evita duplicatas com diferenças de caixa e espaços', () => {
 test('recupera categorias válidas sem falhar com armazenamento inválido', () => {
   for (const value of ['{', 'null', '{}', '123']) {
     stored = value
-    assert.deepEqual(loadCategories(), predefinedCategories)
+    assert.deepEqual(loadCategories(), [defaultCategory])
   }
 
-  stored = JSON.stringify([...predefinedCategories, null, 1, 'Bebê', 'limpeza'])
-  assert.deepEqual(loadCategories(), [...predefinedCategories, 'Bebê'])
+  stored = JSON.stringify([...legacyCategories, null, 1, 'Bebê', 'limpeza'])
+  assert.deepEqual(loadCategories(), [...legacyCategories, 'Bebê'])
 })
 
-test('persiste a edição e exclusão de categorias predefinidas ao recarregar', () => {
-  const renamed = renameCategory(predefinedCategories, 'Limpeza', 'Casa')
+test('preserva categorias antigas e persiste sua edição e exclusão ao recarregar', () => {
+  stored = JSON.stringify(legacyCategories)
+  assert.deepEqual(loadCategories(), legacyCategories)
+  const renamed = renameCategory(loadCategories(), 'Limpeza', 'Casa')
   const updated = renamed.filter((category) => category !== 'Bebidas')
 
   assert.equal(saveCategories(updated), true)
@@ -59,11 +63,11 @@ test('persiste a edição e exclusão de categorias predefinidas ao recarregar',
 })
 
 test('valida nomes duplicados e preserva a categoria fixa', () => {
-  assert.throws(() => renameCategory(predefinedCategories, 'Limpeza', ' bebidas '), /Já existe/)
-  assert.throws(() => renameCategory(predefinedCategories, 'Limpeza', '   '), /Informe/)
-  assert.throws(() => renameCategory(predefinedCategories, 'Limpeza', 'x'.repeat(81)), /Informe/)
-  assert.throws(() => renameCategory(predefinedCategories, 'Sem categoria', 'Outra'), /fixa/)
-  assert.ok(renameCategory(predefinedCategories, 'Limpeza', ' limpeza ').includes('limpeza'))
+  assert.throws(() => renameCategory(legacyCategories, 'Limpeza', ' bebidas '), /Já existe/)
+  assert.throws(() => renameCategory(legacyCategories, 'Limpeza', '   '), /Informe/)
+  assert.throws(() => renameCategory(legacyCategories, 'Limpeza', 'x'.repeat(81)), /Informe/)
+  assert.throws(() => renameCategory(legacyCategories, 'Sem categoria', 'Outra'), /fixa/)
+  assert.ok(renameCategory(legacyCategories, 'Limpeza', ' limpeza ').includes('limpeza'))
 })
 
 test('renomeia e desvincula categorias sem perder dados dos produtos', () => {
@@ -88,7 +92,7 @@ test('funciona em memória quando o armazenamento está bloqueado', () => {
       throw new Error('Bloqueado')
     },
   })
-  assert.deepEqual(loadCategories(), predefinedCategories)
+  assert.deepEqual(loadCategories(), [defaultCategory])
   assert.equal(saveCategories(['Bebê']), false)
 })
 

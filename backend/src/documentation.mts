@@ -14,11 +14,14 @@ const error = {
 };
 const list = {
   type: "object",
-  required: ["id", "name", "budget", "items"],
+  required: ["id", "name", "category", "budget", "completedAt", "archivedAt", "items"],
   properties: {
     id: { type: "string", format: "uuid" },
     name: { type: "string", example: "Compras do mês" },
+    category: { type: "string", example: "Mercado", description: "Categoria livre da lista, independente das categorias dos produtos. Padrão: Sem categoria." },
     budget: { type: "number", example: 500 },
+    completedAt: { type: "string", format: "date-time", nullable: true },
+    archivedAt: { type: "string", format: "date-time", nullable: true },
     items: {
       type: "array",
       items: {
@@ -63,6 +66,10 @@ const templateResponse = {
   } },
 };
 const operations: Record<string, [string, string]> = {
+  "GET /api/list-categories": ["listListCategories", "Consultar categorias de listas"],
+  "POST /api/list-categories": ["createListCategory", "Cadastrar categoria de lista"],
+  "PATCH /api/list-categories/:name": ["renameListCategory", "Renomear categoria e atualizar listas em andamento"],
+  "DELETE /api/list-categories/:name": ["deleteListCategory", "Excluir categoria e mover listas em andamento para Sem categoria"],
   "GET /api/categories": ["listCategories", "Consultar categorias da conta"],
   "POST /api/categories": ["createCategory", "Cadastrar categoria"],
   "PATCH /api/categories/:name": ["renameCategory", "Renomear categoria e seus produtos"],
@@ -89,7 +96,11 @@ const operations: Record<string, [string, string]> = {
   ],
   "POST /api/lists": ["createList", "Criar lista com até 500 produtos"],
   "GET /api/lists/:id": ["getList", "Consultar lista"],
-  "PATCH /api/lists/:id": ["updateList", "Alterar nome ou orçamento da lista"],
+  "POST /api/lists/:id/complete": ["completeList", "Finalizar lista preservando produtos pendentes"],
+  "POST /api/lists/:id/archive": ["archiveList", "Arquivar lista finalizada"],
+  "POST /api/lists/:id/restore": ["restoreList", "Restaurar lista arquivada como finalizada"],
+  "POST /api/lists/:id/reopen": ["reopenList", "Reabrir lista para continuar as compras"],
+  "PATCH /api/lists/:id": ["updateList", "Alterar nome, categoria ou orçamento da lista"],
   "DELETE /api/lists/:id": ["deleteList", "Excluir lista e seus produtos"],
   "POST /api/lists/:id/items": ["createItem", "Adicionar produto à lista"],
   "PATCH /api/lists/:id/items/:itemId": [
@@ -112,6 +123,7 @@ const examples: Record<string, object> = {
   login: { email: "maria@example.com", password: "minha senha longa" },
   createList: {
     name: "Compras do mês",
+    category: "Mercado",
     budget: 500,
     items: [{ name: "Arroz", category: "Mercearia", quantity: 2, price: 18.9 }],
   },
@@ -157,7 +169,7 @@ export async function registerDocumentation(app: FastifyInstance) {
 
       if (!operation) return { schema: { ...schema, hide: true }, url };
       const lists = url.startsWith("/api/lists");
-      const catalog = url.startsWith("/api/categories") ? "categories" : url.startsWith("/api/brands") ? "brands" : undefined;
+      const catalog = url.startsWith("/api/list-categories") ? "listCategories" : url.startsWith("/api/categories") ? "categories" : url.startsWith("/api/brands") ? "brands" : undefined;
       const template = url === "/api/monthly-template";
       const planning = Boolean(catalog) || template;
       const health = url.startsWith("/health");
@@ -221,7 +233,7 @@ export async function registerDocumentation(app: FastifyInstance) {
           description: "Operação concluída, sem corpo.",
         };
       else if (lists) {
-        response[method === "POST" ? 201 : 200] =
+        response[method === "POST" && (url === "/api/lists" || url.endsWith("/items")) ? 201 : 200] =
           method === "GET" && url === "/api/lists"
             ? {
               type: "object",
@@ -237,7 +249,7 @@ export async function registerDocumentation(app: FastifyInstance) {
         };
 
       if ((lists || planning) && write)
-        response[409] = { ...error, description: "Limite de cadastros excedido (QUOTA_EXCEEDED) ou nome em uso (NAME_IN_USE)." };
+        response[409] = { ...error, description: "Limite de cadastros excedido (QUOTA_EXCEEDED), nome em uso (NAME_IN_USE) ou situação da lista incompatível (LIST_CLOSED, LIST_NOT_COMPLETED, LIST_ARCHIVED)." };
 
       return {
         url,

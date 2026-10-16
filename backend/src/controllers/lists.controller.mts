@@ -3,6 +3,7 @@ import type {
   ItemInput,
   ListInput,
   ListsService,
+  ListAction,
 } from "../services/lists.service.mjs";
 
 type Params = { id: string; itemId: string };
@@ -10,6 +11,9 @@ type Request<B = never> = FastifyRequest<{ Params: Params; Body: B }>;
 
 export function listsController(service: ListsService) {
   return {
+    transition: (action: ListAction) => async (req: Request) => ({
+      list: await service.transition(req.authUser!.id, req.params.id, action),
+    }),
     all: async (req: Request) => ({
       lists: await service.all(req.authUser!.id),
     }),

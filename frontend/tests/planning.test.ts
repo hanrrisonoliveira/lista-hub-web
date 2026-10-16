@@ -33,3 +33,31 @@ test('planejamento envia sessão, codifica nomes e rejeita gravações recusadas
     globalThis.fetch = originalFetch
   }
 })
+
+test('cadastro de categorias de listas usa rotas próprias e codifica os nomes nas alterações', async () => {
+  const originalFetch = globalThis.fetch
+  const calls: { url: string; options?: RequestInit }[] = []
+
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url: String(url), options })
+
+    return new Response(JSON.stringify({ listCategories: ['Escola / faculdade', 'Sem categoria'] }), { status: 200 })
+  }
+
+  try {
+    assert.deepEqual((await planningApi.listCategories()).listCategories, ['Escola / faculdade', 'Sem categoria'])
+    await planningApi.createListCategory('Escola / faculdade')
+    assert.equal(calls.at(-1)?.url, '/api/list-categories')
+    assert.equal(calls.at(-1)?.options?.method, 'POST')
+    assert.deepEqual(JSON.parse(String(calls.at(-1)?.options?.body)), { name: 'Escola / faculdade' })
+    await planningApi.changeListCategory('Escola / faculdade', 'Educação')
+    assert.equal(calls.at(-1)?.url, '/api/list-categories/Escola%20%2F%20faculdade')
+    assert.equal(calls.at(-1)?.options?.method, 'PATCH')
+    await planningApi.changeListCategory('Escola / faculdade')
+    assert.equal(calls.at(-1)?.options?.method, 'DELETE')
+    assert.equal(calls.at(-1)?.options?.body, undefined)
+    assert.ok(calls.every((call) => call.options?.credentials === 'include'))
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})

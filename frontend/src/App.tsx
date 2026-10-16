@@ -4,7 +4,7 @@ import { HomeScreen } from './screens/HomeScreen'
 import { LoginScreen } from './screens/LoginScreen'
 import { PasswordRecoveryScreen } from './screens/PasswordRecoveryScreen'
 import { useAuth } from './hooks/useAuth'
-import { homeRoutes } from './services/homeRoutes'
+import { homeRoutes, legacyHistoryPath } from './services/homeRoutes'
 import { recoveryToken } from './services/passwordRecovery'
 
 function RecoveryPage({ kind, onBack }: { kind: 'forgot' | 'reset'; onBack: () => void }) {
@@ -72,6 +72,7 @@ export default function App() {
   const home = accountStatus ?? (user ? (
     <HomeScreen key={user.id} user={user} onSignOut={logout} leaving={leaving} logoutError={logoutError} />
   ) : <Navigate to="/login" replace state={{ from: location.pathname }} />)
+  const historyPath = location.pathname === '/visao-geral' ? legacyHistoryPath(location.search) : null
 
   return (
     <Routes>
@@ -79,7 +80,7 @@ export default function App() {
       <Route path="/login" element={user ? <Navigate to="/visao-geral" replace /> : <LoginScreen onSignIn={login} />} />
       <Route path="/recuperar-senha" element={<RecoveryPage key="forgot" kind="forgot" onBack={backFromRecovery} />} />
       <Route path="/redefinir-senha" element={<RecoveryPage key="reset" kind="reset" onBack={backFromRecovery} />} />
-      {homeRoutes.map((route) => <Route key={route.path} path={route.path} element={home} />)}
+      {homeRoutes.map((route) => <Route key={route.path} path={route.path} element={route.view === 'dashboard' && historyPath ? <Navigate to={historyPath} replace /> : home} />)}
       <Route path="*" element={<Navigate to="/visao-geral" replace />} />
     </Routes>
   )

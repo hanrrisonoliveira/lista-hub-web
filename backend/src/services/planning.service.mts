@@ -4,7 +4,6 @@ import type { ItemInput } from "./lists.service.mjs";
 import { checkCatalogLimits, checkLimit, defaultLimits, maxItems, type AccountLimits } from "./security-limits.mjs";
 
 export const defaultCategory = "Sem categoria";
-export const predefinedCategories = [defaultCategory, "Hortifruti", "Carnes e peixes", "Laticínios", "Padaria", "Mercearia", "Bebidas", "Congelados", "Limpeza", "Higiene pessoal", "Pets", "Outros"];
 
 export const normalizeName = (name: string) => {
   const value = name.trim().replace(/\s+/g, " ");
@@ -52,10 +51,10 @@ export class PlanningService {
   constructor(private readonly db: PrismaClient, private readonly limits: AccountLimits = defaultLimits) {}
 
   async catalog(userId: string, kind: Catalog) {
-    // Include labels from older lists and from products entered directly.
+    // Historical labels stay on completed lists without reappearing in the catalog.
     const [entries, items, recurring] = await Promise.all([
       kind === "categories" ? this.db.category.findMany({ where: { userId } }) : this.db.brand.findMany({ where: { userId } }),
-      this.db.shoppingItem.findMany({ where: { list: { userId } }, select: { category: true, brand: true, alternativeBrand: true } }),
+      this.db.shoppingItem.findMany({ where: { list: { userId, completedAt: null } }, select: { category: true, brand: true, alternativeBrand: true } }),
       this.db.monthlyTemplateItem.findMany({ where: { template: { userId } }, select: { category: true, brand: true, alternativeBrand: true } }),
     ]);
     const names = [...entries.map((entry) => entry.name), ...[...items, ...recurring].flatMap((item) => kind === "categories" ? [item.category] : [item.brand, item.alternativeBrand])];
@@ -106,7 +105,7 @@ export class PlanningService {
           if (next) await tx.category.create({ data: { userId, name: next, key: key(next) } });
           const category = { equals: current, mode: "insensitive" as const };
 
-          await tx.shoppingItem.updateMany({ where: { list: { userId }, category }, data: { category: next ?? defaultCategory } });
+          await tx.shoppingItem.updateMany({ where: { list: { userId, completedAt: null }, category }, data: { category: next ?? defaultCategory } });
           await tx.monthlyTemplateItem.updateMany({ where: { template: { userId }, category }, data: { category: next ?? defaultCategory } });
         } else {
           await tx.brand.deleteMany({ where });
@@ -115,7 +114,7 @@ export class PlanningService {
           for (const field of ["brand", "alternativeBrand"] as const) {
             const match = { [field]: { equals: current, mode: "insensitive" as const } };
 
-            await tx.shoppingItem.updateMany({ where: { list: { userId }, ...match }, data: { [field]: next ?? null } });
+            await tx.shoppingItem.updateMany({ where: { list: { userId, completedAt: null }, ...match }, data: { [field]: next ?? null } });
             await tx.monthlyTemplateItem.updateMany({ where: { template: { userId }, ...match }, data: { [field]: next ?? null } });
           }
         }

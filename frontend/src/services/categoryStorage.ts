@@ -1,20 +1,5 @@
 export const defaultCategory = 'Sem categoria'
 
-export const predefinedCategories = [
-  defaultCategory,
-  'Hortifruti',
-  'Carnes e peixes',
-  'Laticínios',
-  'Padaria',
-  'Mercearia',
-  'Bebidas',
-  'Congelados',
-  'Limpeza',
-  'Higiene pessoal',
-  'Pets',
-  'Outros',
-]
-
 const storageKey = 'listahub.categories.v1'
 
 export function normalizeCategory(name: string): string {
@@ -41,15 +26,15 @@ export function loadCategories(): string[] {
   try {
     const stored = localStorage.getItem(storageKey)
 
-    if (stored === null) return [...predefinedCategories]
+    if (stored === null) return [defaultCategory]
     const value: unknown = JSON.parse(stored)
 
-    if (!Array.isArray(value)) return [...predefinedCategories]
+    if (!Array.isArray(value)) return [defaultCategory]
     const custom = value.filter((name): name is string => typeof name === 'string')
 
     return mergeCategories([defaultCategory, ...custom])
   } catch {
-    return [...predefinedCategories]
+    return [defaultCategory]
   }
 }
 
