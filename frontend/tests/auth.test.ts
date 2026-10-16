@@ -2,6 +2,73 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { auth, AuthError } from '../src/services/auth.ts'
 
+test('consultas simultâneas de sessão fazem um único GET /me sem guardar a resposta', async () => {
+  const originalFetch = globalThis.fetch
+  const user = { id: 'user-id', name: 'Maria', email: 'maria@example.com', createdAt: '2026-10-13' }
+  const calls: string[] = []
+  let respond!: (response: Response) => void
+
+  globalThis.fetch = (url) => {
+    calls.push(String(url))
+
+    return new Promise<Response>((resolve) => { respond = resolve })
+  }
+
+  try {
+    const first = auth.me()
+    const second = auth.me()
+
+    assert.deepEqual(calls, ['/api/auth/me'])
+    respond(new Response(JSON.stringify({ user })))
+    assert.deepEqual(await Promise.all([first, second]), [user, user])
+
+    const next = auth.me()
+
+    assert.deepEqual(calls, ['/api/auth/me', '/api/auth/me'])
+    respond(new Response(JSON.stringify({ user: { ...user, name: 'Ana' } })))
+    assert.equal((await next)?.name, 'Ana')
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('falhas simultâneas em /me são compartilhadas e permitem uma nova tentativa', async () => {
+  const originalFetch = globalThis.fetch
+  let calls = 0
+
+  globalThis.fetch = async () => {
+    calls += 1
+
+    if (calls === 1) return new Response(JSON.stringify({ error: { message: 'Sessão expirada.' } }), { status: 401 })
+
+    throw new TypeError('Failed to fetch')
+  }
+
+  try {
+    const unauthorized = await Promise.allSettled([auth.me(), auth.me()])
+
+    assert.equal(calls, 1)
+
+    for (const result of unauthorized) {
+      assert.equal(result.status, 'rejected')
+
+      if (result.status === 'rejected') {
+        assert.ok(result.reason instanceof AuthError)
+        assert.equal(result.reason.status, 401)
+      }
+    }
+
+    const networkFailure = await Promise.allSettled([auth.me(), auth.me()])
+
+    assert.equal(calls, 2)
+    assert.ok(networkFailure.every((result) => result.status === 'rejected' && result.reason instanceof TypeError))
+    await assert.rejects(auth.me(), TypeError)
+    assert.equal(calls, 3)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
 test('autenticação usa cookies, proteção nas escritas e preserva erros da API', async () => {
   const originalFetch = globalThis.fetch
   const user = { id: 'user-id', name: 'Maria', email: 'maria@example.com', createdAt: '2026-10-13' }

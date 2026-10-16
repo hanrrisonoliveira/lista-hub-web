@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { auth, AuthError, type AuthUser } from '../services/auth'
 
-export function useAuth() {
+export function useAuth(checkSession = true) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
+  const sessionChecked = useRef(false)
 
   useEffect(() => {
+    if (!checkSession || sessionChecked.current) return
+
     let active = true
 
     setLoading(true)
@@ -23,13 +26,16 @@ export function useAuth() {
           setError('Não foi possível conectar ao servidor. Tente novamente.')
       })
       .finally(() => {
-        if (active) setLoading(false)
+        if (active) {
+          sessionChecked.current = true
+          setLoading(false)
+        }
       })
 
     return () => {
       active = false
     }
-  }, [retry])
+  }, [checkSession, retry])
 
   async function signIn(email: string, password: string, name?: string) {
     const user =
@@ -37,13 +43,22 @@ export function useAuth() {
         ? await auth.login(email, password)
         : await auth.register(name, email, password)
 
+    sessionChecked.current = true
     setUser(user)
+    setLoading(false)
+    setError('')
   }
 
   async function signOut() {
     await auth.logout()
+    sessionChecked.current = true
     setUser(null)
   }
 
-  return { user, loading, error, signIn, signOut, reload: () => setRetry((value) => value + 1) }
+  function reload() {
+    sessionChecked.current = false
+    setRetry((value) => value + 1)
+  }
+
+  return { user, loading: checkSession && loading, error, signIn, signOut, reload }
 }
