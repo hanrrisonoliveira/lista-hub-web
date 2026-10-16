@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes, matchRoutes, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, Route, Routes, matchPath, matchRoutes, useLocation, useNavigate } from 'react-router-dom'
 import { HomeScreen } from './screens/HomeScreen'
 import { LoginScreen } from './screens/LoginScreen'
 import { PasswordRecoveryScreen } from './screens/PasswordRecoveryScreen'
@@ -22,8 +22,9 @@ function RecoveryPage({ kind, onBack }: { kind: 'forgot' | 'reset'; onBack: () =
 }
 
 export default function App() {
-  const { user, loading, error, signIn, signOut, reload } = useAuth()
   const location = useLocation()
+  const publicPage = ['/login', '/recuperar-senha', '/redefinir-senha'].some((path) => matchPath(path, location.pathname))
+  const { user, loading, error, signIn, signOut, reload } = useAuth(!publicPage)
   const navigate = useNavigate()
   const [leaving, setLeaving] = useState(false)
   const [logoutError, setLogoutError] = useState('')
@@ -52,7 +53,6 @@ export default function App() {
 
   function backFromRecovery() {
     void navigate('/login', { replace: true, state: null })
-    reload()
   }
 
   const accountStatus = loading ? (
@@ -76,7 +76,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={accountStatus ?? <Navigate to={user ? '/visao-geral' : '/login'} replace />} />
-      <Route path="/login" element={accountStatus ?? (user ? <Navigate to="/visao-geral" replace /> : <LoginScreen onSignIn={login} />)} />
+      <Route path="/login" element={user ? <Navigate to="/visao-geral" replace /> : <LoginScreen onSignIn={login} />} />
       <Route path="/recuperar-senha" element={<RecoveryPage key="forgot" kind="forgot" onBack={backFromRecovery} />} />
       <Route path="/redefinir-senha" element={<RecoveryPage key="reset" kind="reset" onBack={backFromRecovery} />} />
       {homeRoutes.map((route) => <Route key={route.path} path={route.path} element={home} />)}

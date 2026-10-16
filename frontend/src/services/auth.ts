@@ -36,8 +36,17 @@ async function request(path: string, body?: object): Promise<AuthUser | null> {
   return data.user as AuthUser
 }
 
+let pendingSession: Promise<AuthUser | null> | null = null
+
 export const auth = {
-  me: () => request('me'),
+  me: () => {
+    // StrictMode and concurrent consumers share only the request in progress.
+    pendingSession ??= request('me').finally(() => {
+      pendingSession = null
+    })
+
+    return pendingSession
+  },
   login: (email: string, password: string) => request('login', { email, password }),
   register: (name: string, email: string, password: string) =>
     request('register', { name, email, password }),
