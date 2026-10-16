@@ -190,6 +190,39 @@ body:has(dialog[open]) .page-feedback {
   .navigation-dialog[open]::backdrop {
     opacity: 1;
   }
+  .list-category-popover {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+  }
+  .list-category-popover:popover-open {
+    display: flex;
+    flex-direction: column;
+  }
+  .category-suggestions {
+    max-height: min(11rem, 35dvh);
+    overflow-y: scroll;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-brand-300) var(--color-brand-50);
+  }
+  .category-suggestions::-webkit-scrollbar {
+    width: 8px;
+  }
+  .category-suggestions::-webkit-scrollbar-track {
+    background: var(--color-brand-50);
+    border-radius: 8px;
+  }
+  .category-suggestions::-webkit-scrollbar-thumb {
+    background: var(--color-brand-300);
+    border-radius: 8px;
+  }
+  .category-suggestions::-webkit-scrollbar-thumb:hover {
+    background: var(--color-brand-600);
+  }
   .scrollbar-hidden {
     scrollbar-width: none;
   }

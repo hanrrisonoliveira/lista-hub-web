@@ -1,31 +1,10 @@
-export class RecoveryError extends Error {
-  readonly code: string
+import { apiRequest } from './api.ts'
 
-  constructor(message: string, code: string) {
-    super(message)
-    this.code = code
-  }
-}
-
-async function request(path: string, body: object) {
-  const response = await fetch(`/api/auth/${path}`, {
-    method: 'POST', credentials: 'include',
-    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Listahub' },
-    body: JSON.stringify(body),
-  })
-
-  if (response.status === 204) return
-  const data = await response.json()
-
-  if (!response.ok)
-    throw new RecoveryError(data.error?.message ?? 'Não foi possível concluir. Tente novamente.', data.error?.code ?? 'UNKNOWN')
-
-  return data as { message: string }
-}
+export { ApiError as RecoveryError } from './api.ts'
 
 export const passwordRecovery = {
-  request: (email: string) => request('forgot-password', { email: email.trim() }),
-  reset: (token: string, password: string) => request('reset-password', { token, password }),
+  request: (email: string) => apiRequest<{ message: string }>('auth/forgot-password', 'POST', { email: email.trim() }),
+  reset: (token: string, password: string) => apiRequest<void>('auth/reset-password', 'POST', { token, password }),
 }
 
 export type RecoveryRoute = { kind: 'forgot' | 'reset'; token: string | null }

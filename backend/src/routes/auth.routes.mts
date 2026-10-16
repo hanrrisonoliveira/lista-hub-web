@@ -39,7 +39,7 @@ export function authRoutes(
 
   app.post<{ Body: { currentPassword: string; password: string } }>("/api/auth/change-password", {
     preHandler: requireAuth(service),
-    config: { rateLimit: { max: 5, timeWindow: "1 minute" } },
+    config: { rateLimit: { max: 5, timeWindow: "1 minute", groupId: "change-password" } },
     schema: {
       body: {
         type: "object", additionalProperties: false, required: ["currentPassword", "password"],

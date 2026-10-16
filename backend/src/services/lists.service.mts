@@ -126,6 +126,15 @@ export class ListsService {
         throw new AppError(409, "LIST_NOT_COMPLETED", "Finalize a lista antes de arquivá-la.");
       if (action === "complete" && list.archivedAt)
         throw new AppError(409, "LIST_ARCHIVED", "Restaure a lista antes de finalizá-la.");
+
+      if (action === "reopen") {
+        const items = await tx.shoppingItem.findMany({
+          where: { listId: id }, select: { category: true, brand: true, alternativeBrand: true },
+        });
+
+        await registerLabels(tx, userId, items, this.limits);
+      }
+
       const data = action === "complete" ? { completedAt: list.completedAt ?? new Date() }
         : action === "archive" ? { archivedAt: list.archivedAt ?? new Date() }
           : action === "restore" ? { archivedAt: null }
@@ -199,14 +208,16 @@ export class ListsService {
       throw missing();
   }
   async addItem(userId: string, id: string, input: ItemInput) {
+    const data = clean(input) as ItemInput;
+
     await this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
       await this.editable(tx, userId, id);
       checkLimit(await tx.shoppingItem.count({ where: { listId: id } }) + 1, maxItems);
       await tx.shoppingItem.create({
-        data: { ...(clean(input) as ItemInput), ...purchaseState(input), listId: id },
+        data: { ...data, ...purchaseState(input), listId: id },
       });
-      await registerLabels(tx, userId, [clean(input)], this.limits);
+      await registerLabels(tx, userId, [data], this.limits);
     });
 
     return this.get(userId, id);
@@ -217,6 +228,8 @@ export class ListsService {
     itemId: string,
     input: Partial<ItemInput>,
   ) {
+    const data = clean(input);
+
     await this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
       await this.editable(tx, userId, id);
@@ -229,12 +242,12 @@ export class ListsService {
         !(
           await tx.shoppingItem.updateMany({
             where: { id: itemId, listId: id, list: { userId } },
-            data: { ...clean(input), ...purchaseState(input, current) },
+            data: { ...data, ...purchaseState(input, current) },
           })
         ).count
       )
         throw missing();
-      await registerLabels(tx, userId, [clean(input)], this.limits);
+      await registerLabels(tx, userId, [data], this.limits);
     });
 
     return this.get(userId, id);

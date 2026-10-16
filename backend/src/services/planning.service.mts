@@ -47,23 +47,36 @@ export interface TemplateInput {
 }
 const notFound = () => new AppError(404, "NOT_FOUND", "Cadastro não encontrado.");
 
+async function readCatalog(db: Prisma.TransactionClient, userId: string, kind: Catalog) {
+  // Historical labels stay on completed lists without reappearing in the catalog.
+  const [entries, items, recurring] = await Promise.all([
+    kind === "categories" ? db.category.findMany({ where: { userId } }) : db.brand.findMany({ where: { userId } }),
+    db.shoppingItem.findMany({ where: { list: { userId, completedAt: null } }, select: { category: true, brand: true, alternativeBrand: true } }),
+    db.monthlyTemplateItem.findMany({ where: { template: { userId } }, select: { category: true, brand: true, alternativeBrand: true } }),
+  ]);
+  const names = [...entries.map((entry) => entry.name), ...[...items, ...recurring].flatMap((item) => kind === "categories" ? [item.category] : [item.brand, item.alternativeBrand])];
+  const unique = new Map<string, string>();
+
+  if (kind === "categories") unique.set(key(defaultCategory), defaultCategory);
+  for (const name of names) if (name && !unique.has(key(name))) unique.set(key(name), normalizeName(name));
+
+  return [...unique.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+async function readTemplate(db: Prisma.TransactionClient, userId: string) {
+  const template = await db.monthlyTemplate.findUnique({ where: { userId }, include: { items: { orderBy: { position: "asc" } } } });
+
+  return {
+    name: template?.name ?? "Produtos do mês",
+    items: (template?.items ?? []).map(({ id, name, category, brand, alternativeBrand, quantity, price }) => ({ id, name, category, brand: brand ?? undefined, alternativeBrand: alternativeBrand ?? undefined, quantity, price: Number(price) })),
+  };
+}
+
 export class PlanningService {
   constructor(private readonly db: PrismaClient, private readonly limits: AccountLimits = defaultLimits) {}
 
   async catalog(userId: string, kind: Catalog) {
-    // Historical labels stay on completed lists without reappearing in the catalog.
-    const [entries, items, recurring] = await Promise.all([
-      kind === "categories" ? this.db.category.findMany({ where: { userId } }) : this.db.brand.findMany({ where: { userId } }),
-      this.db.shoppingItem.findMany({ where: { list: { userId, completedAt: null } }, select: { category: true, brand: true, alternativeBrand: true } }),
-      this.db.monthlyTemplateItem.findMany({ where: { template: { userId } }, select: { category: true, brand: true, alternativeBrand: true } }),
-    ]);
-    const names = [...entries.map((entry) => entry.name), ...[...items, ...recurring].flatMap((item) => kind === "categories" ? [item.category] : [item.brand, item.alternativeBrand])];
-    const unique = new Map<string, string>();
-
-    if (kind === "categories") unique.set(key(defaultCategory), defaultCategory);
-    for (const name of names) if (name && !unique.has(key(name))) unique.set(key(name), normalizeName(name));
-
-    return [...unique.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    return readCatalog(this.db, userId, kind);
   }
 
   async create(userId: string, kind: Catalog, raw: string) {
@@ -92,8 +105,7 @@ export class PlanningService {
       await this.db.$transaction(async (tx) => {
         // Serialize catalog/template changes for this account.
         await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
-        const service = new PlanningService(tx as PrismaClient);
-        const names = await service.catalog(userId, kind);
+        const names = await readCatalog(tx, userId, kind);
 
         if (!names.some((name) => key(name) === key(current))) throw notFound();
         if (next && key(next) !== key(current) && names.some((name) => key(name) === key(next)))
@@ -129,12 +141,7 @@ export class PlanningService {
   }
 
   async template(userId: string) {
-    const template = await this.db.monthlyTemplate.findUnique({ where: { userId }, include: { items: { orderBy: { position: "asc" } } } });
-
-    return {
-      name: template?.name ?? "Produtos do mês",
-      items: (template?.items ?? []).map(({ id, name, category, brand, alternativeBrand, quantity, price }) => ({ id, name, category, brand: brand ?? undefined, alternativeBrand: alternativeBrand ?? undefined, quantity, price: Number(price) })),
-    };
+    return readTemplate(this.db, userId);
   }
 
   async saveTemplate(userId: string, input: TemplateInput) {
@@ -163,7 +170,7 @@ export class PlanningService {
       await tx.monthlyTemplateItem.createMany({ data: items.map((item) => ({ ...item, templateId: template.id })) });
       await registerLabels(tx, userId, items, this.limits);
 
-      return new PlanningService(tx as PrismaClient).template(userId);
+      return readTemplate(tx, userId);
     });
   }
 }
