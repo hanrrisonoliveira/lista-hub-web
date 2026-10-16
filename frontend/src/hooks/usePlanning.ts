@@ -4,6 +4,14 @@ import { mergeBrands } from '../services/brandStorage'
 import { mergeCategories } from '../services/categoryStorage'
 import type { MonthlyTemplate, RecurringItem } from '../types/shopping'
 
+async function loadPlanning() {
+  const [categories, brands, template, listCategories] = await Promise.all([
+    planningApi.categories(), planningApi.brands(), planningApi.template(), planningApi.listCategories(),
+  ])
+
+  return { ...categories, ...brands, ...template, ...listCategories }
+}
+
 export function usePlanning() {
   const [categories, setCategories] = useState<string[]>([])
   const [listCategories, setListCategories] = useState<string[]>([])
@@ -17,16 +25,17 @@ export function usePlanning() {
   const [retry, setRetry] = useState(0)
   const active = useRef(false)
   const locked = useRef(false)
+  const accept = useCallback((data: Awaited<ReturnType<typeof loadPlanning>>) => {
+    setCategories(data.categories)
+    setListCategories(data.listCategories)
+    setBrands(data.brands)
+    setTemplate(data.template)
+  }, [])
 
   async function refresh() {
-    const [categoryData, brandData, templateData, listCategoryData] = await Promise.all([planningApi.categories(), planningApi.brands(), planningApi.template(), planningApi.listCategories()])
+    const data = await loadPlanning()
 
-    if (active.current) {
-      setCategories(categoryData.categories)
-      setListCategories(listCategoryData.listCategories)
-      setBrands(brandData.brands)
-      setTemplate(templateData.template)
-    }
+    if (active.current) accept(data)
   }
 
   useEffect(() => {
@@ -36,14 +45,8 @@ export function usePlanning() {
     setLoading(true)
     setLoadingError('')
     setError('')
-    Promise.all([planningApi.categories(), planningApi.brands(), planningApi.template(), planningApi.listCategories()])
-      .then(([categoryData, brandData, templateData, listCategoryData]) => {
-        if (!current) return
-        setCategories(categoryData.categories)
-        setListCategories(listCategoryData.listCategories)
-        setBrands(brandData.brands)
-        setTemplate(templateData.template)
-      })
+    loadPlanning()
+      .then((data) => { if (current) accept(data) })
       .catch((e: unknown) => {
         if (current) setLoadingError(e instanceof Error ? e.message : 'Não foi possível carregar seus dados.')
       })
@@ -52,7 +55,7 @@ export function usePlanning() {
       })
 
     return () => { current = false; active.current = false }
-  }, [retry])
+  }, [retry, accept])
 
   async function mutate(work: () => Promise<void>) {
     if (locked.current) throw new Error('Aguarde a operação em andamento.')

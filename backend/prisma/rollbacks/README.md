@@ -21,6 +21,15 @@ Antes de uma reversão:
 | password_recovery | Remove tokens, fila de email e throttles; senhas alteradas permanecem | Solicitar novos links; não restaurar tokens expirados/consumidos |
 | purchased_quantity | Remove quantidade comprada; preserva flags de comprado/pendente | Exportar id, quantity, purchasedQuantity, purchased e restaurar quantidades após reaplicação |
 | request_rate_limit | Remove contadores temporários por IP; preserva throttles por email | Restaurar a versão anterior da aplicação; os contadores começam novamente ao reaplicar |
+| list_lifecycle | Remove datas de finalização e arquivamento; preserva listas e produtos | Exportar id, completedAt e archivedAt; restaurar as datas por ID após reaplicação |
+| list_category | Remove a categoria da lista; preserva categorias dos produtos | Exportar id e category; restaurar os nomes por ID após reaplicação |
+| list_categories_catalog | Remove o cadastro de categorias de listas; preserva os nomes nas listas | Exportar o catálogo completo, inclusive categorias sem listas; restaurar os registros após reaplicação |
+
+Ao reverter list_lifecycle, a versão anterior pode voltar a permitir edição de listas
+antes finalizadas ou arquivadas. Mantenha as escritas suspensas até restaurar e validar
+as datas exportadas. A reaplicação infere apenas listas com todos os produtos comprados;
+não recupera finalizações parciais nem arquivamentos. Restaure completedAt e archivedAt
+juntos para respeitar a constraint. Reverta list_categories_catalog antes de list_category.
 
 Na reaplicação de purchased_quantity, a migração preenche compras completas com a quantidade planejada. Isso não recupera compras parciais ou excedentes. Com as escritas ainda suspensas, importe a exportação pelo ID do produto, atualizando purchasedQuantity e purchased juntos e respeitando as constraints. Não aplique exportações antigas sobre produtos já editados após reabrir o tráfego.
 

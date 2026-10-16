@@ -16,7 +16,9 @@ test("limites por IP são compartilhados entre instâncias, isolam rotas e ignor
   const second = await buildApp(production, otherDb, false);
   const bytes = randomBytes(2);
   const ip = `198.18.${bytes[0]}.${bytes[1]}`;
-  const keys = ["register", "login"].map((scope) => createHash("sha256").update(`${scope}:${ip}${scope}`).digest("hex"));
+  const keys = ["register", "login", "change-password"].map((scope) => createHash("sha256").update(`${scope}:${ip}${scope}`).digest("hex"));
+
+  keys.push(createHash("sha256").update(`global:${ip}`).digest("hex"));
   const headers = { origin: production.webOrigin, "x-requested-with": "Listahub" };
 
   try {
@@ -39,8 +41,17 @@ test("limites por IP são compartilhados entre instâncias, isolam rotas e ignor
     const renewed = await first.inject({ method: "POST", url: "/api/auth/register", remoteAddress: ip, headers, payload: {} });
 
     assert.equal(renewed.statusCode, 400, renewed.body);
+
+    for (let i = 0; i < 6; i++) {
+      assert.equal((await first.inject({ method: "GET", url: "/health", remoteAddress: ip })).statusCode, 200);
+      const change = await (i % 2 ? first : second).inject({
+        method: "POST", url: "/api/auth/change-password", remoteAddress: ip, headers, payload: {},
+      });
+
+      assert.equal(change.statusCode, i < 5 ? 400 : 429, change.body);
+    }
   } finally {
-    await db.$executeRaw`DELETE FROM "RequestThrottle" WHERE "key" IN (${keys[0]}, ${keys[1]})`;
+    await db.requestThrottle.deleteMany({ where: { key: { in: keys } } });
     await first.close();
     await second.close();
   }

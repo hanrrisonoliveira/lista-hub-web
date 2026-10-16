@@ -1,3 +1,7 @@
+import { apiRequest } from './api.ts'
+
+export { ApiError as AuthError } from './api.ts'
+
 export interface AuthUser {
   id: string
   name: string
@@ -5,35 +9,10 @@ export interface AuthUser {
   createdAt: string
 }
 
-export class AuthError extends Error {
-  readonly status: number
-  constructor(message: string, status: number) {
-    super(message)
-    this.status = status
-  }
-}
-
 async function request(path: string, body?: object): Promise<AuthUser | null> {
-  const response = await fetch(`/api/auth/${path}`, {
-    method: body ? 'POST' : 'GET',
-    credentials: 'include',
-    signal: AbortSignal.timeout(15000),
-    headers: body
-      ? { 'Content-Type': 'application/json', 'X-Requested-With': 'Listahub' }
-      : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  })
+  const data = await apiRequest<{ user: AuthUser } | undefined>(`auth/${path}`, body ? 'POST' : 'GET', body)
 
-  if (response.status === 204) return null
-  const data = await response.json()
-
-  if (!response.ok)
-    throw new AuthError(
-      data.error?.message ?? 'Não foi possível concluir a solicitação.',
-      response.status,
-    )
-
-  return data.user as AuthUser
+  return data?.user ?? null
 }
 
 let pendingSession: Promise<AuthUser | null> | null = null

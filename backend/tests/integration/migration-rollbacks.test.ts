@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
 import { Client } from "pg";
 import { loadConfig } from "../../src/config.mjs";
@@ -13,6 +13,9 @@ const migrations = [
   ["20261013000500_password_recovery", "PasswordResetToken"],
   ["20261014000100_purchased_quantity", "purchasedQuantity"],
   ["20261014000200_request_rate_limit", "RequestThrottle"],
+  ["20261016000100_list_lifecycle", "completedAt"],
+  ["20261016000200_list_category", "category"],
+  ["20261016000300_list_categories_catalog", "ListCategory"],
 ] as const;
 
 test("todas as migrações permitem rollback e reaplicação; exportação recupera compras parciais e excedentes", async () => {
@@ -20,6 +23,9 @@ test("todas as migrações permitem rollback e reaplicação; exportação recup
 
   if (config.nodeEnv === "production") throw new Error("Não execute testes em produção.");
   const client = new Client({ connectionString: config.databaseUrl });
+  const directories = await readdir(new URL("../../prisma/migrations/", import.meta.url), { withFileTypes: true });
+
+  assert.deepEqual(directories.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort(), migrations.map(([name]) => name));
   const schema = `rollback_${randomUUID().replaceAll("-", "")}`;
   const scripts = await Promise.all(migrations.map(async ([name, marker]) => ({
     name, marker,
@@ -45,9 +51,12 @@ test("todas as migrações permitem rollback e reaplicação; exportação recup
     for (const script of [...scripts].reverse()) {
       await client.query(script.rollback);
 
-      if (script.marker === "purchasedQuantity") {
-        assert.equal((await client.query("SELECT count(*)::int AS n FROM information_schema.columns WHERE table_schema = $1 AND table_name = 'ShoppingItem' AND column_name = 'purchasedQuantity'", [schema])).rows[0].n, 0);
-        assert.deepEqual((await client.query('SELECT id, quantity, purchased FROM "ShoppingItem" ORDER BY id')).rows, exported.map(({ purchasedQuantity: _quantity, ...item }) => item));
+      if (["purchasedQuantity", "completedAt", "category"].includes(script.marker)) {
+        const table = script.marker === "purchasedQuantity" ? "ShoppingItem" : "ShoppingList";
+
+        assert.equal((await client.query("SELECT count(*)::int AS n FROM information_schema.columns WHERE table_schema = $1 AND table_name = $2 AND column_name = $3", [schema, table, script.marker])).rows[0].n, 0);
+        if (script.marker === "purchasedQuantity")
+          assert.deepEqual((await client.query('SELECT id, quantity, purchased FROM "ShoppingItem" ORDER BY id')).rows, exported.map(({ purchasedQuantity: _quantity, ...item }) => item));
       } else {
         assert.equal((await client.query("SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema = $1 AND table_name = $2", [schema, script.marker])).rows[0].n, 0);
       }

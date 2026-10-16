@@ -89,32 +89,6 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void,
       accept((await listsApi.updateItem(selectedList.id, id, data)).list)
     })
 
-  async function replace(field: 'category' | 'brand', current: string, next?: string) {
-    await mutate(async () => {
-      for (const list of lists)
-        if (!list.completedAt)
-          for (const item of list.items) {
-            const data =
-              field === 'category'
-                ? item.category === current
-                  ? { category: next! }
-                  : null
-                : {
-                  ...(item.brand?.toLocaleLowerCase('pt-BR') === current.toLocaleLowerCase('pt-BR')
-                    ? { brand: next ?? null }
-                    : {}),
-                  ...(item.alternativeBrand?.toLocaleLowerCase('pt-BR') ===
-                  current.toLocaleLowerCase('pt-BR')
-                    ? { alternativeBrand: next ?? null }
-                    : {}),
-                }
-
-            if (data && Object.keys(data).length)
-              accept((await listsApi.updateItem(list.id, item.id, data)).list)
-          }
-    })
-  }
-
   return {
     lists,
     selectedList,
@@ -186,7 +160,5 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void,
             ),
           )
       }),
-    replaceCategory: (current: string, next: string) => replace('category', current, next),
-    replaceBrand: (current: string, next?: string) => replace('brand', current, next),
   }
 }
