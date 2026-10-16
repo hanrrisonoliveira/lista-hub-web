@@ -13,6 +13,8 @@ interface ListCategoryFieldProps {
 export function ListCategoryField({ categories, defaultValue = '', disabled }: ListCategoryFieldProps) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const pointerType = useRef('')
   const panel = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLDivElement>(null)
   const options = useRef<HTMLDivElement>(null)
@@ -37,14 +39,15 @@ export function ListCategoryField({ categories, defaultValue = '', disabled }: L
 
   useActiveOptionScroll(expanded, activeIndex, options)
 
-  function select(category: string) {
-    input.current?.focus()
+  function select(category: string, touch = false) {
+    if (touch) toggle.current?.focus({ preventScroll: true })
+    else input.current?.focus()
     setValue(category)
     closeSuggestions()
   }
 
   return (
-    <div ref={field} onBlur={(event) => {
+    <div ref={field} onPointerDownCapture={(event) => { pointerType.current = event.pointerType }} onBlur={(event) => {
       if (!event.currentTarget.contains(event.relatedTarget)) {
         closeSuggestions()
       }
@@ -103,6 +106,7 @@ export function ListCategoryField({ categories, defaultValue = '', disabled }: L
           aria-describedby={`${id}-hint`}
         />
         <button
+          ref={toggle}
           type="button"
           tabIndex={-1}
           disabled={disabled}
@@ -111,8 +115,16 @@ export function ListCategoryField({ categories, defaultValue = '', disabled }: L
           aria-controls={expanded ? `${id}-suggestions` : undefined}
           className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-slate-600 hover:bg-brand-50 hover:text-brand-700"
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => {
-            input.current?.focus()
+          onPointerDown={(event) => {
+            if (event.pointerType === 'touch' || event.pointerType === 'pen') {
+              event.currentTarget.focus({ preventScroll: true })
+            }
+          }}
+          onClick={(event) => {
+            // Browsing suggestions on touch must not summon the software keyboard.
+            const touch = event.detail !== 0 && (pointerType.current === 'touch' || pointerType.current === 'pen')
+
+            if (!touch) input.current?.focus()
             setSearch('')
             setOpen(!expanded)
             setActiveIndex(-1)
@@ -134,7 +146,7 @@ export function ListCategoryField({ categories, defaultValue = '', disabled }: L
                   aria-selected={value === category}
                   className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-brand-50 ${index === activeIndex ? 'bg-brand-100 text-brand-900' : 'text-slate-700'}`}
                   onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => select(category)}
+                  onClick={(event) => select(category, event.detail !== 0 && (pointerType.current === 'touch' || pointerType.current === 'pen'))}
                 >
                   <span className="min-w-0 [overflow-wrap:anywhere]">{category}</span>
                   {value === category && <Icon name="check" className="text-brand-700" />}
