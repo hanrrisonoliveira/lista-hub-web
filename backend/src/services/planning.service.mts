@@ -149,13 +149,15 @@ export class PlanningService {
       ...(item.id ? { id: item.id } : {}),
     }));
 
-    if (new Set(input.items.filter((item) => item.id).map((item) => item.id)).size !== input.items.filter((item) => item.id).length)
+    const ids = items.flatMap((item) => item.id ? [item.id] : []);
+
+    if (new Set(ids).size !== ids.length)
       throw new AppError(400, "VALIDATION_ERROR", "Produtos repetidos no modelo.");
 
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
       const template = await tx.monthlyTemplate.upsert({ where: { userId }, create: { userId, name }, update: { name } });
-      const foreign = await tx.monthlyTemplateItem.count({ where: { id: { in: items.flatMap((item) => item.id ? [item.id] : []) }, templateId: { not: template.id } } });
+      const foreign = await tx.monthlyTemplateItem.count({ where: { id: { in: ids }, templateId: { not: template.id } } });
 
       if (foreign) throw notFound();
       await tx.monthlyTemplateItem.deleteMany({ where: { templateId: template.id } });

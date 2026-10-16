@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { AppError } from "../middlewares/error-handler.mjs";
-import { hashPassword, verifyPassword } from "./password.service.mjs";
+import { hashPassword, replacePassword, verifyPassword } from "./password.service.mjs";
 import { predefinedCategories } from "./planning.service.mjs";
 
 export interface LoginInput {
@@ -190,15 +190,8 @@ export class AuthService {
       // Recheck after locking: a concurrent reset/change must not revive a session.
       if (current?.passwordHash !== user.passwordHash || !active || active.userId !== userId || active.expiresAt <= now || active.lastSeenAt <= new Date(now.getTime() - this.idleMinutes * 60000))
         throw new AppError(401, "UNAUTHORIZED", "Sessão inválida ou expirada. Faça login novamente.");
-      await tx.user.update({ where: { id: userId }, data: { passwordHash } });
-      await tx.session.deleteMany({ where: { userId } });
+      await replacePassword(tx, userId, passwordHash);
       await tx.session.create({ data: { userId, tokenHash: session.tokenHash, expiresAt: session.expiresAt } });
-      await tx.passwordResetToken.deleteMany({ where: { userId } });
-      await tx.recoveryEmail.deleteMany({ where: { userId, kind: "reset" } });
-      await tx.recoveryEmail.upsert({
-        where: { userId_kind: { userId, kind: "notification" } },
-        create: { userId, kind: "notification" }, update: { nextAttemptAt: new Date(), attempts: 0 },
-      });
     });
 
     return { user: { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt }, token: session.token, expiresAt: session.expiresAt };

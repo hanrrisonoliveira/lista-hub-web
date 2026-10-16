@@ -2,7 +2,7 @@ import type { ShoppingList } from '../../types/shopping'
 import { Icon } from '../Icon'
 import { Link } from 'react-router-dom'
 
-interface SidebarProps {
+export interface SidebarProps {
   userName: string
   lists: ShoppingList[]
   selectedId: string | null

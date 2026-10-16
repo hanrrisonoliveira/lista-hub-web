@@ -2,8 +2,8 @@ import type { FastifyInstance } from "fastify";
 import { requireAuth } from "../middlewares/auth.mjs";
 import type { AuthService } from "../services/auth.service.mjs";
 import type { PlanningService, TemplateInput } from "../services/planning.service.mjs";
+import { name, productProperties } from "./request-schemas.mjs";
 
-const name = { type: "string", minLength: 1, maxLength: 80 };
 const body = { type: "object", additionalProperties: false, required: ["name"], properties: { name } };
 const params = { type: "object", required: ["name"], properties: { name } };
 
@@ -26,10 +26,8 @@ export async function planningRoutes(app: FastifyInstance, service: PlanningServ
         properties: { name, items: { type: "array", maxItems: 500, items: {
           type: "object", additionalProperties: false, required: ["name", "quantity", "price"],
           properties: {
-            id: { type: "string", format: "uuid" }, name, category: name,
-            brand: { anyOf: [name, { type: "null" }] }, alternativeBrand: { anyOf: [name, { type: "null" }] },
-            quantity: { type: "integer", minimum: 1, maximum: 999 },
-            price: { type: "number", minimum: 0, maximum: 9999999999.99, multipleOf: 0.01 },
+            ...productProperties,
+            id: { type: "string", format: "uuid" },
           },
         } } },
       } },

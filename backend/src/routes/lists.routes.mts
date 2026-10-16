@@ -3,21 +3,10 @@ import { requireAuth } from "../middlewares/auth.mjs";
 import type { AuthService } from "../services/auth.service.mjs";
 import type { ListsService } from "../services/lists.service.mjs";
 import { listsController } from "../controllers/lists.controller.mjs";
+import { money, name, productProperties } from "./request-schemas.mjs";
 
-const name = { type: "string", minLength: 1, maxLength: 80 };
-const money = {
-  type: "number",
-  minimum: 0,
-  maximum: 9999999999.99,
-  multipleOf: 0.01,
-};
 const itemProperties = {
-  name,
-  category: name,
-  brand: { anyOf: [name, { type: "null" }] },
-  alternativeBrand: { anyOf: [name, { type: "null" }] },
-  quantity: { type: "integer", minimum: 1, maximum: 999 },
-  price: money,
+  ...productProperties,
   purchased: { type: "boolean" },
   purchasedQuantity: { type: "integer", minimum: 0, maximum: 999 },
 };

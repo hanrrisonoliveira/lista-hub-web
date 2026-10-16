@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { SuccessToast } from '../components/SuccessToast'
+import { Toast } from '../components/Toast'
 import { ScreenLoadingSkeleton } from '../components/ScreenLoadingSkeleton'
 import { useHomeRoute } from '../hooks/useHomeRoute'
 import { DeleteListDialog } from '../components/DeleteListDialog'
@@ -417,7 +417,7 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
         onSubmit={submit}
         busy={busy}
       />
-      <SuccessToast message={successMessage} onDismiss={dismissSuccess} />
+      <Toast message={successMessage} onDismiss={dismissSuccess} />
       <DeleteListDialog
         list={listToDelete}
         busy={busy}

@@ -1,0 +1,10 @@
+export const name = { type: "string", minLength: 1, maxLength: 80 };
+export const money = { type: "number", minimum: 0, maximum: 9999999999.99, multipleOf: 0.01 };
+export const productProperties = {
+  name,
+  category: name,
+  brand: { anyOf: [name, { type: "null" }] },
+  alternativeBrand: { anyOf: [name, { type: "null" }] },
+  quantity: { type: "integer", minimum: 1, maximum: 999 },
+  price: money,
+};
