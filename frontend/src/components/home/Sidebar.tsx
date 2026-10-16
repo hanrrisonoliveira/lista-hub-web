@@ -1,7 +1,9 @@
 import type { ShoppingList } from '../../types/shopping'
 import { Icon } from '../Icon'
+import { Link } from 'react-router-dom'
 
-interface SidebarProps {
+export interface SidebarProps {
+  userName: string
   lists: ShoppingList[]
   selectedId: string | null
   onSelect: (id: string) => void
@@ -16,9 +18,11 @@ interface SidebarProps {
   onSelectCategories: () => void
   isBrands: boolean
   onSelectBrands: () => void
+  isProfile: boolean
 }
 
 export function Sidebar({
+  userName,
   lists,
   selectedId,
   onSelect,
@@ -33,9 +37,15 @@ export function Sidebar({
   onSelectCategories,
   isBrands,
   onSelectBrands,
+  isProfile,
 }: SidebarProps) {
+  const names = userName.trim().split(/\s+/).filter(Boolean)
+  const initials = [names[0], ...(names.length > 1 ? [names.at(-1)] : [])]
+    .map((name) => Array.from(name ?? '')[0] ?? '')
+    .join('').toLocaleUpperCase('pt-BR') || 'U'
+
   return (
-    <aside className="workspace-sidebar flex h-full flex-col overflow-y-auto bg-navigation p-5 text-white lg:sticky lg:top-0 lg:h-dvh lg:p-6">
+    <aside className="workspace-sidebar scrollbar-hidden flex h-full flex-col overflow-y-auto bg-navigation p-5 text-white lg:sticky lg:top-0 lg:h-dvh lg:p-6">
       <div className="flex items-center gap-3">
         <span className="flex size-11 items-center justify-center rounded-xl bg-accent text-navigation">
           <Icon name="basket" className="size-6" />
@@ -57,10 +67,25 @@ export function Sidebar({
           </button>
         )}
       </div>
-      <div className="mt-7 rounded-xl border border-white/10 bg-white/5 p-4">
-        <p className="text-sm font-semibold">Meu espaço</p>
-        <p className="mt-1 text-xs leading-5 text-slate-300">Planeje hoje. Compre com calma.</p>
-      </div>
+      <Link
+        to="/perfil"
+        onClick={onClose}
+        aria-current={isProfile ? 'page' : undefined}
+        className="sidebar-profile group mt-7 block shrink-0 rounded-2xl border border-white/15 bg-linear-to-br from-white/10 to-white/3 p-4 transition-[background-color,border-color,box-shadow,transform] duration-160 hover:border-accent/50 hover:bg-white/5 motion-safe:active:scale-[0.98] motion-reduce:transition-none"
+      >
+        <span className="mb-3 block text-[11px] font-bold tracking-[0.14em] text-slate-300">MINHA CONTA</span>
+        <span className="flex items-center gap-3">
+          <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-extrabold text-accent-ink ring-4 ring-white/5">{initials}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-bold text-white" title={userName}>{userName || 'Sua conta'}</span>
+            <span className="mt-0.5 block text-xs text-slate-300">Dados e segurança</span>
+          </span>
+        </span>
+        <span className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs font-semibold text-accent">
+          Meu perfil
+          <Icon name="chevron-right" className="size-4" />
+        </span>
+      </Link>
       <nav aria-label="Navegação principal" className="mt-7">
         <p className="text-xs font-semibold tracking-widest text-slate-400">PLANEJAMENTO</p>
         <button

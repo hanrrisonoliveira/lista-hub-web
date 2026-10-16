@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { Icon } from './Icon'
 import { MobileAddButton } from './MobileAddButton'
-import { SuccessToast } from './SuccessToast'
+import { Toast } from './Toast'
 
 export interface CatalogActions {
   saved: boolean
@@ -316,7 +316,7 @@ export function CatalogScreen({
           {formOpen && renderForm(true)}
         </fieldset>
       </dialog>
-      <SuccessToast message={message} onDismiss={dismissMessage} />
+      <Toast message={message} onDismiss={dismissMessage} />
     </div>
   )
 }

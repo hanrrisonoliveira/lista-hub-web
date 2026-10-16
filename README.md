@@ -214,6 +214,7 @@ Novas rotas:
 | --- | --- | --- |
 | POST | `/api/auth/forgot-password` | Recebe `{ email }`, responde 202 com mensagem uniforme |
 | POST | `/api/auth/reset-password` | Recebe `{ token, password }`, redefine senha e responde 204 |
+| POST | `/api/auth/change-password` | Exige sessão e `{ currentPassword, password }`; altera senha, renova cookie e retorna usuário |
 
 | Método | Rota                 | Comportamento                               |
 | ------ | -------------------- | ------------------------------------------- |
@@ -224,8 +225,13 @@ Novas rotas:
 
 Cadastro recebe `{ "name": "Maria", "email": "maria@example.com", "password": "minha senha longa" }`.
 Login recebe `{ "email": "maria@example.com", "password": "minha senha longa" }`.
-Criação e redefinição de senha: 8 a 30 caracteres; nome: 1 a 80 caracteres; email: até 254 caracteres.
+Criação, alteração e redefinição de senha: 8 a 30 caracteres; nome: 1 a 80 caracteres; email: até 254 caracteres.
 Emails são normalizados para minúsculas; senhas não são aparadas ou normalizadas.
+
+Após entrar, **Meu perfil** no menu lateral abre `/perfil`, com nome, e-mail e formulário
+de alteração de senha (senha atual, nova senha e confirmação). A nova senha deve
+ser diferente da atual. A alteração encerra os outros acessos, invalida links de
+recuperação pendentes e mantém o usuário conectado com uma sessão renovada.
 Cadastro, login e consulta retornam `{ "user": { "id", "name", "email", "createdAt" } }`.
 Erros retornam `{ "error": { "code", "message" } }`.
 

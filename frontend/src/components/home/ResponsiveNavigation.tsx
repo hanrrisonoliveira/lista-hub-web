@@ -1,27 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ShoppingList } from '../../types/shopping'
 import { Icon } from '../Icon'
-import { Sidebar } from './Sidebar'
+import { Sidebar, type SidebarProps } from './Sidebar'
 
-interface ResponsiveNavigationProps {
-  lists: ShoppingList[]
-  selectedId: string | null
-  onSelect: (id: string) => void
-  onCreate: () => void
-  isTemplate: boolean
-  templateCount: number
-  onSelectTemplate: () => void
-  isDashboard: boolean
-  onSelectDashboard: () => void
-  isCategories: boolean
-  onSelectCategories: () => void
-  isBrands: boolean
-  onSelectBrands: () => void
-}
+type ResponsiveNavigationProps = Omit<SidebarProps, 'onClose'>
 
 export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
   const selectedList = props.lists.find((list) => list.id === props.selectedId)
-  const mobileTitle = props.isTemplate ? 'Lista padrão mensal'
+  const mobileTitle = props.isProfile ? 'Meu perfil' : props.isTemplate ? 'Lista padrão mensal'
     : props.isCategories ? 'Categorias'
       : props.isBrands ? 'Marcas'
         : !props.isDashboard ? selectedList?.name : undefined
@@ -60,6 +45,13 @@ export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
   function closeMenu() {
     menu.current?.close()
     setIsOpen(false)
+  }
+
+  function closeBefore<Args extends unknown[]>(action: (...args: Args) => void) {
+    return (...args: Args) => {
+      closeMenu()
+      action(...args)
+    }
   }
 
   return (
@@ -113,30 +105,12 @@ export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
           <Sidebar
             {...props}
             onClose={closeMenu}
-            onSelectBrands={() => {
-              closeMenu()
-              props.onSelectBrands()
-            }}
-            onSelectCategories={() => {
-              closeMenu()
-              props.onSelectCategories()
-            }}
-            onSelectDashboard={() => {
-              closeMenu()
-              props.onSelectDashboard()
-            }}
-            onSelectTemplate={() => {
-              closeMenu()
-              props.onSelectTemplate()
-            }}
-            onSelect={(id) => {
-              closeMenu()
-              props.onSelect(id)
-            }}
-            onCreate={() => {
-              closeMenu()
-              props.onCreate()
-            }}
+            onSelectBrands={closeBefore(props.onSelectBrands)}
+            onSelectCategories={closeBefore(props.onSelectCategories)}
+            onSelectDashboard={closeBefore(props.onSelectDashboard)}
+            onSelectTemplate={closeBefore(props.onSelectTemplate)}
+            onSelect={closeBefore(props.onSelect)}
+            onCreate={closeBefore(props.onCreate)}
           />
         </div>
       </dialog>

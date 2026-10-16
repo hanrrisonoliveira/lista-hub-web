@@ -75,6 +75,7 @@ const operations: Record<string, [string, string]> = {
   "PUT /api/monthly-template": ["saveMonthlyTemplate", "Salvar modelo mensal com até 500 produtos"],
   "POST /api/auth/register": ["register", "Cadastrar usuário e iniciar sessão"],
   "POST /api/auth/login": ["login", "Iniciar sessão"],
+  "POST /api/auth/change-password": ["changePassword", "Alterar senha, renovar sessão atual e encerrar outros acessos"],
   "POST /api/auth/forgot-password": ["forgotPassword", "Solicitar link de recuperação (resposta uniforme)"],
   "POST /api/auth/reset-password": ["resetPassword", "Redefinir senha e revogar todas as sessões"],
   "GET /api/auth/me": ["currentUser", "Consultar usuário autenticado"],
@@ -100,6 +101,7 @@ const operations: Record<string, [string, string]> = {
   "GET /health/ready": ["readiness", "Verificar conexão com o banco de dados"],
 };
 const examples: Record<string, object> = {
+  changePassword: { currentPassword: "minha senha longa", password: "minha nova senha longa" },
   forgotPassword: { email: "maria@example.com" },
   resetPassword: { token: "a".repeat(43), password: "minha nova senha longa" },
   register: {
@@ -160,7 +162,7 @@ export async function registerDocumentation(app: FastifyInstance) {
       const planning = Boolean(catalog) || template;
       const health = url.startsWith("/health");
       const write = !["GET", "HEAD", "OPTIONS"].includes(method);
-      const authenticated = lists || planning || url === "/api/auth/me";
+      const authenticated = lists || planning || url === "/api/auth/me" || url === "/api/auth/change-password";
       const response: Record<string, unknown> = {
         ...(schema.response as Record<string, unknown> | undefined),
         429: {

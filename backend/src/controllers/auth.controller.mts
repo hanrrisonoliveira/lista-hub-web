@@ -30,6 +30,13 @@ export function authController(service: AuthService, config: Config, recovery: P
   }
 
   return {
+    async changePassword(request: FastifyRequest<{ Body: { currentPassword: string; password: string } }>, reply: FastifyReply) {
+      const result = await service.changePassword(request.authUser!.id, request.cookies[sessionCookie]!, request.body.currentPassword, request.body.password);
+
+      request.log.info({ event: "password_change_success", userId: result.user.id }, "Senha alterada e sessão renovada");
+
+      return respond(reply, result, 200);
+    },
     async forgotPassword(request: FastifyRequest<{ Body: { email: string } }>, reply: FastifyReply) {
       return reply.code(202).send(await recovery.request(request.body.email));
     },

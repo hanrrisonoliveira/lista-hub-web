@@ -1,17 +1,6 @@
 import type { MonthlyTemplate } from '../types/shopping'
 
-async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  const response = await fetch(`/api/${path}`, {
-    method, credentials: 'include',
-    headers: { 'X-Requested-With': 'Listahub', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
-  const data = await response.json()
-
-  if (!response.ok) throw new Error(data.error?.message ?? 'Não foi possível salvar os dados.')
-
-  return data as T
-}
+import { apiRequest as request } from './api.ts'
 
 export const planningApi = {
   categories: () => request<{ categories: string[] }>('categories'),

@@ -41,7 +41,6 @@ export function parseRecoveryRoute(hash: string): RecoveryRoute | null {
 
   if (path === '/recuperar-senha') return { kind: 'forgot', token: null }
   if (path !== '/redefinir-senha') return null
-  const token = new URLSearchParams(query).get('token')
 
-  return { kind: 'reset', token: token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null }
+  return { kind: 'reset', token: recoveryToken(query) }
 }

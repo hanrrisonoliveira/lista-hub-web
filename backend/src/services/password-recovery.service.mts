@@ -3,7 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { PrismaClient } from "@prisma/client";
 import { AppError } from "../middlewares/error-handler.mjs";
 import { tokenHash } from "./auth.service.mjs";
-import { hashPassword } from "./password.service.mjs";
+import { hashPassword, replacePassword } from "./password.service.mjs";
 import type { RecoveryMailer } from "./email.service.mjs";
 
 export const recoveryMessage = "Se esse e-mail estiver cadastrado, enviaremos um link de recuperação.";
@@ -64,14 +64,7 @@ export class PasswordRecoveryService {
       });
 
       if (!consumed.count) throw invalidToken();
-      await tx.user.update({ where: { id: reset.userId }, data: { passwordHash } });
-      await tx.session.deleteMany({ where: { userId: reset.userId } });
-      await tx.passwordResetToken.deleteMany({ where: { userId: reset.userId } });
-      await tx.recoveryEmail.deleteMany({ where: { userId: reset.userId, kind: "reset" } });
-      await tx.recoveryEmail.upsert({
-        where: { userId_kind: { userId: reset.userId, kind: "notification" } },
-        create: { userId: reset.userId, kind: "notification" }, update: { nextAttemptAt: new Date(), attempts: 0 },
-      });
+      await replacePassword(tx, reset.userId, passwordHash);
     });
   }
 
