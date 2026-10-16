@@ -70,7 +70,7 @@ export default function App() {
     </main>
   ) : null
   const home = accountStatus ?? (user ? (
-    <HomeScreen key={user.id} userName={user.name} onSignOut={logout} leaving={leaving} logoutError={logoutError} />
+    <HomeScreen key={user.id} user={user} onSignOut={logout} leaving={leaving} logoutError={logoutError} />
   ) : <Navigate to="/login" replace state={{ from: location.pathname }} />)
 
   return (

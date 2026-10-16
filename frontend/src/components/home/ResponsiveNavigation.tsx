@@ -4,6 +4,7 @@ import { Icon } from '../Icon'
 import { Sidebar } from './Sidebar'
 
 interface ResponsiveNavigationProps {
+  userName: string
   lists: ShoppingList[]
   selectedId: string | null
   onSelect: (id: string) => void
@@ -17,11 +18,12 @@ interface ResponsiveNavigationProps {
   onSelectCategories: () => void
   isBrands: boolean
   onSelectBrands: () => void
+  isProfile: boolean
 }
 
 export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
   const selectedList = props.lists.find((list) => list.id === props.selectedId)
-  const mobileTitle = props.isTemplate ? 'Lista padrão mensal'
+  const mobileTitle = props.isProfile ? 'Meu perfil' : props.isTemplate ? 'Lista padrão mensal'
     : props.isCategories ? 'Categorias'
       : props.isBrands ? 'Marcas'
         : !props.isDashboard ? selectedList?.name : undefined

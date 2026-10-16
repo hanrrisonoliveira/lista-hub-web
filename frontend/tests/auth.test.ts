@@ -47,6 +47,15 @@ test('autenticação usa cookies, proteção nas escritas e preserva erros da AP
     status = 204
     assert.equal(await auth.logout(), null)
     assert.equal(calls.at(-1)?.url, '/api/auth/logout')
+    status = 200
+    assert.deepEqual(await auth.changePassword('senha atual', '  nova senha segura  '), user)
+    const change = calls.at(-1)!
+
+    assert.equal(change.url, '/api/auth/change-password')
+    assert.equal(change.options?.method, 'POST')
+    assert.equal(change.options?.credentials, 'include')
+    assert.equal((change.options?.headers as Record<string, string>)['X-Requested-With'], 'Listahub')
+    assert.deepEqual(JSON.parse(String(change.options?.body)), { currentPassword: 'senha atual', password: '  nova senha segura  ' })
   } finally {
     globalThis.fetch = originalFetch
   }

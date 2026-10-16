@@ -6,7 +6,7 @@ import type { HomeRoute } from '../src/services/homeRoutes.ts'
 
 test('React Router reconhece telas e o ID de uma lista em URLs sem hash', () => {
   const routes: HomeRoute[] = [
-    { view: 'dashboard' }, { view: 'template' }, { view: 'brands' }, { view: 'categories' },
+    { view: 'dashboard' }, { view: 'template' }, { view: 'brands' }, { view: 'categories' }, { view: 'profile' },
     { view: 'list', listId: '71b9da8f-bc4f-4bd1-b076-d27769da2189' },
   ]
 

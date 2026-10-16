@@ -37,6 +37,18 @@ export function authRoutes(
 ) {
   const controller = authController(service, config, recovery);
 
+  app.post<{ Body: { currentPassword: string; password: string } }>("/api/auth/change-password", {
+    preHandler: requireAuth(service),
+    config: { rateLimit: { max: 5, timeWindow: "1 minute" } },
+    schema: {
+      body: {
+        type: "object", additionalProperties: false, required: ["currentPassword", "password"],
+        properties: { currentPassword: credentials.password, password: newPassword },
+      },
+      response: { 200: userResponse },
+    },
+  }, controller.changePassword);
+
   app.post<{ Body: { email: string } }>("/api/auth/forgot-password", {
     config: { rateLimit: { max: 5, timeWindow: "1 minute" } },
     schema: {

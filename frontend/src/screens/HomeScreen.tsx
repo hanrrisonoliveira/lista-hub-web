@@ -20,15 +20,18 @@ import { CategoriesScreen } from './CategoriesScreen'
 import { MonthlyTemplateScreen } from './MonthlyTemplateScreen'
 import { DashboardScreen } from './DashboardScreen'
 import { ShoppingListScreen } from './ShoppingListScreen'
+import { ProfileScreen } from './ProfileScreen'
+import type { AuthUser } from '../services/auth'
 
 type HomeScreenProps = {
-  userName: string
+  user: AuthUser
   onSignOut: () => Promise<void>
   leaving: boolean
   logoutError: string
 }
 
-export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeScreenProps) {
+export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreenProps) {
+  const userName = user.name
   const { route, navigate } = useHomeRoute()
   const view = route.view
   const routeListId = route.view === 'list' ? route.listId : null
@@ -188,6 +191,8 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
         Pular para o conteúdo
       </a>
       <ResponsiveNavigation
+        userName={userName}
+        isProfile={view === 'profile'}
         isBrands={view === 'brands'}
         onSelectBrands={() => {
           navigate({ view: 'brands' })
@@ -218,7 +223,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
               /
             </span>{' '}
             <span className="font-medium text-slate-800">
-              {isTemplate
+              {view === 'profile' ? 'Meu perfil' : isTemplate
                 ? 'Lista padrão mensal'
                 : view === 'brands'
                   ? 'Marcas'
@@ -274,8 +279,8 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
               <button type="button" onClick={planning.reload} disabled={busy}>Tentar novamente</button>
             </div>
           )}
-          <fieldset disabled={loading || busy || Boolean(planning.error)} className="min-w-0 border-0 p-0">
-            {loading && !hasLoaded && view !== 'dashboard' ? (
+          <fieldset disabled={view !== 'profile' && (loading || busy || Boolean(planning.error))} className="min-w-0 border-0 p-0">
+            {view === 'profile' ? <ProfileScreen user={user} /> : loading && !hasLoaded && view !== 'dashboard' ? (
               <ScreenLoadingSkeleton view={view} />
             ) : view === 'brands' ? (
               <BrandsScreen
@@ -388,7 +393,7 @@ export function HomeScreen({ userName, onSignOut, leaving, logoutError }: HomeSc
           <footer className="mt-8 flex flex-wrap justify-between gap-3 text-xs text-slate-500">
             <p>Feito para deixar sua rotina mais leve.</p>
             <p>
-              {isTemplate && monthly.saved
+              {view === 'profile' ? 'ListaHub · Sua conta' : isTemplate && monthly.saved
                 ? 'ListaHub · Modelo salvo na sua conta'
                 : 'ListaHub · Listas salvas na sua conta'}
             </p>

@@ -169,6 +169,41 @@ export class AuthService {
     return session.user;
   }
 
+  async changePassword(userId: string, token: string, currentPassword: string, password: string) {
+    if (password.length < 8 || password.length > 30)
+      throw new AppError(400, "VALIDATION_ERROR", "A senha deve ter de 8 a 30 caracteres.");
+    const user = await this.db.user.findUnique({ where: { id: userId } });
+
+    if (!user || !await verifyPassword(currentPassword, user.passwordHash))
+      throw new AppError(400, "INVALID_CURRENT_PASSWORD", "A senha atual está incorreta.");
+    if (currentPassword === password)
+      throw new AppError(400, "SAME_PASSWORD", "Escolha uma senha diferente da atual.");
+    const passwordHash = await hashPassword(password);
+    const session = this.sessionData();
+
+    await this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
+      const current = await tx.user.findUnique({ where: { id: userId } });
+      const now = new Date();
+      const active = await tx.session.findUnique({ where: { tokenHash: tokenHash(token) } });
+
+      // Recheck after locking: a concurrent reset/change must not revive a session.
+      if (current?.passwordHash !== user.passwordHash || !active || active.userId !== userId || active.expiresAt <= now || active.lastSeenAt <= new Date(now.getTime() - this.idleMinutes * 60000))
+        throw new AppError(401, "UNAUTHORIZED", "Sessão inválida ou expirada. Faça login novamente.");
+      await tx.user.update({ where: { id: userId }, data: { passwordHash } });
+      await tx.session.deleteMany({ where: { userId } });
+      await tx.session.create({ data: { userId, tokenHash: session.tokenHash, expiresAt: session.expiresAt } });
+      await tx.passwordResetToken.deleteMany({ where: { userId } });
+      await tx.recoveryEmail.deleteMany({ where: { userId, kind: "reset" } });
+      await tx.recoveryEmail.upsert({
+        where: { userId_kind: { userId, kind: "notification" } },
+        create: { userId, kind: "notification" }, update: { nextAttemptAt: new Date(), attempts: 0 },
+      });
+    });
+
+    return { user: { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt }, token: session.token, expiresAt: session.expiresAt };
+  }
+
   async logout(token?: string) {
     if (token)
       await this.db.session.deleteMany({

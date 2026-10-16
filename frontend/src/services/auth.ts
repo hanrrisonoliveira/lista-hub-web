@@ -42,4 +42,6 @@ export const auth = {
   register: (name: string, email: string, password: string) =>
     request('register', { name, email, password }),
   logout: () => request('logout', {}),
+  changePassword: (currentPassword: string, password: string) =>
+    request('change-password', { currentPassword, password }),
 }

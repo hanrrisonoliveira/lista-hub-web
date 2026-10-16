@@ -58,7 +58,7 @@ test("Swagger documenta as rotas e mantém proteção nas escritas", async () =>
         (count: number, path) => count + Object.keys(path as object).length,
         0,
       ),
-      26,
+      27,
     );
     assert.equal(
       spec.components.securitySchemes.session.name,
@@ -77,6 +77,7 @@ test("Swagger documenta as rotas e mantém proteção nas escritas", async () =>
     assert.ok(spec.paths["/api/auth/forgot-password"].post.responses[503]);
     assert.equal(spec.paths["/api/auth/reset-password"].post.responses[204].content, undefined);
     assert.deepEqual(spec.paths["/api/auth/reset-password"].post.security, []);
+    assert.deepEqual(spec.paths["/api/auth/change-password"].post.security, [{ session: [] }]);
     assert.equal(
       spec.paths["/api/auth/logout"].post.responses[204].content,
       undefined,
