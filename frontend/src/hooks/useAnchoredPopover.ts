@@ -1,4 +1,5 @@
 import { useLayoutEffect, type RefObject } from 'react'
+import { popoverPlacement } from '../services/popoverPlacement'
 
 export function useAnchoredPopover(
   expanded: boolean,
@@ -19,49 +20,58 @@ export function useAnchoredPopover(
     const position = () => {
       const rect = control.getBoundingClientRect()
       const viewport = window.visualViewport
-      const viewportTop = viewport?.offsetTop ?? 0
-      const viewportLeft = viewport?.offsetLeft ?? 0
-      const viewportHeight = viewport?.height ?? window.innerHeight
-      const viewportWidth = viewport?.width ?? window.innerWidth
-      const below = viewportTop + viewportHeight - rect.bottom - 16
-      const above = rect.top - viewportTop - 16
-      const openAbove = below < 240 && above > below
+      const bounds = {
+        top: viewport?.offsetTop ?? 0,
+        left: viewport?.offsetLeft ?? 0,
+        height: viewport?.height ?? window.innerHeight,
+        width: viewport?.width ?? window.innerWidth,
+      }
 
-      popup.style.width = `${Math.min(rect.width, viewportWidth - 16)}px`
-      popup.style.left = `${Math.max(viewportLeft + 8, Math.min(rect.left, viewportLeft + viewportWidth - popup.offsetWidth - 8))}px`
-      popup.style.maxHeight = `${Math.max(0, openAbove ? above : below)}px`
-      popup.style.top = `${openAbove ? rect.top - popup.offsetHeight - 8 : rect.bottom + 8}px`
+      // Measure at the new width before limiting the height to either side.
+      popup.style.width = `${Math.max(0, Math.min(rect.width, bounds.width - 16))}px`
+      popup.style.maxHeight = `${Math.max(0, bounds.height - 16)}px`
+      const placement = popoverPlacement(rect, bounds, popup.offsetHeight)
+
+      popup.style.left = `${placement.left}px`
+      popup.style.maxHeight = `${placement.maxHeight}px`
+      popup.style.top = `${placement.top}px`
+    }
+    let frame = 0
+    const schedulePosition = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(position)
     }
     const onScroll = (event: Event) => {
-      if (!(event.target instanceof Node) || !popup.contains(event.target)) position()
+      if (!(event.target instanceof Node) || !popup.contains(event.target)) schedulePosition()
     }
     const onPointerDown = (event: PointerEvent) => {
       if (event.target instanceof Node && !root.current?.contains(event.target)) {
         onDismiss()
       }
     }
-    const observer = new ResizeObserver(position)
+    const observer = new ResizeObserver(schedulePosition)
 
     observer.observe(control)
     observer.observe(popup)
     position()
-    window.addEventListener('resize', position)
+    window.addEventListener('resize', schedulePosition)
     window.addEventListener('scroll', onScroll, true)
     window.addEventListener('pointerdown', onPointerDown)
-    window.visualViewport?.addEventListener('resize', position)
-    window.visualViewport?.addEventListener('scroll', position)
+    window.visualViewport?.addEventListener('resize', schedulePosition)
+    window.visualViewport?.addEventListener('scroll', schedulePosition)
     const dialog = control.closest('dialog')
 
-    dialog?.addEventListener('transitionend', position)
+    dialog?.addEventListener('transitionend', schedulePosition)
 
     return () => {
       observer.disconnect()
-      window.removeEventListener('resize', position)
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', schedulePosition)
       window.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('pointerdown', onPointerDown)
-      window.visualViewport?.removeEventListener('resize', position)
-      window.visualViewport?.removeEventListener('scroll', position)
-      dialog?.removeEventListener('transitionend', position)
+      window.visualViewport?.removeEventListener('resize', schedulePosition)
+      window.visualViewport?.removeEventListener('scroll', schedulePosition)
+      dialog?.removeEventListener('transitionend', schedulePosition)
       if (popup.isConnected && popup.matches(':popover-open')) popup.hidePopover()
     }
   }, [expanded, anchor, panel, root, onDismiss])
