@@ -3,6 +3,7 @@ import type { SubmitEvent } from 'react'
 import { Icon } from '../Icon'
 import { MoneyInput } from '../MoneyInput'
 import { CategoryField } from '../CategoryField'
+import { ListCategoryField } from '../ListCategoryField'
 import { BrandFields } from '../BrandFields'
 import { resolveProductBrands } from '../../services/brandStorage'
 import type { ShoppingItem } from '../../types/shopping'
@@ -16,6 +17,8 @@ interface ShoppingDialogProps {
   itemName?: string
   item?: ShoppingItem
   listName?: string
+  listCategory?: string
+  listCategories: string[]
   categories: string[]
   categoriesSaved: boolean
   brands: string[]
@@ -31,6 +34,8 @@ export function ShoppingDialog({
   itemName,
   item,
   listName,
+  listCategory,
+  listCategories,
   categories,
   categoriesSaved,
   brands,
@@ -109,7 +114,7 @@ export function ShoppingDialog({
                     ? 'Adicionar produto'
                     : 'Editar produto'
                   : contentMode === 'rename-list'
-                    ? 'Editar nome da lista'
+                    ? 'Editar lista'
                     : contentMode === 'rename-item'
                       ? 'Editar nome do produto'
                       : contentMode === 'list'
@@ -158,6 +163,12 @@ export function ShoppingDialog({
                   }
                 />
               </label>
+            )}
+            {(contentMode === 'list' || contentMode === 'rename-list') && (
+              <ListCategoryField
+                categories={listCategories}
+                defaultValue={contentMode === 'rename-list' ? listCategory : undefined}
+              />
             )}
             {isProduct && (
               <CategoryField

@@ -11,9 +11,9 @@ export function CategoriesScreen({ categories, ...actions }: CategoriesScreenPro
     <CatalogScreen
       {...actions}
       entries={categories}
-      title="Categorias"
+      title="Categorias de produtos"
       singular="categoria"
-      description="Crie e edite as categorias usadas nas listas de compras e no modelo mensal."
+      description="Crie e edite as categorias dos produtos das listas de compras e do modelo mensal."
       placeholder="Ex.: Produtos para o bebê"
       normalize={normalizeCategory}
       fixedEntry={defaultCategory}

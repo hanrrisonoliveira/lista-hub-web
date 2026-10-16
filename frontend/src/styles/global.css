@@ -5,6 +5,10 @@
   outline: none;
 }
 
+body:has(dialog[open]) .page-feedback {
+  display: none;
+}
+
 @theme {
   --color-canvas: #f4f6fa;
   --color-ink: #18243b;

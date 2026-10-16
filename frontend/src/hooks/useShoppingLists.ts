@@ -1,13 +1,16 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { listsApi } from '../services/lists'
+import type { ListAction } from '../services/listLifecycle'
 import { swapProductBrand } from '../services/productBrands'
 import type { MonthlyTemplate, ShoppingItem, ShoppingList } from '../types/shopping'
 
-export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void, selectedId: string | null = null) {
+export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void, selectedId: string | null = null, onCategorySaved?: (category: string) => void) {
   const [lists, setLists] = useState<ShoppingList[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [loadingError, setLoadingError] = useState('')
+  const clearError = useCallback(() => setError(''), [])
   const [retry, setRetry] = useState(0)
   const active = useRef(true)
   const locked = useRef(false)
@@ -18,6 +21,7 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void,
     let current = true
 
     setLoading(true)
+    setLoadingError('')
     setError('')
     listsApi
       .all()
@@ -26,7 +30,7 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void,
       })
       .catch((e: unknown) => {
         if (current)
-          setError(e instanceof Error ? e.message : 'Não foi possível carregar suas listas.')
+          setLoadingError(e instanceof Error ? e.message : 'Não foi possível carregar suas listas.')
       })
       .finally(() => {
         if (current) setLoading(false)
@@ -60,16 +64,18 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void,
     if (active.current) {
       setLists((current) => current.map((entry) => (entry.id === list.id ? list : entry)))
       onItemsSaved?.(list.items)
+      if (!list.completedAt) onCategorySaved?.(list.category)
     }
   }
 
-  const create = (name: string, items: Omit<ShoppingItem, 'id' | 'purchased' | 'purchasedQuantity'>[] = []) =>
+  const create = (name: string, items: Omit<ShoppingItem, 'id' | 'purchased' | 'purchasedQuantity'>[] = [], category?: string) =>
     mutate(async () => {
-      const { list } = await listsApi.create(name, items)
+      const { list } = await listsApi.create(name, items, category)
 
       if (active.current) {
         setLists((current) => [...current, list])
         onItemsSaved?.(list.items)
+        onCategorySaved?.(list.category)
       }
 
       return list.id
@@ -86,25 +92,26 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void,
   async function replace(field: 'category' | 'brand', current: string, next?: string) {
     await mutate(async () => {
       for (const list of lists)
-        for (const item of list.items) {
-          const data =
-            field === 'category'
-              ? item.category === current
-                ? { category: next! }
-                : null
-              : {
-                ...(item.brand?.toLocaleLowerCase('pt-BR') === current.toLocaleLowerCase('pt-BR')
-                  ? { brand: next ?? null }
-                  : {}),
-                ...(item.alternativeBrand?.toLocaleLowerCase('pt-BR') ===
+        if (!list.completedAt)
+          for (const item of list.items) {
+            const data =
+              field === 'category'
+                ? item.category === current
+                  ? { category: next! }
+                  : null
+                : {
+                  ...(item.brand?.toLocaleLowerCase('pt-BR') === current.toLocaleLowerCase('pt-BR')
+                    ? { brand: next ?? null }
+                    : {}),
+                  ...(item.alternativeBrand?.toLocaleLowerCase('pt-BR') ===
                   current.toLocaleLowerCase('pt-BR')
-                  ? { alternativeBrand: next ?? null }
-                  : {}),
-              }
+                    ? { alternativeBrand: next ?? null }
+                    : {}),
+                }
 
-          if (data && Object.keys(data).length)
-            accept((await listsApi.updateItem(list.id, item.id, data)).list)
-        }
+            if (data && Object.keys(data).length)
+              accept((await listsApi.updateItem(list.id, item.id, data)).list)
+          }
     })
   }
 
@@ -113,13 +120,20 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void,
     selectedList,
     loading,
     busy,
+    transitionList: (id: string, action: ListAction) =>
+      mutate(async () => {
+        accept((await listsApi.transition(id, action)).list)
+      }),
     error,
+    loadingError,
+    clearError,
     reload: () => setRetry((value) => value + 1),
-    createList: (name: string) => create(name),
-    createFromTemplate: (template: MonthlyTemplate, name: string) =>
+    createList: (name: string, category?: string) => create(name, [], category),
+    createFromTemplate: (template: MonthlyTemplate, name: string, category?: string) =>
       create(
         name,
         template.items.map(({ id: _id, ...item }) => item),
+        category,
       ),
     addItem: (item: Omit<ShoppingItem, 'id' | 'purchased' | 'purchasedQuantity'>) =>
       mutate(async () => {
@@ -128,10 +142,10 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void,
       }),
     renameItem: (id: string, name: string) => updateItem(id, { name }),
     editItem: updateItem,
-    renameList: (name: string) =>
+    renameList: (name: string, category?: string) =>
       mutate(async () => {
         if (!selectedList) throw new Error('Selecione uma lista.')
-        accept((await listsApi.update(selectedList.id, { name })).list)
+        accept((await listsApi.update(selectedList.id, { name, ...(category !== undefined ? { category } : {}) })).list)
       }),
     toggleItem: (id: string) =>
       updateItem(id, { purchased: !selectedList?.items.find((item) => item.id === id)?.purchased }),

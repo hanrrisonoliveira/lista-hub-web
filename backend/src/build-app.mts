@@ -14,6 +14,8 @@ import { listsRoutes } from "./routes/lists.routes.mjs";
 import { ListsService } from "./services/lists.service.mjs";
 import { planningRoutes } from "./routes/planning.routes.mjs";
 import { PlanningService } from "./services/planning.service.mjs";
+import { ListCategoriesService } from "./services/list-categories.service.mjs";
+import { listCategoriesRoutes } from "./routes/list-categories.routes.mjs";
 import { createRecoveryMailer, type RecoveryMailer } from "./services/email.service.mjs";
 import { PasswordRecoveryService } from "./services/password-recovery.service.mjs";
 import { securityLogger } from "./middlewares/security-logger.mjs";
@@ -108,6 +110,7 @@ export async function buildApp(
   authRoutes(app, auth, config, recovery);
   await listsRoutes(app, new ListsService(db, config.accountLimits), auth);
   await planningRoutes(app, new PlanningService(db, config.accountLimits), auth);
+  await listCategoriesRoutes(app, new ListCategoriesService(db), auth);
   app.get("/health", async () => ({ status: "ok" }));
   app.get("/health/ready", async () => {
     await db.$queryRaw`SELECT 1`;

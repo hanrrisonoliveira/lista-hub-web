@@ -11,7 +11,7 @@ export function BrandsScreen({ brands, ...actions }: BrandsScreenProps) {
     <CatalogScreen
       {...actions}
       entries={brands}
-      title="Marcas"
+      title="Marcas de produtos"
       singular="marca"
       description="Gerencie as marcas preferidas e alternativas dos produtos. Escolher uma marca continua opcional."
       placeholder="Ex.: Marca de sua preferência"

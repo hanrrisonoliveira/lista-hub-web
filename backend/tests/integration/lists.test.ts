@@ -52,7 +52,7 @@ test("listas e itens persistem e respeitam proprietário, lista e validação", 
       method: "POST",
       url: "/api/lists",
       headers,
-      payload: { name: " Compras ", budget: 18.9, items: [item] },
+      payload: { name: " Compras ", category: "  Material   escolar  ", budget: 18.9, items: [item] },
     });
 
     assert.equal(created.statusCode, 201, created.body);
@@ -60,6 +60,7 @@ test("listas e itens persistem e respeitam proprietário, lista e validação", 
     const list = created.json().list;
 
     assert.equal(list.name, "Compras");
+    assert.equal(list.category, "Material escolar");
     assert.equal(list.budget, 18.9);
     assert.equal(list.items[0].name, "Arroz");
     assert.equal(list.items[0].price, 18.9);
@@ -96,8 +97,24 @@ test("listas e itens persistem e respeitam proprietário, lista e validação", 
       method: "POST",
       url: "/api/lists",
       headers,
-      payload: { name: "Outra" },
+      payload: { name: "Outra", category: "" },
     });
+
+    assert.equal(another.json().list.category, "Sem categoria");
+
+    for (const category of ["x".repeat(81), null, 123]) {
+      assert.equal((await app.inject({ method: "POST", url: "/api/lists", headers, payload: { name: "Inválida", category } })).statusCode, 400);
+      assert.equal((await app.inject({ method: "PATCH", url, headers, payload: { category } })).statusCode, 400);
+    }
+
+    const categorized = await app.inject({ method: "PATCH", url, headers, payload: { category: " Mercado " } });
+
+    assert.equal(categorized.statusCode, 200, categorized.body);
+    assert.equal(categorized.json().list.category, "Mercado");
+    assert.equal(categorized.json().list.items[0].category, "Mercearia");
+    assert.equal((await db.shoppingList.findUniqueOrThrow({ where: { id: list.id } })).category, "Mercado");
+    assert.equal((await app.inject({ method: "PATCH", url, headers: foreign, payload: { category: "Escola" } })).statusCode, 404);
+    assert.equal((await app.inject({ method: "PATCH", url, headers, payload: { category: "   " } })).json().list.category, "Sem categoria");
 
     assert.equal(
       (
@@ -247,6 +264,7 @@ test("listas e itens persistem e respeitam proprietário, lista e validação", 
     });
 
     assert.equal(reread.json().list.name, "Mensal");
+    assert.equal(reread.json().list.category, "Sem categoria");
     assert.equal(reread.json().list.items.length, 2);
     assert.equal(reread.json().list.items.find((entry: { id: string }) => entry.id === stored.id).purchasedQuantity, 0);
     assert.equal(

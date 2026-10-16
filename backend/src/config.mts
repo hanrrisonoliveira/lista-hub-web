@@ -107,7 +107,7 @@ export function loadConfig(): Config {
     maxSessions: integerSetting("MAX_SESSIONS_PER_USER", 5, 1, 20),
     accountLimits: {
       maxLists: integerSetting("MAX_LISTS_PER_USER", defaultLimits.maxLists, 1, 100),
-      maxCategories: integerSetting("MAX_CATEGORIES_PER_USER", defaultLimits.maxCategories, 12, 200),
+      maxCategories: integerSetting("MAX_CATEGORIES_PER_USER", defaultLimits.maxCategories, 1, 200),
       maxBrands: integerSetting("MAX_BRANDS_PER_USER", defaultLimits.maxBrands, 1, 500),
     },
   };

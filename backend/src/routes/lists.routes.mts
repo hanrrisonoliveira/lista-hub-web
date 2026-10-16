@@ -10,6 +10,7 @@ const itemProperties = {
   purchased: { type: "boolean" },
   purchasedQuantity: { type: "integer", minimum: 0, maximum: 999 },
 };
+const listCategory = { type: "string", maxLength: 80 };
 const item = {
   type: "object",
   additionalProperties: false,
@@ -46,6 +47,7 @@ export async function listsRoutes(
             required: ["name"],
             properties: {
               name,
+              category: listCategory,
               budget: money,
               items: { type: "array", maxItems: 500, items: item },
             },
@@ -55,6 +57,8 @@ export async function listsRoutes(
       c.create,
     );
     routes.get("/api/lists/:id", { schema: { params: params() } }, c.get);
+    for (const action of ["complete", "archive", "restore", "reopen"] as const)
+      routes.post(`/api/lists/:id/${action}`, { schema: { params: params() } }, c.transition(action));
     routes.patch(
       "/api/lists/:id",
       {
@@ -64,7 +68,7 @@ export async function listsRoutes(
             type: "object",
             additionalProperties: false,
             minProperties: 1,
-            properties: { name, budget: money },
+            properties: { name, category: listCategory, budget: money },
           },
         },
       },

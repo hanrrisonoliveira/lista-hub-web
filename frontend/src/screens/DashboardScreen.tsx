@@ -1,31 +1,43 @@
+import { useState } from 'react'
 import { Icon } from '../components/Icon'
 import { DashboardSkeleton } from '../components/DashboardSkeleton'
+import { ShoppingListCards } from '../components/ShoppingListCards'
 import { MobileAddButton } from '../components/MobileAddButton'
 import { SummaryCard } from '../components/SummaryCard'
+import { ListCategoryFilter } from '../components/ListCategoryFilter'
+import { filterListsByCategory } from '../services/listCategories'
 import { budgetEstimate } from '../services/purchaseQuantity'
+import { listStatus, type ListAction } from '../services/listLifecycle'
 import type { ShoppingList } from '../types/shopping'
 
 interface DashboardScreenProps {
   initialLoading?: boolean
+  busy: boolean
   lists: ShoppingList[]
   templateCount: number
   onOpenList: (id: string) => void
   onCreateList: () => void
   onOpenTemplate: () => void
   onDeleteList: (id: string) => void
+  onListAction: (id: string, action: ListAction) => Promise<void>
 }
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 export function DashboardScreen({
   initialLoading = false,
-  lists,
+  busy,
+  lists: allLists,
+  onListAction,
   templateCount,
   onOpenList,
   onCreateList,
   onOpenTemplate,
   onDeleteList,
 }: DashboardScreenProps) {
+  const [category, setCategory] = useState('')
+  const activeLists = allLists.filter((list) => listStatus(list) === 'active')
+  const lists = filterListsByCategory(activeLists, category)
   const items = lists.flatMap((list) => list.items)
   const purchased = items.filter((item) => item.purchased).length
   const pending = items.length - purchased
@@ -37,9 +49,6 @@ export function DashboardScreen({
 
     return sum + Math.max(estimate - list.budget, 0)
   }, 0)
-  const completed = lists.filter(
-    (list) => list.items.length > 0 && list.items.every((item) => item.purchased),
-  ).length
 
   return (
     <div className="mobile-action-screen space-y-6 sm:space-y-8">
@@ -64,11 +73,12 @@ export function DashboardScreen({
       </div>
       <div aria-busy={initialLoading}>
         {initialLoading ? <DashboardSkeleton /> : <div className="space-y-6 sm:space-y-8">
+          <ListCategoryFilter lists={activeLists} value={category} onChange={setCategory} />
           <section aria-label="Resumo de todas as compras" className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
             <SummaryCard
-              label="Listas de compras"
+              label="Listas em andamento"
               value={String(lists.length).padStart(1, '0')}
-              detail={`${completed} concluídas · ${lists.length - completed} em planejamento`}
+              detail={category ? `da categoria ${category}` : 'listas abertas para continuar comprando'}
               variant="items"
             />
             <SummaryCard
@@ -80,7 +90,7 @@ export function DashboardScreen({
             <SummaryCard
               label="Total estimado"
               value={currency.format(total)}
-              detail="soma das listas, considerando o total já comprado"
+              detail="soma das listas em andamento"
               variant="total"
             />
             <SummaryCard
@@ -98,7 +108,7 @@ export function DashboardScreen({
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 id="dashboard-lists-title" className="text-xl font-bold">Suas listas</h2>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">Escolha uma lista e continue de onde parou.</p>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">Escolha uma lista em andamento para continuar suas compras.</p>
                 </div>
                 <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
                   {lists.length} {lists.length === 1 ? 'lista' : 'listas'}
@@ -107,91 +117,20 @@ export function DashboardScreen({
               {lists.length === 0 ? (
                 <div className="surface-panel px-5 py-12 text-center">
                   <Icon name="basket" className="mx-auto mb-4 size-10 text-brand-700" />
-                  <h3 className="font-semibold">Comece seu planejamento</h3>
-                  <p className="mt-2 text-sm text-slate-600">
-                    Crie uma lista para organizar sua próxima compra.
-                  </p>
-                  <button className="primary-button mt-5" onClick={onCreateList}>
-                    <Icon name="plus" />
-                    Criar primeira lista
+                  <h3 className="font-semibold">{category ? 'Nenhuma lista nesta categoria' : 'Comece seu planejamento'}</h3>
+                  <p className="mt-2 text-sm text-slate-600">{category ? 'Limpe o filtro para ver as outras listas em andamento.' : 'Crie uma lista para organizar sua próxima compra.'}</p>
+                  <button className="primary-button mt-5" onClick={() => category ? setCategory('') : onCreateList()}>
+                    <Icon name={category ? 'close' : 'plus'} /> {category ? 'Limpar filtro' : 'Criar lista'}
                   </button>
                 </div>
-              ) : (
-                <ul
-                  id="dashboard-lists"
-                  className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3"
-                >
-                  {lists.map((list) => {
-                    const bought = list.items.filter((item) => item.purchased).length
-                    const estimate = budgetEstimate(list.items)
-                    const progress = list.items.length
-                      ? Math.round((bought / list.items.length) * 100)
-                      : 0
-                    const status = !list.items.length
-                      ? 'Sem produtos'
-                      : progress === 100
-                        ? 'Concluída'
-                        : 'Em andamento'
-
-                    return (
-                      <li
-                        key={list.id}
-                        className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white"
-                      >
-                        <button
-                          className="list-card flex w-full flex-1 flex-col rounded-2xl p-5 text-left hover:bg-brand-50"
-                          onClick={() => onOpenList(list.id)}
-                          aria-label={`Abrir lista ${list.name}`}
-                        >
-                          <span className="mb-4 flex w-full flex-wrap items-center justify-between gap-3">
-                            <span className="rounded-xl bg-slate-100 p-2 text-brand-700">
-                              <Icon name="basket" />
-                            </span>
-                            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${progress === 100 ? 'bg-brand-100 text-brand-800' : 'bg-accent-soft text-accent-ink'}`}>
-                              {status}
-                            </span>
-                          </span>
-                          <span className="w-full [overflow-wrap:anywhere] text-lg font-bold">{list.name}</span>
-                          <span className="mt-2 text-xs text-slate-600">
-                            {list.items.length} produtos · {bought} comprados
-                          </span>
-                          <span
-                            className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
-                            aria-hidden="true"
-                          >
-                            <span
-                              className="progress-fill block h-full rounded-full bg-brand-600"
-                              style={{ width: `${progress}%` }}
-                            />
-                          </span>
-                          <span className="mt-2 text-xs text-slate-600">{progress}% concluído</span>
-                          <span className="mt-5 flex w-full flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
-                            <span className="font-bold">{currency.format(estimate)}</span>
-                            <span className="flex items-center gap-2 text-xs font-semibold text-brand-800">
-                              Abrir lista
-                              <Icon name="arrow" className="size-4" />
-                            </span>
-                          </span>
-                          {list.budget > 0 && estimate > list.budget && (
-                            <span className="mt-3 text-xs text-amber-900">
-                              Estimativa acima do orçamento
-                            </span>
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteList(list.id)}
-                          aria-label={`Excluir lista ${list.name}`}
-                          className="inline-flex min-h-11 items-center justify-center gap-2 self-end rounded-xl px-4 text-xs font-semibold text-slate-600 hover:bg-red-50 hover:text-red-800"
-                        >
-                          <Icon name="trash" className="size-4" />
-                          Excluir lista
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
+              ) : <ShoppingListCards
+                lists={lists}
+                busy={busy}
+                onOpenList={onOpenList}
+                onDeleteList={onDeleteList}
+                onListAction={onListAction}
+                className="sm:grid-cols-2 2xl:grid-cols-3"
+              />}
             </section>
             <aside className="grid gap-4 sm:grid-cols-2 xl:sticky xl:top-6 xl:grid-cols-1" aria-label="Planejamento mensal">
               <section className="rounded-2xl bg-navigation p-6 text-white">

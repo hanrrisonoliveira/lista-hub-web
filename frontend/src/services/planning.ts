@@ -3,6 +3,10 @@ import type { MonthlyTemplate } from '../types/shopping'
 import { apiRequest as request } from './api.ts'
 
 export const planningApi = {
+  listCategories: () => request<{ listCategories: string[] }>('list-categories'),
+  createListCategory: (name: string) => request<{ listCategories: string[] }>('list-categories', 'POST', { name }),
+  changeListCategory: (name: string, next?: string) =>
+    request<{ listCategories: string[] }>(`list-categories/${encodeURIComponent(name)}`, next === undefined ? 'DELETE' : 'PATCH', next === undefined ? undefined : { name: next }),
   categories: () => request<{ categories: string[] }>('categories'),
   brands: () => request<{ brands: string[] }>('brands'),
   template: () => request<{ template: MonthlyTemplate }>('monthly-template'),

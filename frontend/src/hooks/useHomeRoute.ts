@@ -17,8 +17,8 @@ export function useHomeRoute() {
   const navigate = useCallback((next: HomeRoute, replace = false) => {
     const path = homeRoutePath(next)
 
-    if (location.pathname !== path) void routerNavigate(path, { replace })
-  }, [location.pathname, routerNavigate])
+    if (`${location.pathname}${location.search}` !== path) void routerNavigate(path, { replace })
+  }, [location.pathname, location.search, routerNavigate])
 
   return { route, navigate }
 }

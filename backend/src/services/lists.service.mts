@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { AppError } from "../middlewares/error-handler.mjs";
 import { registerLabels } from "./planning.service.mjs";
+import { registerListCategory } from "./list-categories.service.mjs";
 import { purchaseState } from "./purchase-state.mjs";
 import { checkLimit, defaultLimits, maxItems, type AccountLimits } from "./security-limits.mjs";
 
@@ -16,9 +17,11 @@ export interface ItemInput {
 }
 export interface ListInput {
   name: string;
+  category?: string;
   budget?: number;
   items?: ItemInput[];
 }
+export type ListAction = "complete" | "archive" | "restore" | "reopen";
 const include = {
   items: { orderBy: [{ createdAt: "asc" as const }, { id: "asc" as const }] },
 };
@@ -27,7 +30,10 @@ type StoredList = Prisma.ShoppingListGetPayload<{ include: typeof include }>;
 const present = (list: StoredList) => ({
   id: list.id,
   name: list.name,
+  category: list.category,
   budget: Number(list.budget),
+  completedAt: list.completedAt?.toISOString() ?? null,
+  archivedAt: list.archivedAt?.toISOString() ?? null,
   items: list.items.map(
     ({
       id,
@@ -85,8 +91,49 @@ function listName(name: string) {
   return value;
 }
 
+function listCategory(category?: string) {
+  const value = category?.trim().replace(/\s+/g, " ") || "Sem categoria";
+
+  if (value.length > 80)
+    throw new AppError(400, "VALIDATION_ERROR", "Informe uma categoria de até 80 caracteres.");
+
+  return value;
+}
+
 export class ListsService {
   constructor(private db: PrismaClient, private readonly limits: AccountLimits = defaultLimits) {}
+  private async lockList(tx: Prisma.TransactionClient, userId: string, id: string) {
+    const rows = await tx.$queryRaw<{ id: string; category: string; completedAt: Date | null; archivedAt: Date | null }[]>`
+      SELECT id, category, "completedAt", "archivedAt" FROM "ShoppingList"
+      WHERE id = ${id}::uuid AND "userId" = ${userId}::uuid FOR UPDATE`;
+
+    if (!rows.length) throw missing();
+
+    return rows[0];
+  }
+  private async editable(tx: Prisma.TransactionClient, userId: string, id: string) {
+    const list = await this.lockList(tx, userId, id);
+
+    if (list.completedAt)
+      throw new AppError(409, "LIST_CLOSED", "Reabra a lista para editar seus dados e produtos.");
+  }
+  async transition(userId: string, id: string, action: ListAction) {
+    return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
+      const list = await this.lockList(tx, userId, id);
+
+      if (action === "archive" && !list.completedAt)
+        throw new AppError(409, "LIST_NOT_COMPLETED", "Finalize a lista antes de arquivá-la.");
+      if (action === "complete" && list.archivedAt)
+        throw new AppError(409, "LIST_ARCHIVED", "Restaure a lista antes de finalizá-la.");
+      const data = action === "complete" ? { completedAt: list.completedAt ?? new Date() }
+        : action === "archive" ? { archivedAt: list.archivedAt ?? new Date() }
+          : action === "restore" ? { archivedAt: null }
+            : { completedAt: null, archivedAt: null, category: await registerListCategory(tx, userId, list.category) };
+
+      return present(await tx.shoppingList.update({ where: { id }, data, include }));
+    });
+  }
   async all(userId: string) {
     return (
       await this.db.shoppingList.findMany({
@@ -117,6 +164,7 @@ export class ListsService {
         data: {
           userId,
           name: listName(input.name),
+          category: await registerListCategory(tx, userId, listCategory(input.category)),
           budget: input.budget ?? 0,
           items: { create: items },
         },
@@ -129,17 +177,20 @@ export class ListsService {
     });
   }
   async update(userId: string, id: string, input: Partial<ListInput>) {
-    const result = await this.db.shoppingList.updateMany({
-      where: { id, userId },
-      data: {
-        ...(input.name !== undefined ? { name: listName(input.name) } : {}),
-        ...(input.budget !== undefined ? { budget: input.budget } : {}),
-      },
+    return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
+      await this.editable(tx, userId, id);
+
+      return present(await tx.shoppingList.update({
+        where: { id },
+        data: {
+          ...(input.name !== undefined ? { name: listName(input.name) } : {}),
+          ...(input.category !== undefined ? { category: await registerListCategory(tx, userId, listCategory(input.category)) } : {}),
+          ...(input.budget !== undefined ? { budget: input.budget } : {}),
+        },
+        include,
+      }));
     });
-
-    if (!result.count) throw missing();
-
-    return this.get(userId, id);
   }
   async remove(userId: string, id: string) {
     if (
@@ -150,12 +201,7 @@ export class ListsService {
   async addItem(userId: string, id: string, input: ItemInput) {
     await this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
-      // Lock the owned parent against concurrent deletion before inserting.
-      const owned = await tx.$queryRaw<
-        { id: string }[]
-      >`SELECT id FROM "ShoppingList" WHERE id = ${id}::uuid AND "userId" = ${userId}::uuid FOR UPDATE`;
-
-      if (!owned.length) throw missing();
+      await this.editable(tx, userId, id);
       checkLimit(await tx.shoppingItem.count({ where: { listId: id } }) + 1, maxItems);
       await tx.shoppingItem.create({
         data: { ...(clean(input) as ItemInput), ...purchaseState(input), listId: id },
@@ -173,6 +219,7 @@ export class ListsService {
   ) {
     await this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
+      await this.editable(tx, userId, id);
       const current = await tx.shoppingItem.findFirst({
         where: { id: itemId, listId: id, list: { userId } },
       });
@@ -193,13 +240,16 @@ export class ListsService {
     return this.get(userId, id);
   }
   async removeItem(userId: string, id: string, itemId: string) {
-    if (
-      !(
-        await this.db.shoppingItem.deleteMany({
-          where: { id: itemId, listId: id, list: { userId } },
-        })
-      ).count
-    )
-      throw missing();
+    await this.db.$transaction(async (tx) => {
+      await this.editable(tx, userId, id);
+      if (
+        !(
+          await tx.shoppingItem.deleteMany({
+            where: { id: itemId, listId: id, list: { userId } },
+          })
+        ).count
+      )
+        throw missing();
+    });
   }
 }

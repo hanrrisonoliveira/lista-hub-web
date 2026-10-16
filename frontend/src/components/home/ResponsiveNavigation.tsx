@@ -7,9 +7,11 @@ type ResponsiveNavigationProps = Omit<SidebarProps, 'onClose'>
 export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
   const selectedList = props.lists.find((list) => list.id === props.selectedId)
   const mobileTitle = props.isProfile ? 'Meu perfil' : props.isTemplate ? 'Lista padrão mensal'
-    : props.isCategories ? 'Categorias'
-      : props.isBrands ? 'Marcas'
-        : !props.isDashboard ? selectedList?.name : undefined
+    : props.isListCategories ? 'Categorias de listas' : props.isCategories ? 'Categorias de produtos'
+      : props.isBrands ? 'Marcas de produtos'
+        : props.historyView === 'completed' ? 'Listas finalizadas'
+          : props.historyView === 'archived' ? 'Listas arquivadas'
+            : !props.isDashboard ? selectedList?.name : undefined
   const menu = useRef<HTMLDialogElement>(null)
   const [isOpen, setIsOpen] = useState(false)
 
@@ -107,7 +109,9 @@ export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
             onClose={closeMenu}
             onSelectBrands={closeBefore(props.onSelectBrands)}
             onSelectCategories={closeBefore(props.onSelectCategories)}
+            onSelectListCategories={closeBefore(props.onSelectListCategories)}
             onSelectDashboard={closeBefore(props.onSelectDashboard)}
+            onSelectHistory={closeBefore(props.onSelectHistory)}
             onSelectTemplate={closeBefore(props.onSelectTemplate)}
             onSelect={closeBefore(props.onSelect)}
             onCreate={closeBefore(props.onCreate)}

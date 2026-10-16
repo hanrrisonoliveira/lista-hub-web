@@ -6,7 +6,7 @@ test('listas enviam a sessão e preservam erros sem confirmar gravações', asyn
   const original = globalThis.fetch
   const calls: { url: string; options?: RequestInit }[] = []
   let status = 200
-  const list = { id: 'list-id', name: 'Compras', budget: 100.15, items: [] }
+  const list = { id: 'list-id', name: 'Compras', category: 'Mercado', budget: 100.15, items: [] }
 
   globalThis.fetch = async (url, options) => {
     calls.push({ url: String(url), options })
@@ -27,8 +27,25 @@ test('listas enviam a sessão e preservam erros sem confirmar gravações', asyn
     assert.deepEqual((await listsApi.all()).lists, [list])
     await listsApi.create('Compras', [
       { name: 'Arroz', quantity: 2, price: 10.15, category: 'Mercearia' },
-    ])
+    ], 'Mercado')
+    assert.equal(JSON.parse(String(calls.at(-1)?.options?.body)).category, 'Mercado')
+
+    for (const category of ['', '   ', undefined]) {
+      await listsApi.create('Teste', [], category)
+      assert.deepEqual(JSON.parse(String(calls.at(-1)?.options?.body)), { name: 'Teste', items: [] })
+    }
+
+    await listsApi.update(list.id, { category: 'Escola' })
+    assert.deepEqual(JSON.parse(String(calls.at(-1)?.options?.body)), { category: 'Escola' })
     await listsApi.update(list.id, { budget: 120.35 })
+
+    for (const action of ['complete', 'archive', 'restore', 'reopen'] as const) {
+      assert.deepEqual((await listsApi.transition(list.id, action)).list, list)
+      assert.equal(calls.at(-1)?.url, `/api/lists/list-id/${action}`)
+      assert.equal(calls.at(-1)?.options?.method, 'POST')
+      assert.equal(calls.at(-1)?.options?.body, undefined)
+    }
+
     await listsApi.addItem(list.id, {
       name: 'Café',
       quantity: 1,
