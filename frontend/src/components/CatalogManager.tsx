@@ -11,7 +11,7 @@ export interface CatalogActions {
   onRemove: (name: string) => Promise<void>
 }
 
-interface CatalogScreenProps extends CatalogActions {
+interface CatalogManagerProps extends CatalogActions {
   entries: string[]
   title: string
   singular: 'marca' | 'categoria'
@@ -23,7 +23,7 @@ interface CatalogScreenProps extends CatalogActions {
   renamedMessage: string
 }
 
-export function CatalogScreen({
+export function CatalogManager({
   entries,
   saved,
   onCreate,
@@ -31,7 +31,7 @@ export function CatalogScreen({
   onRemove,
   title, singular, description, placeholder, normalize, fixedEntry,
   removalDescription, renamedMessage,
-}: CatalogScreenProps) {
+}: CatalogManagerProps) {
   const id = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const mobileInputRef = useRef<HTMLInputElement>(null)

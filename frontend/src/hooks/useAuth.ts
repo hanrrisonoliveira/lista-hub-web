@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { auth, AuthError, type AuthUser } from '../services/auth'
+import { clearOfflineData } from '../services/offlineData'
 
 export function useAuth(checkSession = true) {
   const [user, setUser] = useState<AuthUser | null>(null)
@@ -38,6 +39,7 @@ export function useAuth(checkSession = true) {
   }, [checkSession, retry])
 
   async function signIn(email: string, password: string, name?: string) {
+    await clearOfflineData()
     const user =
       name === undefined
         ? await auth.login(email, password)
@@ -51,6 +53,7 @@ export function useAuth(checkSession = true) {
 
   async function signOut() {
     await auth.logout()
+    await clearOfflineData()
     sessionChecked.current = true
     setUser(null)
   }

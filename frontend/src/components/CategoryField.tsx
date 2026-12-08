@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { defaultCategory } from '../services/categoryStorage'
+import { defaultCategory } from '../services/categoryNames'
 
 interface CategoryFieldProps {
   categories: string[]

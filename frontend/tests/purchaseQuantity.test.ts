@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { purchasedQuantity, purchaseDetail, purchaseExcess, budgetEstimate } from '../src/services/purchaseQuantity.ts'
+import { purchasedQuantity, purchaseDetail, purchaseExcess, budgetEstimate, listSummary } from '../src/services/purchaseQuantity.ts'
 
 const item = { id: 'arroz', name: 'Arroz', category: 'Mercearia', quantity: 2, price: 18.9, purchased: false }
 
@@ -45,4 +45,20 @@ test('somatório do excedente soma unidades extras sem descontar compras parciai
   assert.equal(excess.quantity, 3)
   assert.equal(Math.round(excess.amount * 100), 3890)
   assert.deepEqual(purchaseExcess([]), { quantity: 0, amount: 0 })
+})
+
+test('resume a lista pelos produtos ou pelo resumo do servidor quando eles não foram carregados', () => {
+  const list = {
+    id: 'lista', name: 'Mercado', category: 'Mercado', budget: 0, completedAt: null, archivedAt: null,
+    items: [
+      { id: '1', name: 'Arroz', category: 'Mercearia', quantity: 2, price: 10, purchased: true, purchasedQuantity: 2 },
+      { id: '2', name: 'Feijão', category: 'Mercearia', quantity: 3, price: 5, purchased: false, purchasedQuantity: 1 },
+    ],
+  }
+
+  assert.deepEqual(listSummary(list), { itemCount: 2, purchasedCount: 1, plannedTotal: 35, spentTotal: 25 })
+  const summary = { itemCount: 9, purchasedCount: 4, plannedTotal: 90, spentTotal: 40 }
+
+  assert.deepEqual(listSummary({ ...list, items: [], itemsLoaded: false, summary }), summary)
+  assert.deepEqual(listSummary({ ...list, itemsLoaded: true, summary }).itemCount, 2)
 })

@@ -14,7 +14,7 @@ const error = {
 };
 const list = {
   type: "object",
-  required: ["id", "name", "category", "budget", "completedAt", "archivedAt", "items"],
+  required: ["id", "name", "category", "budget", "completedAt", "archivedAt", "itemsLoaded", "summary", "items"],
   properties: {
     id: { type: "string", format: "uuid" },
     name: { type: "string", example: "Compras do mês" },
@@ -22,6 +22,20 @@ const list = {
     budget: { type: "number", example: 500 },
     completedAt: { type: "string", format: "date-time", nullable: true },
     archivedAt: { type: "string", format: "date-time", nullable: true },
+    itemsLoaded: {
+      type: "boolean",
+      description: "Falso nas listas finalizadas de GET /api/lists, que chegam com items vazio. Use GET /api/lists/:id para carregar os produtos.",
+    },
+    summary: {
+      type: "object",
+      required: ["itemCount", "purchasedCount", "plannedTotal", "spentTotal"],
+      properties: {
+        itemCount: { type: "integer", example: 12 },
+        purchasedCount: { type: "integer", example: 5 },
+        plannedTotal: { type: "number", example: 230.5, description: "Soma de quantidade × preço." },
+        spentTotal: { type: "number", example: 120, description: "Soma de quantidade comprada × preço." },
+      },
+    },
     items: {
       type: "array",
       items: {
@@ -148,7 +162,7 @@ export async function registerDocumentation(app: FastifyInstance) {
         title: "ListaHub API",
         version: "0.1.0",
         description:
-          "API de autenticação e listas de compras. Faça login ou cadastro pelo Try it out para receber o cookie HttpOnly de sessão. O navegador o envia automaticamente nas próximas requisições. Escritas exigem X-Requested-With: Listahub e uma origem permitida. Novas senhas têm 8 a 30 caracteres. O login aceita senhas anteriores de até 128 caracteres. Valores monetários aceitam até duas casas decimais. Erros seguem { error: { code, message } }.",
+          "API de autenticação e listas de compras. Faça login ou cadastro pelo Try it out para receber o cookie HttpOnly de sessão. O navegador o envia automaticamente nas próximas requisições. Escritas exigem X-Requested-With: Listahub e uma origem permitida. Novas senhas têm 8 a 64 caracteres. O login aceita senhas anteriores de até 128 caracteres. Valores monetários aceitam até duas casas decimais. Erros seguem { error: { code, message } }.",
       },
       servers: [{ url: "/", description: "Servidor atual" }],
       tags: [{ name: "Autenticação" }, { name: "Listas" }, { name: "Planejamento" }, { name: "Saúde" }],

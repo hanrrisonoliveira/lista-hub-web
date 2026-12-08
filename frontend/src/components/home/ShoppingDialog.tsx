@@ -5,7 +5,7 @@ import { MoneyInput } from '../MoneyInput'
 import { CategoryField } from '../CategoryField'
 import { ListCategoryField } from '../ListCategoryField'
 import { BrandFields } from '../BrandFields'
-import { resolveProductBrands } from '../../services/brandStorage'
+import { resolveProductBrands } from '../../services/brandNames'
 import type { ShoppingItem } from '../../types/shopping'
 import { purchasedQuantity } from '../../services/purchaseQuantity'
 

@@ -6,12 +6,22 @@ import App from './App'
 import { sanitizeAnalyticsEvent } from './services/analytics'
 import { parseRecoveryRoute } from './services/passwordRecovery'
 import { homeRoutes } from './services/homeRoutes'
+import { registerServiceWorker } from './services/offlineData'
 import './styles/global.css'
 
 const root = document.getElementById('root')
 
 if (!root) {
   throw new Error('Elemento raiz da aplicação não encontrado.')
+}
+
+// Brands, categories and the monthly template now live on the server. Remove
+// the copies older versions kept in this browser, even after logout.
+try {
+  for (const key of ['listahub.brands.v1', 'listahub.categories.v1', 'listahub.monthly-template.v1'])
+    localStorage.removeItem(key)
+} catch {
+  // Storage may be blocked; there is nothing to clean up then.
 }
 
 // Preserve links sent before BrowserRouter was introduced.
@@ -26,6 +36,8 @@ if (legacyRecovery) {
 } else if (legacyPath.startsWith('/') && matchRoutes([...homeRoutes], legacyPath)) {
   window.history.replaceState(null, '', legacyPath)
 }
+
+registerServiceWorker()
 
 createRoot(root).render(
   <StrictMode>

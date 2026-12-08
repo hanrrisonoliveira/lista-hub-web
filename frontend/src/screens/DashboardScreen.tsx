@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Icon } from '../components/Icon'
-import { DashboardSkeleton } from '../components/DashboardSkeleton'
+import { DashboardSkeleton } from '../components/dashboard/DashboardSkeleton'
 import { ShoppingListCards } from '../components/ShoppingListCards'
 import { MobileAddButton } from '../components/MobileAddButton'
 import { SummaryCard } from '../components/SummaryCard'

@@ -1,14 +1,18 @@
 import type { FastifyInstance } from "fastify";
+import { waitUntil } from "@vercel/functions";
 import { buildApp } from "./build-app.mjs";
 import { loadConfig } from "./config.mjs";
 
 const config = loadConfig();
 
 // Vercel Functions cannot keep the recovery queue timer running reliably.
-// Process the PostgreSQL queue with an external worker instead.
-if (process.env.VERCEL === "1") config.recoveryWorkerEnabled = false;
+// Each recovery request processes the queue with waitUntil, and Vercel Cron
+// calls /api/internal/recovery-emails to retry failed deliveries.
+const onVercel = process.env.VERCEL === "1";
 
-const app: FastifyInstance = await buildApp(config);
+if (onVercel) config.recoveryWorkerEnabled = false;
+
+const app: FastifyInstance = await buildApp(config, undefined, true, undefined, onVercel ? waitUntil : undefined);
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {

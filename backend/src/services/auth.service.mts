@@ -19,6 +19,10 @@ export const publicUser = {
 } as const;
 export const tokenHash = (token: string) =>
   createHash("sha256").update(token).digest("hex");
+export const loginLimits = { perOrigin: 10, perAccount: 50 } as const;
+export const passwordLength = { min: 8, max: 64 } as const;
+// Refresh lastSeenAt at most once per minute so reads do not write every time.
+const touchIntervalMs = 60000;
 
 export class AuthService {
   private readonly dummyHash = hashPassword(randomBytes(32).toString("hex"));
@@ -29,20 +33,30 @@ export class AuthService {
     private readonly maxSessions = 5,
   ) {}
 
-  private async throttleLogin(email: string) {
-    const key = tokenHash(email.trim().toLowerCase());
-
-    // Database time and one atomic upsert prevent bypass across processes/IPs.
-    await this.db.$executeRaw`DELETE FROM "LoginThrottle" WHERE "expiresAt" <= CURRENT_TIMESTAMP`;
+  private async countLoginAttempt(key: string, maximum: number) {
+    // Database time and one atomic upsert prevent bypass across processes.
     const [attempt] = await this.db.$queryRaw<{ attempts: number }[]>`
       INSERT INTO "LoginThrottle" ("key", "attempts", "expiresAt")
       VALUES (${key}, 1, CURRENT_TIMESTAMP + INTERVAL '15 minutes')
       ON CONFLICT ("key") DO UPDATE SET
-        "attempts" = CASE WHEN "LoginThrottle"."expiresAt" <= CURRENT_TIMESTAMP THEN 1 ELSE LEAST("LoginThrottle"."attempts" + 1, 11) END,
+        "attempts" = CASE WHEN "LoginThrottle"."expiresAt" <= CURRENT_TIMESTAMP THEN 1 ELSE LEAST("LoginThrottle"."attempts" + 1, ${maximum + 1}::int) END,
         "expiresAt" = CASE WHEN "LoginThrottle"."expiresAt" <= CURRENT_TIMESTAMP THEN CURRENT_TIMESTAMP + INTERVAL '15 minutes' ELSE "LoginThrottle"."expiresAt" END
       RETURNING "attempts"`;
 
-    if (attempt.attempts > 10)
+    return attempt.attempts > maximum;
+  }
+
+  private async throttleLogin(email: string, ip: string) {
+    const normalized = email.trim().toLowerCase();
+
+    await this.db.$executeRaw`DELETE FROM "LoginThrottle" WHERE "expiresAt" <= CURRENT_TIMESTAMP`;
+    // A strict limit per e-mail and IP stops guessing from one origin without
+    // letting a stranger lock the owner out. The looser per-account limit
+    // still caps guessing distributed across many IPs.
+    const fromOrigin = await this.countLoginAttempt(tokenHash(`${normalized}|${ip}`), loginLimits.perOrigin);
+    const perAccount = await this.countLoginAttempt(tokenHash(normalized), loginLimits.perAccount);
+
+    if (fromOrigin || perAccount)
       throw new AppError(429, "RATE_LIMITED", "Muitas tentativas. Aguarde e tente novamente.");
   }
 
@@ -94,8 +108,8 @@ export class AuthService {
     }
   }
 
-  async login(input: LoginInput) {
-    await this.throttleLogin(input.email);
+  async login(input: LoginInput, ip = "unknown") {
+    await this.throttleLogin(input.email, ip);
     const user = await this.db.user.findUnique({
       where: { email: input.email.trim().toLowerCase() },
     });
@@ -150,28 +164,33 @@ export class AuthService {
     if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token))
       throw new AppError(401, "UNAUTHORIZED", "Faça login para continuar.");
     const now = new Date();
-    // The conditional write cannot revive an idle/expired or revoked session.
-    const touched = await this.db.session.updateMany({
-      where: { tokenHash: tokenHash(token), expiresAt: { gt: now }, lastSeenAt: { gt: new Date(now.getTime() - this.idleMinutes * 60000) } },
-      data: { lastSeenAt: now },
-    });
-
-    if (!touched.count)
-      throw new AppError(401, "UNAUTHORIZED", "Sessão inválida ou expirada.");
+    const hash = tokenHash(token);
+    const idleCutoff = new Date(now.getTime() - this.idleMinutes * 60000);
+    const invalid = () => new AppError(401, "UNAUTHORIZED", "Sessão inválida ou expirada.");
     const session = await this.db.session.findUnique({
-      where: { tokenHash: tokenHash(token) },
+      where: { tokenHash: hash },
       include: { user: { select: publicUser } },
     });
 
-    if (!session || session.expiresAt <= new Date())
-      throw new AppError(401, "UNAUTHORIZED", "Sessão inválida ou expirada.");
+    if (!session || session.expiresAt <= now || session.lastSeenAt <= idleCutoff)
+      throw invalid();
+
+    if (now.getTime() - session.lastSeenAt.getTime() >= Math.min(touchIntervalMs, this.idleMinutes * 30000)) {
+      // The conditional write cannot revive an idle/expired or revoked session.
+      const touched = await this.db.session.updateMany({
+        where: { tokenHash: hash, expiresAt: { gt: now }, lastSeenAt: { gt: idleCutoff } },
+        data: { lastSeenAt: now },
+      });
+
+      if (!touched.count) throw invalid();
+    }
 
     return session.user;
   }
 
   async changePassword(userId: string, token: string, currentPassword: string, password: string) {
-    if (password.length < 8 || password.length > 30)
-      throw new AppError(400, "VALIDATION_ERROR", "A senha deve ter de 8 a 30 caracteres.");
+    if (password.length < passwordLength.min || password.length > passwordLength.max)
+      throw new AppError(400, "VALIDATION_ERROR", `A senha deve ter de ${passwordLength.min} a ${passwordLength.max} caracteres.`);
     const user = await this.db.user.findUnique({ where: { id: userId } });
 
     if (!user || !await verifyPassword(currentPassword, user.passwordHash))

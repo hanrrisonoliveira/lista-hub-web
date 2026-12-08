@@ -8,7 +8,7 @@ export default [
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["**/*.{js,ts,mts}"],
+    files: ["**/*.{js,mjs,ts,mts}"],
     languageOptions: { globals: globals.node },
     plugins: { "@stylistic": stylistic },
     rules: {

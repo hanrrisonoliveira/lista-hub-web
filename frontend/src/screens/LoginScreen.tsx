@@ -143,7 +143,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
                     type={visible ? 'text' : 'password'}
                     required
                     minLength={register ? 8 : 1}
-                    maxLength={register ? 30 : 128}
+                    maxLength={register ? 64 : 128}
                     autoComplete="off"
                     aria-describedby={register ? 'password-help' : undefined}
                     className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-4 pr-24 text-base"

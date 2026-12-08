@@ -27,13 +27,31 @@ const include = {
 };
 
 type StoredList = Prisma.ShoppingListGetPayload<{ include: typeof include }>;
-const present = (list: StoredList) => ({
+export interface ListSummary {
+  itemCount: number;
+  purchasedCount: number;
+  plannedTotal: number;
+  spentTotal: number;
+}
+const emptySummary: ListSummary = { itemCount: 0, purchasedCount: 0, plannedTotal: 0, spentTotal: 0 };
+const cents = (value: number) => Math.round(value * 100) / 100;
+const summarize = (items: StoredList["items"]): ListSummary => ({
+  itemCount: items.length,
+  purchasedCount: items.filter((item) => item.purchased).length,
+  plannedTotal: cents(items.reduce((sum, item) => sum + item.quantity * Number(item.price), 0)),
+  spentTotal: cents(items.reduce((sum, item) => sum + item.purchasedQuantity * Number(item.price), 0)),
+});
+// Closed lists (the history) are sent without items: only the summary is
+// needed for the cards, and GET /api/lists/:id loads the items on demand.
+const present = (list: StoredList, summary?: ListSummary) => ({
   id: list.id,
   name: list.name,
   category: list.category,
   budget: Number(list.budget),
   completedAt: list.completedAt?.toISOString() ?? null,
   archivedAt: list.archivedAt?.toISOString() ?? null,
+  itemsLoaded: summary === undefined,
+  summary: summary ?? summarize(list.items),
   items: list.items.map(
     ({
       id,
@@ -144,13 +162,29 @@ export class ListsService {
     });
   }
   async all(userId: string) {
-    return (
-      await this.db.shoppingList.findMany({
+    return this.db.$transaction(async (tx) => {
+      const lists = await tx.shoppingList.findMany({
         where: { userId },
-        include,
+        include: { items: { ...include.items, where: { list: { completedAt: null } } } },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      })
-    ).map(present);
+      });
+      const totals = await tx.$queryRaw<{ listId: string; itemCount: number; purchasedCount: number; plannedTotal: Prisma.Decimal; spentTotal: Prisma.Decimal }[]>`
+        SELECT i."listId", count(*)::int AS "itemCount",
+          (count(*) FILTER (WHERE i.purchased))::int AS "purchasedCount",
+          COALESCE(sum(i.quantity * i.price), 0) AS "plannedTotal",
+          COALESCE(sum(i."purchasedQuantity" * i.price), 0) AS "spentTotal"
+        FROM "ShoppingItem" i JOIN "ShoppingList" l ON l.id = i."listId"
+        WHERE l."userId" = ${userId}::uuid AND l."completedAt" IS NOT NULL
+        GROUP BY i."listId"`;
+      const summaries = new Map(totals.map((row) => [row.listId, {
+        itemCount: row.itemCount,
+        purchasedCount: row.purchasedCount,
+        plannedTotal: Number(row.plannedTotal),
+        spentTotal: Number(row.spentTotal),
+      }]));
+
+      return lists.map((list) => list.completedAt ? present(list, summaries.get(list.id) ?? emptySummary) : present(list));
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
   }
   async get(userId: string, id: string) {
     const list = await this.db.shoppingList.findFirst({

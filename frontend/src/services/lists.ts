@@ -12,6 +12,7 @@ export const listsApi = {
   transition: (id: string, action: ListAction) =>
     request<{ list: ShoppingList }>(`/${id}/${action}`, 'POST'),
   all: () => request<{ lists: ShoppingList[] }>(),
+  get: (id: string) => request<{ list: ShoppingList }>(`/${id}`),
   create: (name: string, items: Omit<ItemInput, 'purchased' | 'purchasedQuantity'>[] = [], category?: string) =>
     request<{ list: ShoppingList }>('', 'POST', { name, items, ...(category?.trim() ? { category } : {}) }),
   update: (id: string, data: Partial<Pick<ShoppingList, 'name' | 'category' | 'budget'>>) =>

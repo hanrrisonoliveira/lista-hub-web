@@ -8,7 +8,12 @@ import type {
   RegisterInput,
 } from "../services/auth.service.mjs";
 
-export function authController(service: AuthService, config: Config, recovery: PasswordRecoveryService) {
+export function authController(
+  service: AuthService,
+  config: Config,
+  recovery: PasswordRecoveryService,
+  afterRecoveryRequest?: () => void,
+) {
   const cookieOptions = {
     httpOnly: true,
     secure: config.nodeEnv === "production",
@@ -38,7 +43,11 @@ export function authController(service: AuthService, config: Config, recovery: P
       return respond(reply, result, 200);
     },
     async forgotPassword(request: FastifyRequest<{ Body: { email: string } }>, reply: FastifyReply) {
-      return reply.code(202).send(await recovery.request(request.body.email));
+      const result = await recovery.request(request.body.email);
+
+      afterRecoveryRequest?.();
+
+      return reply.code(202).send(result);
     },
     async resetPassword(request: FastifyRequest<{ Body: { token: string; password: string } }>, reply: FastifyReply) {
       await recovery.reset(request.body.token, request.body.password);
@@ -61,7 +70,7 @@ export function authController(service: AuthService, config: Config, recovery: P
       request: FastifyRequest<{ Body: LoginInput }>,
       reply: FastifyReply,
     ) {
-      const result = await service.login(request.body);
+      const result = await service.login(request.body, request.ip);
 
       request.log.info({ event: "login_success", userId: result.user.id }, "Sessão criada");
 

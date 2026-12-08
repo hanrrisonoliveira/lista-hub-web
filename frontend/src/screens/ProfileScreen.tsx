@@ -61,14 +61,14 @@ export function ProfileScreen({ user }: { user: AuthUser }) {
       </section>
       <section className="surface-panel p-5 sm:p-7" aria-labelledby="change-password-title">
         <h2 id="change-password-title" className="text-xl font-bold">Alterar senha</h2>
-        <p id="profile-password-help" className="mt-2 text-sm leading-6 text-slate-600">Use de 8 a 30 caracteres. Ao salvar, os outros acessos à sua conta serão encerrados. Você continuará conectado aqui.</p>
+        <p id="profile-password-help" className="mt-2 text-sm leading-6 text-slate-600">Use de 8 a 64 caracteres. Ao salvar, os outros acessos à sua conta serão encerrados. Você continuará conectado aqui.</p>
         <form noValidate onSubmit={submit} className="mt-6 space-y-5" aria-busy={pending}>
           <input type="hidden" name="username" autoComplete="username" value={user.email} />
           <fieldset disabled={pending} className="space-y-5 disabled:opacity-70">
             {([
               ['currentPassword', 'Senha atual', 'current-password', 1, 128],
-              ['password', 'Nova senha', 'new-password', 8, 30],
-              ['confirmation', 'Confirmar nova senha', 'new-password', 8, 30],
+              ['password', 'Nova senha', 'new-password', 8, 64],
+              ['confirmation', 'Confirmar nova senha', 'new-password', 8, 64],
             ] as const).map(([name, label, autoComplete, minLength, maxLength]) => (
               <div key={name}>
                 <label htmlFor={`profile-${name}`} className="block text-sm font-semibold">{label}</label>

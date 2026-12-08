@@ -11,19 +11,19 @@ geral e limpam a seleção. Os produtos e o orçamento individual aparecem apena
 ao abrir uma lista.
 
 Layout responsivo com seleção de listas, resumo de produtos, busca, filtros,
-progresso da compra e orçamento. As ações de criar lista, adicionar produto,
-marcar como comprado e definir orçamento funcionam em memória. Recarregar
-a página descarta esses dados; ainda não há integração com o backend.
+progresso da compra e orçamento. Listas, produtos e orçamento são salvos pela
+API do backend. Marcar um produto como comprado atualiza a tela na hora e envia
+as alterações em ordem; se o servidor recusar, a lista volta ao estado salvo.
+Listas finalizadas e arquivadas chegam só com totais e carregam os produtos ao
+serem abertas.
 
 O menu **Lista padrão mensal** permite definir um modelo de produtos recorrentes,
-editar quantidades e preços e remover produtos. O modelo é salvo no navegador
-com `localStorage`. Se o armazenamento estiver indisponível, a tela informa que
-os dados estarão disponíveis apenas na sessão. O modelo não sincroniza entre
-dispositivos.
+editar quantidades e preços e remover produtos. O modelo, as categorias e as
+marcas são salvos na conta pela API e sincronizam entre dispositivos. Cópias
+antigas desses dados no `localStorage` são apagadas ao abrir o app.
 
 A ação **Criar compra a partir do modelo** gera uma lista independente, com todos
-os produtos pendentes. As compras geradas continuam temporárias em memória;
-alterar uma compra não altera o modelo mensal.
+os produtos pendentes. Alterar uma compra não altera o modelo mensal.
 
 Os controles possuem rótulos acessíveis e foco visível. Há um link para pular
 ao conteúdo, avisos para leitores de tela e diálogos nativos com fechamento
@@ -91,9 +91,8 @@ integrações específicas da plataforma devem ficar isoladas nos serviços.
 
 A migração poderá reaproveitar essa lógica e os tipos. As telas, os componentes
 HTML, os estilos Tailwind e a inicialização web precisarão ser adaptados para
-os componentes e APIs do React Native. A estrutura atual não inclui roteamento,
-autenticação ou persistência de compras no backend. O armazenamento do modelo
-mensal está isolado em `services/monthlyTemplateStorage.ts` e deve ser adaptado
-ao armazenamento da plataforma nativa. A geração de identificadores usa
+os componentes e APIs do React Native. O cache offline (`services/offlineData.ts`
+e `public/sw.js`) é específico da web e precisa de um equivalente nativo. A
+geração de identificadores usa
 `crypto.randomUUID()` e também deve ser adaptada caso a plataforma alvo não
 ofereça essa API.

@@ -1,31 +1,43 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Toast } from '../components/Toast'
-import { ScreenLoadingSkeleton } from '../components/ScreenLoadingSkeleton'
+import { ScreenLoadingSkeleton } from '../components/home/ScreenLoadingSkeleton'
 import { useHomeRoute } from '../hooks/useHomeRoute'
-import { DeleteListDialog } from '../components/DeleteListDialog'
+import { DeleteListDialog } from '../components/home/DeleteListDialog'
 import type { ListAction } from '../services/listLifecycle'
 import { getListCategories } from '../services/listCategories'
 import { ResponsiveNavigation } from '../components/home/ResponsiveNavigation'
+import { HomeHeader, screenTitle } from '../components/home/HomeHeader'
 import { ShoppingDialog } from '../components/home/ShoppingDialog'
 import type { DialogMode } from '../components/home/ShoppingDialog'
 import { useShoppingLists } from '../hooks/useShoppingLists'
 import { usePlanning } from '../hooks/usePlanning'
-import { mergeBrands, normalizeBrand, renameBrand } from '../services/brandStorage'
-import { BrandsScreen } from './BrandsScreen'
+import { mergeBrands, normalizeBrand, renameBrand } from '../services/brandNames'
 import {
   defaultCategory,
   mergeCategories,
   normalizeCategory,
   renameCategory,
-} from '../services/categoryStorage'
-import { CategoriesScreen } from './CategoriesScreen'
-import { ListCategoriesScreen } from './ListCategoriesScreen'
-import { MonthlyTemplateScreen } from './MonthlyTemplateScreen'
+} from '../services/categoryNames'
 import { DashboardScreen } from './DashboardScreen'
-import { ListsHistoryScreen } from './ListsHistoryScreen'
 import { ShoppingListScreen } from './ShoppingListScreen'
-import { ProfileScreen } from './ProfileScreen'
 import type { AuthUser } from '../services/auth'
+
+// Screens outside the main flow load on first visit, keeping the first download small.
+const BrandsScreen = lazy(() => import('./BrandsScreen').then((m) => ({ default: m.BrandsScreen })))
+const CategoriesScreen = lazy(() => import('./CategoriesScreen').then((m) => ({ default: m.CategoriesScreen })))
+const ListCategoriesScreen = lazy(() => import('./ListCategoriesScreen').then((m) => ({ default: m.ListCategoriesScreen })))
+const MonthlyTemplateScreen = lazy(() => import('./MonthlyTemplateScreen').then((m) => ({ default: m.MonthlyTemplateScreen })))
+const ListsHistoryScreen = lazy(() => import('./ListsHistoryScreen').then((m) => ({ default: m.ListsHistoryScreen })))
+const ProfileScreen = lazy(() => import('./ProfileScreen').then((m) => ({ default: m.ProfileScreen })))
+
+function ScreenFallback() {
+  return (
+    <div className="flex min-h-40 items-center justify-center" role="status">
+      <span className="size-8 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" aria-hidden="true" />
+      <span className="sr-only">Carregando…</span>
+    </div>
+  )
+}
 
 type HomeScreenProps = {
   user: AuthUser
@@ -252,51 +264,13 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
         }}
       />
       <div className="min-w-0">
-        <header className="flex min-h-20 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:px-8 xl:px-10">
-          <p className="hidden text-sm text-slate-500 sm:block">
-            Meu espaço{' '}
-            <span className="mx-2 text-slate-300" aria-hidden="true">
-              /
-            </span>{' '}
-            <span className="font-medium text-slate-800">
-              {view === 'profile' ? 'Meu perfil' : isTemplate
-                ? 'Lista padrão mensal'
-                : view === 'brands'
-                  ? 'Marcas de produtos'
-                  : view === 'list-categories' ? 'Categorias de listas'
-                    : view === 'categories'
-                      ? 'Categorias de produtos'
-                      : view === 'dashboard'
-                        ? 'Visão geral'
-                        : view === 'completed' ? 'Listas finalizadas'
-                          : view === 'archived' ? 'Listas arquivadas'
-                            : selectedList?.name}
-            </span>
-          </p>
-          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:ml-auto">
-            <span className="inline-flex min-w-0 max-w-full items-center gap-3 text-sm font-medium text-slate-700">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-800" aria-hidden="true">
-                {userName.trim().charAt(0).toLocaleUpperCase('pt-BR')}
-              </span>
-              <span className="min-w-0 [overflow-wrap:anywhere]">
-                Olá, {userName}
-              </span>
-            </span>
-            <button
-              type="button"
-              disabled={leaving}
-              onClick={onSignOut}
-              className="min-h-11 shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-wait disabled:opacity-60"
-            >
-              {leaving ? 'Saindo…' : 'Sair'}
-            </button>
-            {logoutError && (
-              <p role="alert" className="page-feedback w-full text-sm text-red-700">
-                {logoutError}
-              </p>
-            )}
-          </div>
-        </header>
+        <HomeHeader
+          title={screenTitle(view, selectedList?.name)}
+          userName={userName}
+          leaving={leaving}
+          logoutError={logoutError}
+          onSignOut={onSignOut}
+        />
         <main
           key={screenKey}
           id="main-content"
@@ -305,151 +279,155 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
         >
           <p role="status" className="sr-only">{loading ? 'Carregando suas listas…' : ''}</p>
           <fieldset disabled={view !== 'profile' && (loading || busy || Boolean(planning.loadingError))} className="min-w-0 border-0 p-0">
-            {view === 'profile' ? <ProfileScreen user={user} /> : view === 'completed' || view === 'archived' ? (
-              <ListsHistoryScreen
-                status={view}
-                lists={lists}
-                loading={loading && !hasLoaded}
-                busy={busy}
-                onOpenList={selectList}
-                onDeleteList={setDeleteId}
-                onListAction={changeListStatus}
-                onBack={() => navigate({ view: 'dashboard' })}
-              />
-            ) : loading && !hasLoaded && view !== 'dashboard' ? (
-              <ScreenLoadingSkeleton view={view} />
-            ) : view === 'list-categories' ? (
-              <ListCategoriesScreen
-                categories={planning.listCategories}
-                saved={!planning.loadingError}
-                onCreate={planning.createListCategory}
-                onRename={async (current, name) => {
-                  try {
-                    await planning.changeListCategory(current, name)
+            <Suspense fallback={<ScreenFallback />}>
+              {view === 'profile' ? <ProfileScreen user={user} /> : view === 'completed' || view === 'archived' ? (
+                <ListsHistoryScreen
+                  status={view}
+                  lists={lists}
+                  loading={loading && !hasLoaded}
+                  busy={busy}
+                  onOpenList={selectList}
+                  onDeleteList={setDeleteId}
+                  onListAction={changeListStatus}
+                  onBack={() => navigate({ view: 'dashboard' })}
+                />
+              ) : loading && !hasLoaded && view !== 'dashboard' ? (
+                <ScreenLoadingSkeleton view={view} />
+              ) : view === 'list-categories' ? (
+                <ListCategoriesScreen
+                  categories={planning.listCategories}
+                  saved={!planning.loadingError}
+                  onCreate={planning.createListCategory}
+                  onRename={async (current, name) => {
+                    try {
+                      await planning.changeListCategory(current, name)
+                      reload()
+
+                      return null
+                    } catch (error) {
+                      return error instanceof Error ? error.message : 'Não foi possível editar a categoria da lista.'
+                    }
+                  }}
+                  onRemove={async (name) => {
+                    await planning.changeListCategory(name)
                     reload()
+                  }}
+                />
+              ) : view === 'brands' ? (
+                <BrandsScreen
+                  brands={brands}
+                  saved={brandStore.saved}
+                  onCreate={(name) => planning.create('brands', name)}
+                  onRename={async (current, name) => {
+                    try {
+                      renameBrand(brands, current, name)
+                      await planning.change('brands', current, normalizeBrand(name))
+                      reload()
 
-                    return null
-                  } catch (error) {
-                    return error instanceof Error ? error.message : 'Não foi possível editar a categoria da lista.'
-                  }
-                }}
-                onRemove={async (name) => {
-                  await planning.changeListCategory(name)
-                  reload()
-                }}
-              />
-            ) : view === 'brands' ? (
-              <BrandsScreen
-                brands={brands}
-                saved={brandStore.saved}
-                onCreate={(name) => planning.create('brands', name)}
-                onRename={async (current, name) => {
-                  try {
-                    renameBrand(brands, current, name)
-                    await planning.change('brands', current, normalizeBrand(name))
+                      return null
+                    } catch (error) {
+                      return error instanceof Error
+                        ? error.message
+                        : 'Não foi possível editar a marca.'
+                    }
+                  }}
+                  onRemove={async (name) => {
+                    await planning.change('brands', name)
                     reload()
+                  }}
+                />
+              ) : view === 'categories' ? (
+                <CategoriesScreen
+                  categories={categories}
+                  saved={categoryStore.saved}
+                  onCreate={(name) => planning.create('categories', name)}
+                  onRename={async (current, name) => {
+                    try {
+                      renameCategory(categories, current, name)
+                      const next = normalizeCategory(name)
 
-                    return null
-                  } catch (error) {
-                    return error instanceof Error
-                      ? error.message
-                      : 'Não foi possível editar a marca.'
-                  }
-                }}
-                onRemove={async (name) => {
-                  await planning.change('brands', name)
-                  reload()
-                }}
-              />
-            ) : view === 'categories' ? (
-              <CategoriesScreen
-                categories={categories}
-                saved={categoryStore.saved}
-                onCreate={(name) => planning.create('categories', name)}
-                onRename={async (current, name) => {
-                  try {
-                    renameCategory(categories, current, name)
-                    const next = normalizeCategory(name)
+                      await planning.change('categories', current, next)
+                      reload()
 
-                    await planning.change('categories', current, next)
+                      return null
+                    } catch (error) {
+                      return error instanceof Error
+                        ? error.message
+                        : 'Não foi possível editar a categoria.'
+                    }
+                  }}
+                  onRemove={async (category) => {
+                    if (category === defaultCategory) return
+                    await planning.change('categories', category)
                     reload()
+                  }}
+                />
+              ) : view === 'dashboard' ? (
+                <DashboardScreen
+                  busy={busy}
+                  initialLoading={loading && !hasLoaded}
+                  lists={lists}
+                  onListAction={changeListStatus}
+                  templateCount={monthly.template.items.length}
+                  onOpenList={selectList}
+                  onCreateList={() => setDialog('list')}
+                  onDeleteList={setDeleteId}
+                  onOpenTemplate={() => {
+                    navigate({ view: 'template' })
+                  }}
+                />
+              ) : isTemplate ? (
+                <MonthlyTemplateScreen
+                  listCategories={listCategories}
+                  template={monthly.template}
+                  saved={monthly.saved}
+                  categories={categories}
+                  categoriesSaved={categoryStore.saved}
+                  brands={brands}
+                  brandsSaved={brandStore.saved}
+                  onSaveItem={monthly.saveItem}
+                  onSuccess={setSuccessMessage}
+                  onRemoveItem={monthly.removeItem}
+                  onGenerate={async (name, category) => {
+                    const id = await createFromTemplate(monthly.template, name, category)
 
-                    return null
-                  } catch (error) {
-                    return error instanceof Error
-                      ? error.message
-                      : 'Não foi possível editar a categoria.'
-                  }
-                }}
-                onRemove={async (category) => {
-                  if (category === defaultCategory) return
-                  await planning.change('categories', category)
-                  reload()
-                }}
-              />
-            ) : view === 'dashboard' ? (
-              <DashboardScreen
-                busy={busy}
-                initialLoading={loading && !hasLoaded}
-                lists={lists}
-                onListAction={changeListStatus}
-                templateCount={monthly.template.items.length}
-                onOpenList={selectList}
-                onCreateList={() => setDialog('list')}
-                onDeleteList={setDeleteId}
-                onOpenTemplate={() => {
-                  navigate({ view: 'template' })
-                }}
-              />
-            ) : isTemplate ? (
-              <MonthlyTemplateScreen
-                listCategories={listCategories}
-                template={monthly.template}
-                saved={monthly.saved}
-                categories={categories}
-                categoriesSaved={categoryStore.saved}
-                brands={brands}
-                brandsSaved={brandStore.saved}
-                onSaveItem={monthly.saveItem}
-                onSuccess={setSuccessMessage}
-                onRemoveItem={monthly.removeItem}
-                onGenerate={async (name, category) => {
-                  const id = await createFromTemplate(monthly.template, name, category)
+                    selectList(id)
+                    setSuccessMessage(`Lista ${name} criada a partir do modelo mensal.`)
+                  }}
+                />
+              ) : selectedList?.itemsLoaded === false ? (
+                <ScreenLoadingSkeleton view="list" />
+              ) : selectedList ? (
+                <ShoppingListScreen
+                  key={selectedList.id}
+                  selectedList={selectedList}
+                  busy={busy}
+                  onListAction={changeListStatus}
+                  onOpenDialog={setDialog}
+                  onDeleteList={setDeleteId}
+                  onEditItem={(id) => {
+                    setEditingItemId(id)
+                    setDialog('edit-item')
+                  }}
+                  onEditPurchase={(id) => {
+                    setEditingItemId(id)
+                    setDialog('purchase')
+                  }}
+                  onBack={() => {
+                    navigate({ view: 'dashboard' })
+                  }}
+                  onAnnounce={setAnnouncement}
+                  toggleItem={toggleItem}
+                  removeItem={async (id) => {
+                    const item = selectedList.items.find((product) => product.id === id)
 
-                  selectList(id)
-                  setSuccessMessage(`Lista ${name} criada a partir do modelo mensal.`)
-                }}
-              />
-            ) : selectedList ? (
-              <ShoppingListScreen
-                key={selectedList.id}
-                selectedList={selectedList}
-                busy={busy}
-                onListAction={changeListStatus}
-                onOpenDialog={setDialog}
-                onDeleteList={setDeleteId}
-                onEditItem={(id) => {
-                  setEditingItemId(id)
-                  setDialog('edit-item')
-                }}
-                onEditPurchase={(id) => {
-                  setEditingItemId(id)
-                  setDialog('purchase')
-                }}
-                onBack={() => {
-                  navigate({ view: 'dashboard' })
-                }}
-                onAnnounce={setAnnouncement}
-                toggleItem={toggleItem}
-                removeItem={async (id) => {
-                  const item = selectedList.items.find((product) => product.id === id)
-
-                  await removeItem(id)
-                  setSuccessMessage(`${item?.name ?? 'Produto'} removido da lista.`)
-                }}
-                applyAlternativeBrand={applyAlternativeBrand}
-              />
-            ) : null}
+                    await removeItem(id)
+                    setSuccessMessage(`${item?.name ?? 'Produto'} removido da lista.`)
+                  }}
+                  applyAlternativeBrand={applyAlternativeBrand}
+                />
+              ) : null}
+            </Suspense>
           </fieldset>
           <footer className="mt-8 flex flex-wrap justify-between gap-3 text-xs text-slate-500">
             <p>Feito para deixar sua rotina mais leve.</p>

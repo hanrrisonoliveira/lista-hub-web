@@ -20,12 +20,17 @@ import { createRecoveryMailer, type RecoveryMailer } from "./services/email.serv
 import { PasswordRecoveryService } from "./services/password-recovery.service.mjs";
 import { securityLogger } from "./middlewares/security-logger.mjs";
 import { requestRateStore } from "./services/request-rate-store.mjs";
+import { internalRoutes } from "./routes/internal.routes.mjs";
+
+// Keeps a task alive after the response on platforms that freeze idle functions.
+export type BackgroundRunner = (task: Promise<unknown>) => void;
 
 export async function buildApp(
   config: Config,
   database?: PrismaClient,
   logger = true,
   recoveryMailer?: RecoveryMailer,
+  runInBackground?: BackgroundRunner,
 ) {
   const db = database ?? createDatabase(config.databaseUrl);
   const app = Fastify({
@@ -107,7 +112,15 @@ export async function buildApp(
     });
   }
 
-  authRoutes(app, auth, config, recovery);
+  // Without the timer worker, send queued recovery e-mails right after the
+  // response. The response never waits for SMTP, so timing cannot reveal accounts.
+  const afterRecoveryRequest = mailer && runInBackground && config.recoveryWorkerEnabled === false
+    ? () => runInBackground(recovery.processEmails(() => app.log.warn({ event: "recovery_email_failed" }, "Envio de recuperação será repetido"))
+      .catch(() => app.log.error({ event: "recovery_worker_failed" }, "Falha na fila de recuperação")))
+    : undefined;
+
+  authRoutes(app, auth, config, recovery, afterRecoveryRequest);
+  if (config.cronSecret) internalRoutes(app, recovery, config.cronSecret);
   await listsRoutes(app, new ListsService(db, config.accountLimits), auth);
   await planningRoutes(app, new PlanningService(db, config.accountLimits), auth);
   await listCategoriesRoutes(app, new ListCategoriesService(db), auth);

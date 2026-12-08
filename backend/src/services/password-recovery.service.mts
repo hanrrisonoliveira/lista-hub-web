@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import type { PrismaClient } from "@prisma/client";
 import { AppError } from "../middlewares/error-handler.mjs";
-import { tokenHash } from "./auth.service.mjs";
+import { passwordLength, tokenHash } from "./auth.service.mjs";
 import { hashPassword, replacePassword } from "./password.service.mjs";
 import type { RecoveryMailer } from "./email.service.mjs";
 
@@ -49,8 +49,8 @@ export class PasswordRecoveryService {
 
   async reset(token: string, password: string) {
     if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw invalidToken();
-    if (password.length < 8 || password.length > 30)
-      throw new AppError(400, "VALIDATION_ERROR", "A senha deve ter de 8 a 30 caracteres.");
+    if (password.length < passwordLength.min || password.length > passwordLength.max)
+      throw new AppError(400, "VALIDATION_ERROR", `A senha deve ter de ${passwordLength.min} a ${passwordLength.max} caracteres.`);
     const hash = tokenHash(token);
     const passwordHash = await hashPassword(password);
 

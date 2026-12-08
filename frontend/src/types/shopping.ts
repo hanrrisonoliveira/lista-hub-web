@@ -10,6 +10,13 @@ export interface ShoppingItem {
   purchasedQuantity?: number
 }
 
+export interface ListSummary {
+  itemCount: number
+  purchasedCount: number
+  plannedTotal: number
+  spentTotal: number
+}
+
 export interface ShoppingList {
   id: string
   name: string
@@ -17,6 +24,10 @@ export interface ShoppingList {
   budget: number
   completedAt: string | null
   archivedAt: string | null
+  /** False for closed lists from the list index: items stay empty until loaded. */
+  itemsLoaded?: boolean
+  /** Server totals, used while items are not loaded. */
+  summary?: ListSummary
   items: ShoppingItem[]
 }
 

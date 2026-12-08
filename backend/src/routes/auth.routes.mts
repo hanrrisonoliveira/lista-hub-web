@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { Config } from "../config.mjs";
 import { authController } from "../controllers/auth.controller.mjs";
 import { requireAuth } from "../middlewares/auth.mjs";
-import type { AuthService } from "../services/auth.service.mjs";
+import { passwordLength, type AuthService } from "../services/auth.service.mjs";
 import type { PasswordRecoveryService } from "../services/password-recovery.service.mjs";
 
 const userResponse = {
@@ -27,15 +27,16 @@ const credentials = {
   email: { type: "string", format: "email", maxLength: 254 },
   password: { type: "string", minLength: 1, maxLength: 128 },
 };
-const newPassword = { type: "string", minLength: 8, maxLength: 30 };
+const newPassword = { type: "string", minLength: passwordLength.min, maxLength: passwordLength.max };
 
 export function authRoutes(
   app: FastifyInstance,
   service: AuthService,
   config: Config,
   recovery: PasswordRecoveryService,
+  afterRecoveryRequest?: () => void,
 ) {
-  const controller = authController(service, config, recovery);
+  const controller = authController(service, config, recovery, afterRecoveryRequest);
 
   app.post<{ Body: { currentPassword: string; password: string } }>("/api/auth/change-password", {
     preHandler: requireAuth(service),

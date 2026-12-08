@@ -1,4 +1,4 @@
-import { defaultCategory, mergeCategories, normalizeCategory } from './categoryStorage.ts'
+import { defaultCategory, mergeCategories, normalizeCategory } from './categoryNames.ts'
 import type { ShoppingList } from '../types/shopping'
 
 export function listCategoryName(list: Pick<ShoppingList, 'category'>): string {

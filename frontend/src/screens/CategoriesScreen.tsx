@@ -1,6 +1,6 @@
-import { CatalogScreen } from '../components/CatalogScreen'
-import type { CatalogActions } from '../components/CatalogScreen'
-import { defaultCategory, normalizeCategory } from '../services/categoryStorage'
+import { CatalogManager } from '../components/CatalogManager'
+import type { CatalogActions } from '../components/CatalogManager'
+import { defaultCategory, normalizeCategory } from '../services/categoryNames'
 
 interface CategoriesScreenProps extends CatalogActions {
   categories: string[]
@@ -8,7 +8,7 @@ interface CategoriesScreenProps extends CatalogActions {
 
 export function CategoriesScreen({ categories, ...actions }: CategoriesScreenProps) {
   return (
-    <CatalogScreen
+    <CatalogManager
       {...actions}
       entries={categories}
       title="Categorias de produtos"

@@ -1,5 +1,5 @@
 import { useCallback, useId, useRef, useState } from 'react'
-import { mergeCategories, normalizeCategory } from '../services/categoryStorage'
+import { mergeCategories, normalizeCategory } from '../services/categoryNames'
 import { Icon } from './Icon'
 import { useAnchoredPopover } from '../hooks/useAnchoredPopover'
 import { useActiveOptionScroll } from '../hooks/useActiveOptionScroll'
