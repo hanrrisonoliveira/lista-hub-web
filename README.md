@@ -106,30 +106,39 @@ Production e Preview:
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_FROM`, `SMTP_USER` e
   `SMTP_PASSWORD`: serviço SMTP real com remetente verificado. Use porta 465
   com `SMTP_SECURE=true`, ou 587 com `SMTP_SECURE=false` e STARTTLS.
-- `RECOVERY_WORKER_ENABLED=false`: documenta que os envios precisam de worker
-  externo. O entrypoint também desativa o timer automaticamente quando `VERCEL=1`.
+- `RECOVERY_WORKER_ENABLED=false`: desativa o timer da fila de recuperação. O
+  entrypoint também o desativa automaticamente quando `VERCEL=1`.
+- `CRON_SECRET`: segredo aleatório de pelo menos 32 caracteres. A Vercel o envia
+  no cron diário de `/api/internal/recovery-emails`, que reprocessa e-mails de
+  recuperação que falharam. Sem ele, essa rota não existe.
 
 Não importe o `.env` local como configuração de produção. Use banco e credenciais
 de teste nos previews, sem colocar segredos em variáveis públicas `VITE_*`.
 
-Em cada deploy da Vercel, o backend gera o Prisma Client, compila a API e executa
-`npm run db:deploy` (`prisma migrate deploy`). Somente as migrations pendentes
+Em cada deploy de **produção** da Vercel, o backend gera o Prisma Client, compila a
+API e executa `npm run db:deploy:vercel`, que roda `prisma migrate deploy` apenas
+quando `VERCEL_ENV=production`. Deploys de preview não alteram o banco; aplique as
+migrations do banco de preview manualmente com `npm run db:deploy`. Somente as migrations pendentes
 versionadas em `backend/prisma/migrations` são aplicadas. Se a compilação falhar,
 as migrations não são executadas; se uma migration falhar, o build falha e a nova
 versão não é publicada. A CLI usa a conexão direta configurada para o ambiente
 (`DIRECT_URL` ou `DATABASE_URL_UNPOOLED`), com fallback para `DATABASE_URL`.
-Configure bancos separados para Production e Preview: ambos executam esse comando,
-e previews não devem usar a conexão de produção. Novas mudanças de schema precisam
+Configure bancos separados para Production e Preview: previews não devem usar a
+conexão de produção. Novas mudanças de schema precisam
 de migrations criadas em desenvolvimento e commitadas junto com o código.
 Como o banco é alterado antes da publicação, mantenha as migrations compatíveis
 com a versão ainda em execução; reverter um deploy não reverte o banco.
 Para aplicar manualmente fora da Vercel, use `npm run db:deploy` em `backend`,
 confirmando o banco de destino antes de executar.
 
-Configure um worker/agendador externo para executar
-`npm run emails:process` em `backend` regularmente, com as mesmas variáveis do
-ambiente de destino. Sem esse processamento, os e-mails ficam na fila e a
-recuperação de senha não fica operacional. Um deploy da API não cria esse worker.
+Na Vercel, cada pedido de recuperação processa a fila de e-mails depois de enviar
+a resposta (`waitUntil`), então o link chega sem worker externo e o tempo de
+resposta não revela se o e-mail existe. Envios que falham são repetidos pelo cron
+diário em `/api/internal/recovery-emails` (configure `CRON_SECRET`). O plano Hobby
+da Vercel permite apenas crons diários; no Pro, aumente a frequência em
+`vercel.json` para repetir falhas mais cedo. Fora da Vercel, em funções
+serverless, continue executando `npm run emails:process` em `backend` com um
+agendador externo.
 
 Para verificar o conjunto localmente, use `vercel dev` na raiz com a CLI atualizada
 e as variáveis de desenvolvimento disponíveis para o backend. Teste cadastro,
@@ -202,7 +211,7 @@ Em produção, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_FROM`,
 verificado e uma origem HTTPS. A conexão SMTP exige TLS em produção: porta 465
 com `SMTP_SECURE=true`, ou porta 587 com `SMTP_SECURE=false` e STARTTLS obrigatório.
 
-Se a API for executada em funções serverless, desative o timer com
+Se a API for executada em funções serverless fora da Vercel, desative o timer com
 `RECOVERY_WORKER_ENABLED=false` e configure um worker ou agendador externo para
 executar `npm run emails:process` em `backend` regularmente. Um timer dentro de
 uma função não substitui um worker persistente. Hospedar o frontend na Vercel
@@ -225,7 +234,7 @@ Novas rotas:
 
 Cadastro recebe `{ "name": "Maria", "email": "maria@example.com", "password": "minha senha longa" }`.
 Login recebe `{ "email": "maria@example.com", "password": "minha senha longa" }`.
-Criação, alteração e redefinição de senha: 8 a 30 caracteres; nome: 1 a 80 caracteres; email: até 254 caracteres.
+Criação, alteração e redefinição de senha: 8 a 64 caracteres; nome: 1 a 80 caracteres; email: até 254 caracteres.
 Emails são normalizados para minúsculas; senhas não são aparadas ou normalizadas.
 
 Após entrar, **Meu perfil** no menu lateral abre `/perfil`, com nome, e-mail e formulário
@@ -260,10 +269,13 @@ revoga apenas a sessão atual. Sessões também expiram após 30 minutos de inat
 Cada conta mantém até 5 sessões simultâneas; novos logins revogam as mais antigas.
 Sessões expiradas ou inativas de um usuário são removidas no próximo login.
 A API valida origem e header nas escritas e limita tentativas por IP.
-Login também aceita até 10 tentativas por email normalizado em uma janela de
-15 minutos, incluindo emails inexistentes e tentativas bem-sucedidas. O contador
-é atômico e compartilhado no PostgreSQL, inclusive entre instâncias da API;
-trocar de IP não o reinicia. Entradas vencidas são limpas ao realizar novos logins.
+Login aceita até 10 tentativas por email normalizado e IP em uma janela de
+15 minutos, incluindo emails inexistentes e tentativas bem-sucedidas. Assim, erros
+de outra pessoa não bloqueiam o dono da conta em seu próprio IP. Um segundo limite,
+de 50 tentativas por email em qualquer IP, contém tentativas distribuídas. Os
+contadores são atômicos e compartilhados no PostgreSQL, inclusive entre instâncias
+da API. A sessão registra atividade no máximo uma vez por minuto, evitando uma
+escrita no banco a cada requisição. Entradas vencidas são limpas ao realizar novos logins.
 Eventos de login, cadastro, logout, acesso negado e rate limit são registrados
 sem incluir senha, email, cookie ou token nos campos dos eventos de segurança.
 Em produção, frontend e API devem ser servidos na mesma origem ou em subdomínios
@@ -278,9 +290,9 @@ pertence à conta retorna 404.
 
 | Método | Rota | Ação |
 | --- | --- | --- |
-| GET | `/api/lists` | Listas da conta com seus itens: `{ lists: [...] }` |
+| GET | `/api/lists` | Listas da conta: `{ lists: [...] }`. Listas em andamento vêm com itens; finalizadas e arquivadas vêm com `items: []`, `itemsLoaded: false` e totais em `summary` |
 | POST | `/api/lists` | Criar lista: `{ name, category?, budget?, items? }` (201) |
-| GET | `/api/lists/:id` | Consultar lista |
+| GET | `/api/lists/:id` | Consultar lista com todos os itens |
 | POST | `/api/lists/:id/complete` | Finalizar, mesmo com produtos pendentes |
 | POST | `/api/lists/:id/archive` | Arquivar lista finalizada |
 | POST | `/api/lists/:id/restore` | Restaurar como finalizada |
@@ -457,6 +469,11 @@ formatados por esses comandos. A configuração `.editorconfig` permanece.
 O frontend usa TypeScript 5.9 para compatibilidade com `typescript-eslint`.
 Ao usar Docker, reconstrua as imagens após atualizar as dependências.
 
+O workflow `.github/workflows/ci.yml` executa, em cada pull request e push na
+`main`, lint, testes e build do frontend; lint, typecheck, testes unitários,
+migrations e testes de integração do backend contra um PostgreSQL 17; e
+`npm audit` das dependências de produção das duas pastas.
+
 `npm test` no backend verifica hashing, origens, Swagger e eventos de segurança. `npm run test:integration` exige o banco
 com migrations aplicadas e testa autenticação, listas, itens, categorias, marcas,
 modelo mensal, validação, isolamento entre contas e persistência real com Fastify inject.
@@ -499,6 +516,16 @@ isolado. Consulte [o procedimento de rollback](backend/prisma/rollbacks/README.m
 antes de utilizá-los. Eles não são executados automaticamente e alguns removem
 dados: exigem backup restaurado em ambiente isolado, exportações verificadas e
 escritas suspensas. Isso não substitui o teste de restauração do backup do provedor.
+
+## Aplicativo instalável e uso sem conexão
+
+O frontend é um PWA: tem manifest, ícones e um service worker (`public/sw.js`),
+registrado apenas no build de produção. No celular, use **Adicionar à tela
+inicial** para instalar. O service worker busca tudo na rede primeiro. Sem
+conexão, ele usa a última cópia do app e das consultas `GET /api/*` (exceto
+recuperação de senha e rotas internas), para que as listas possam ser
+consultadas no mercado. Alterações continuam exigindo conexão. A cópia dos dados
+é apagada no login, no logout e quando a API responde 401.
 
 ## Navegação do frontend
 

@@ -1,4 +1,5 @@
 import type { ShoppingList } from '../../types/shopping'
+import { listSummary } from '../../services/purchaseQuantity'
 import { listStatus } from '../../services/listLifecycle'
 import { Icon } from '../Icon'
 import { Link } from 'react-router-dom'
@@ -167,7 +168,7 @@ export function Sidebar({
                   aria-hidden="true"
                 />
                 <span className="min-w-0 [overflow-wrap:anywhere]">{list.name}</span>
-                <span className="ml-auto pl-2 text-xs">{list.items.length}</span>
+                <span className="ml-auto pl-2 text-xs">{listSummary(list).itemCount}</span>
               </button>
             ))}
           </section>

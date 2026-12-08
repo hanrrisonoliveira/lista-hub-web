@@ -22,6 +22,7 @@ export interface Config {
   };
   recoveryWorkerEnabled?: boolean;
   trustedProxies?: string[];
+  cronSecret?: string;
 }
 
 function integerSetting(name: string, fallback: number, minimum: number, maximum: number) {
@@ -81,6 +82,11 @@ export function loadConfig(): Config {
   if (nodeEnv === "production" && !process.env.SMTP_FROM)
     throw new Error("Produção exige SMTP_FROM com seu remetente verificado.");
 
+  const cronSecret = process.env.CRON_SECRET?.trim() || undefined;
+
+  if (cronSecret !== undefined && cronSecret.length < 32)
+    throw new Error("CRON_SECRET deve ter pelo menos 32 caracteres.");
+
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error("PORT inválida.");
   if (
@@ -103,6 +109,7 @@ export function loadConfig(): Config {
       user: process.env.SMTP_USER, password: process.env.SMTP_PASSWORD, from: smtpFrom,
     } : undefined,
     recoveryWorkerEnabled: process.env.RECOVERY_WORKER_ENABLED !== "false",
+    cronSecret,
     sessionIdleMinutes: integerSetting("SESSION_IDLE_MINUTES", 30, 1, 1440),
     maxSessions: integerSetting("MAX_SESSIONS_PER_USER", 5, 1, 20),
     accountLimits: {

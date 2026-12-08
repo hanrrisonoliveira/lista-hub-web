@@ -1,7 +1,5 @@
 export const defaultCategory = 'Sem categoria'
 
-const storageKey = 'listahub.categories.v1'
-
 export function normalizeCategory(name: string): string {
   return name.trim().replace(/\s+/g, ' ')
 }
@@ -22,22 +20,6 @@ export function mergeCategories(names: string[]): string[] {
   return categories
 }
 
-export function loadCategories(): string[] {
-  try {
-    const stored = localStorage.getItem(storageKey)
-
-    if (stored === null) return [defaultCategory]
-    const value: unknown = JSON.parse(stored)
-
-    if (!Array.isArray(value)) return [defaultCategory]
-    const custom = value.filter((name): name is string => typeof name === 'string')
-
-    return mergeCategories([defaultCategory, ...custom])
-  } catch {
-    return [defaultCategory]
-  }
-}
-
 export function renameCategory(categories: string[], current: string, name: string): string[] {
   const next = normalizeCategory(name)
 
@@ -55,24 +37,6 @@ export function renameCategory(categories: string[], current: string, name: stri
   }
 
   return categories.map((category) => (category === current ? next : category))
-}
-
-export function replaceItemCategory<T extends { category: string }>(
-  items: T[],
-  current: string,
-  next: string,
-): T[] {
-  return items.map((item) => (item.category === current ? { ...item, category: next } : item))
-}
-
-export function saveCategories(categories: string[]): boolean {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(mergeCategories(categories)))
-
-    return true
-  } catch {
-    return false
-  }
 }
 
 export function groupItemsByCategory<T extends { category: string }>(items: T[]) {

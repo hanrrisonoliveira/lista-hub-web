@@ -6,8 +6,8 @@ import { MoneyInput } from '../components/MoneyInput'
 import { CategoryField } from '../components/CategoryField'
 import { ListCategoryField } from '../components/ListCategoryField'
 import { BrandFields } from '../components/BrandFields'
-import { resolveProductBrands } from '../services/brandStorage'
-import { groupItemsByCategory } from '../services/categoryStorage'
+import { resolveProductBrands } from '../services/brandNames'
+import { groupItemsByCategory } from '../services/categoryNames'
 import type { MonthlyTemplate, RecurringItem } from '../types/shopping'
 
 interface MonthlyTemplateScreenProps {

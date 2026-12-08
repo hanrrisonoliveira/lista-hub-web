@@ -1,5 +1,5 @@
-import { CatalogScreen, type CatalogActions } from '../components/CatalogScreen'
-import { defaultCategory, normalizeCategory } from '../services/categoryStorage'
+import { CatalogManager, type CatalogActions } from '../components/CatalogManager'
+import { defaultCategory, normalizeCategory } from '../services/categoryNames'
 
 interface ListCategoriesScreenProps extends CatalogActions {
   categories: string[]
@@ -7,7 +7,7 @@ interface ListCategoriesScreenProps extends CatalogActions {
 
 export function ListCategoriesScreen({ categories, ...actions }: ListCategoriesScreenProps) {
   return (
-    <CatalogScreen
+    <CatalogManager
       {...actions}
       entries={categories}
       title="Categorias de listas"

@@ -7,7 +7,7 @@
       "entrypoint": "src/server.mts",
       "outputDirectory": ".",
       "installCommand": "npm ci --include=dev",
-      "buildCommand": "npm run db:generate && npm run build && npm run db:deploy",
+      "buildCommand": "npm run db:generate && npm run build && npm run db:deploy:vercel",
       "functions": {
         "src/server.mts": {
           "includeFiles": "package.json"
@@ -25,6 +25,9 @@
       ]
     }
   },
+  "crons": [
+    { "path": "/api/internal/recovery-emails", "schedule": "0 6 * * *" }
+  ],
   "rewrites": [
     {
       "source": "/api",

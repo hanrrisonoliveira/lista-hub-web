@@ -92,6 +92,12 @@ test("finalização parcial, arquivo e reabertura preservam compras e isolamento
     const all = await app.inject({ method: "GET", url: "/api/lists", headers });
 
     assert.equal(all.json().lists[0].archivedAt, archivedAt);
+    // Closed lists are listed with totals only; GET /api/lists/:id loads the items.
+    assert.equal(all.json().lists[0].itemsLoaded, false);
+    assert.deepEqual(all.json().lists[0].items, []);
+    assert.deepEqual(all.json().lists[0].summary, { itemCount: 2, purchasedCount: 1, plannedTotal: 50, spentTotal: 30 });
+    assert.equal(stored.json().list.itemsLoaded, true);
+    assert.deepEqual(stored.json().list.summary, all.json().lists[0].summary);
 
     for (const [kind, name] of [["categories", "Histórico"], ["brands", "Marca antiga"]]) {
       const renamed = await app.inject({ method: "PATCH", url: `/api/${kind}/${encodeURIComponent(name)}`,

@@ -1,6 +1,6 @@
-import { CatalogScreen } from '../components/CatalogScreen'
-import type { CatalogActions } from '../components/CatalogScreen'
-import { normalizeBrand } from '../services/brandStorage'
+import { CatalogManager } from '../components/CatalogManager'
+import type { CatalogActions } from '../components/CatalogManager'
+import { normalizeBrand } from '../services/brandNames'
 
 interface BrandsScreenProps extends CatalogActions {
   brands: string[]
@@ -8,7 +8,7 @@ interface BrandsScreenProps extends CatalogActions {
 
 export function BrandsScreen({ brands, ...actions }: BrandsScreenProps) {
   return (
-    <CatalogScreen
+    <CatalogManager
       {...actions}
       entries={brands}
       title="Marcas de produtos"

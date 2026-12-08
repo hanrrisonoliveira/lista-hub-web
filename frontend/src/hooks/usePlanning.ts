@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { planningApi } from '../services/planning'
-import { mergeBrands } from '../services/brandStorage'
-import { mergeCategories } from '../services/categoryStorage'
+import { mergeBrands } from '../services/brandNames'
+import { mergeCategories } from '../services/categoryNames'
 import type { MonthlyTemplate, RecurringItem } from '../types/shopping'
 
 async function loadPlanning() {

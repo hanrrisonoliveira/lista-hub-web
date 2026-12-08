@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { buildApp } from "../../src/build-app.mjs";
 import { loadConfig } from "../../src/config.mjs";
 import { createDatabase } from "../../src/database/client.mjs";
-import { tokenHash } from "../../src/services/auth.service.mjs";
+import { loginLimits, tokenHash } from "../../src/services/auth.service.mjs";
 
 test("cotas resistem à concorrência e cadastros implícitos revertem atomicamente", async () => {
   const config = loadConfig();
@@ -60,6 +60,7 @@ test("limite de login por conta persiste entre instâncias e sessões expiram se
   const second = await buildApp(config, createDatabase(config.databaseUrl), false);
   const email = `session-${randomUUID()}@example.com`;
   const missing = `missing-${randomUUID()}@example.com`;
+  const throttleKeys = [tokenHash(missing), ...["192.0.2.1", "192.0.2.2", "192.0.2.3"].map((ip) => tokenHash(`${missing}|${ip}`))];
   const headers = { origin: config.webOrigin, "x-requested-with": "Listahub" };
   const credentials = { email, password: "senha segura de teste" };
 
@@ -85,18 +86,28 @@ test("limite de login por conta persiste entre instâncias e sessões expiram se
     assert.equal((await app.inject({ method: "GET", url: "/api/auth/me", headers: { cookie } })).statusCode, 401);
     assert.equal((await db.session.findUniqueOrThrow({ where: { tokenHash: hash } })).lastSeenAt.getTime(), stale.getTime());
 
-    for (let i = 0; i < 11; i++) {
-      const response = await (i % 2 ? app : second).inject({ method: "POST", url: "/api/auth/login", headers, remoteAddress: `192.0.2.${i + 1}`, payload: { email: i % 2 ? missing.toUpperCase() : missing, password: credentials.password } });
+    const login = (instance: typeof app, ip: string, address = missing) =>
+      instance.inject({ method: "POST", url: "/api/auth/login", headers, remoteAddress: ip, payload: { email: address, password: credentials.password } });
 
-      assert.equal(response.statusCode, i < 10 ? 401 : 429, response.body);
-      if (i === 10) assert.equal(response.json().error.code, "RATE_LIMITED");
+    // Guessing from one origin is blocked across instances and e-mail casing.
+    for (let i = 0; i <= loginLimits.perOrigin; i++) {
+      const response = await login(i % 2 ? app : second, "192.0.2.1", i % 2 ? missing.toUpperCase() : missing);
+
+      assert.equal(response.statusCode, i < loginLimits.perOrigin ? 401 : 429, response.body);
+      if (i === loginLimits.perOrigin) assert.equal(response.json().error.code, "RATE_LIMITED");
     }
 
-    await db.loginThrottle.update({ where: { key: tokenHash(missing) }, data: { expiresAt: stale } });
-    assert.equal((await second.inject({ method: "POST", url: "/api/auth/login", headers, remoteAddress: "192.0.2.99", payload: { email: missing, password: credentials.password } })).statusCode, 401);
+    // Someone else's failures do not lock the owner out from their own origin.
+    assert.equal((await login(app, "192.0.2.2")).statusCode, 401);
+    // Guessing spread across many IPs still hits the per-account limit.
+    await db.loginThrottle.update({ where: { key: tokenHash(missing) }, data: { attempts: loginLimits.perAccount } });
+    assert.equal((await login(second, "192.0.2.3")).statusCode, 429);
+
+    await db.loginThrottle.updateMany({ where: { key: { in: throttleKeys } }, data: { expiresAt: stale } });
+    assert.equal((await login(second, "192.0.2.1")).statusCode, 401);
   } finally {
     await db.user.deleteMany({ where: { email } });
-    await db.loginThrottle.deleteMany({ where: { key: { in: [tokenHash(email), tokenHash(missing)] } } });
+    await db.loginThrottle.deleteMany({ where: { key: { in: [tokenHash(email), ...throttleKeys] } } });
     await second.close();
     await app.close();
   }

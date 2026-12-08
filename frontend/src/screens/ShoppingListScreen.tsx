@@ -7,7 +7,7 @@ import { CompleteListDialog } from '../components/CompleteListDialog'
 import { listStatus, listStatusLabel, type ListAction } from '../services/listLifecycle'
 import { listCategoryName } from '../services/listCategories'
 import type { DialogMode } from '../components/home/ShoppingDialog'
-import { groupItemsByCategory } from '../services/categoryStorage'
+import { groupItemsByCategory } from '../services/categoryNames'
 import { purchasedQuantity, purchaseDetail, purchaseExcess, budgetEstimate } from '../services/purchaseQuantity'
 import type { ShoppingList } from '../types/shopping'
 

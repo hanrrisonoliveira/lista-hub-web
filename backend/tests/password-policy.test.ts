@@ -6,7 +6,7 @@ import { authRoutes } from "../src/routes/auth.routes.mjs";
 import type { AuthService } from "../src/services/auth.service.mjs";
 import type { PasswordRecoveryService } from "../src/services/password-recovery.service.mjs";
 
-test("cadastro e redefinição aceitam 8 a 30 caracteres e login preserva senhas anteriores", async () => {
+test("cadastro e redefinição aceitam 8 a 64 caracteres e login preserva senhas anteriores", async () => {
   const app = Fastify();
   const result = {
     user: { id: "user", name: "Maria", email: "maria@example.com", createdAt: new Date() },
@@ -24,8 +24,8 @@ test("cadastro e redefinição aceitam 8 a 30 caracteres e login preserva senhas
   }, { reset: async () => {} } as unknown as PasswordRecoveryService);
 
   try {
-    for (const length of [7, 8, 30, 31]) {
-      const accepted = length >= 8 && length <= 30;
+    for (const length of [7, 8, 64, 65]) {
+      const accepted = length >= 8 && length <= 64;
       const password = "a".repeat(length);
       const registration = await app.inject({
         method: "POST", url: "/api/auth/register",

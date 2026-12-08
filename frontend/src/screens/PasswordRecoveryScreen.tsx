@@ -109,12 +109,12 @@ export function PasswordRecoveryScreen({ route, onBack }: PasswordRecoveryScreen
                   <label className="block text-sm font-semibold">
                     Nova senha
                     <input className="field mt-2" name="password" type={visible ? 'text' : 'password'}
-                      autoComplete="off" minLength={8} maxLength={30} required />
+                      autoComplete="off" minLength={8} maxLength={64} required />
                   </label>
                   <label className="block text-sm font-semibold">
                     Confirme a nova senha
                     <input ref={confirmation} className="field mt-2" name="confirmation"
-                      type={visible ? 'text' : 'password'} autoComplete="off" minLength={8} maxLength={30}
+                      type={visible ? 'text' : 'password'} autoComplete="off" minLength={8} maxLength={64}
                       aria-invalid={mismatch} aria-describedby={mismatch ? 'recovery-error' : undefined} required />
                   </label>
                   <button type="button" className="min-h-11 text-sm font-semibold text-brand-700"

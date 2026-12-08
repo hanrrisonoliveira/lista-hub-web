@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, matchPath, matchRoutes, useLocation, useNavigate } from 'react-router-dom'
-import { HomeScreen } from './screens/HomeScreen'
 import { LoginScreen } from './screens/LoginScreen'
-import { PasswordRecoveryScreen } from './screens/PasswordRecoveryScreen'
 import { useAuth } from './hooks/useAuth'
 import { homeRoutes, legacyHistoryPath } from './services/homeRoutes'
 import { recoveryToken } from './services/passwordRecovery'
+
+const HomeScreen = lazy(() => import('./screens/HomeScreen').then((m) => ({ default: m.HomeScreen })))
+const PasswordRecoveryScreen = lazy(() => import('./screens/PasswordRecoveryScreen').then((m) => ({ default: m.PasswordRecoveryScreen })))
 
 function RecoveryPage({ kind, onBack }: { kind: 'forgot' | 'reset'; onBack: () => void }) {
   const location = useLocation()
@@ -55,15 +56,16 @@ export default function App() {
     void navigate('/login', { replace: true, state: null })
   }
 
-  const accountStatus = loading ? (
+  const loadingPage = (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-3" role="status">
       <span
         className="size-8 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin"
         aria-hidden="true"
       />
-      <span>Carregando..</span>
+      <span>Carregando…</span>
     </main>
-  ) : error ? (
+  )
+  const accountStatus = loading ? loadingPage : error ? (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-5 p-6">
       <p role="alert">{error}</p>
       <button className="primary-button" onClick={reload}>Tentar novamente</button>
@@ -75,13 +77,15 @@ export default function App() {
   const historyPath = location.pathname === '/visao-geral' ? legacyHistoryPath(location.search) : null
 
   return (
-    <Routes>
-      <Route path="/" element={accountStatus ?? <Navigate to={user ? '/visao-geral' : '/login'} replace />} />
-      <Route path="/login" element={user ? <Navigate to="/visao-geral" replace /> : <LoginScreen onSignIn={login} />} />
-      <Route path="/recuperar-senha" element={<RecoveryPage key="forgot" kind="forgot" onBack={backFromRecovery} />} />
-      <Route path="/redefinir-senha" element={<RecoveryPage key="reset" kind="reset" onBack={backFromRecovery} />} />
-      {homeRoutes.map((route) => <Route key={route.path} path={route.path} element={route.view === 'dashboard' && historyPath ? <Navigate to={historyPath} replace /> : home} />)}
-      <Route path="*" element={<Navigate to="/visao-geral" replace />} />
-    </Routes>
+    <Suspense fallback={loadingPage}>
+      <Routes>
+        <Route path="/" element={accountStatus ?? <Navigate to={user ? '/visao-geral' : '/login'} replace />} />
+        <Route path="/login" element={user ? <Navigate to="/visao-geral" replace /> : <LoginScreen onSignIn={login} />} />
+        <Route path="/recuperar-senha" element={<RecoveryPage key="forgot" kind="forgot" onBack={backFromRecovery} />} />
+        <Route path="/redefinir-senha" element={<RecoveryPage key="reset" kind="reset" onBack={backFromRecovery} />} />
+        {homeRoutes.map((route) => <Route key={route.path} path={route.path} element={route.view === 'dashboard' && historyPath ? <Navigate to={historyPath} replace /> : home} />)}
+        <Route path="*" element={<Navigate to="/visao-geral" replace />} />
+      </Routes>
+    </Suspense>
   )
 }

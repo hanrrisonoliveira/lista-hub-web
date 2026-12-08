@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Icon } from './Icon'
 import { CompleteListDialog } from './CompleteListDialog'
-import { budgetEstimate, purchasedQuantity } from '../services/purchaseQuantity'
+import { listSummary } from '../services/purchaseQuantity'
 import { listStatus, listStatusLabel, type ListAction } from '../services/listLifecycle'
 import { listCategoryName } from '../services/listCategories'
 import type { ShoppingList } from '../types/shopping'
@@ -25,12 +25,13 @@ export function ShoppingListCards({ lists, busy, onOpenList, onDeleteList, onLis
     <>
       <ul className={`grid gap-4 ${className}`}>
         {lists.map((list) => {
-          const bought = list.items.filter((item) => item.purchased).length
+          const summary = listSummary(list)
+          const bought = summary.purchasedCount
           const estimate = list.completedAt
-            ? list.items.reduce((sum, item) => sum + item.price * purchasedQuantity(item), 0)
-            : budgetEstimate(list.items)
-          const progress = list.items.length
-            ? Math.round((bought / list.items.length) * 100)
+            ? summary.spentTotal
+            : Math.max(summary.plannedTotal, summary.spentTotal)
+          const progress = summary.itemCount
+            ? Math.round((bought / summary.itemCount) * 100)
             : 0
           const status = listStatusLabel[listStatus(list)]
 
@@ -57,7 +58,7 @@ export function ShoppingListCards({ lists, busy, onOpenList, onDeleteList, onLis
                   Categoria: {listCategoryName(list)}
                 </span>
                 <span className="mt-2 text-xs text-slate-600">
-                  {list.items.length} produtos · {bought} comprados
+                  {summary.itemCount} produtos · {bought} comprados
                 </span>
                 <span
                   className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
@@ -68,7 +69,7 @@ export function ShoppingListCards({ lists, busy, onOpenList, onDeleteList, onLis
                     style={{ width: `${progress}%` }}
                   />
                 </span>
-                <span className="mt-2 text-xs text-slate-600">{progress}% comprado{list.completedAt ? ` · ${list.items.length - bought} pendentes ao finalizar` : ''}</span>
+                <span className="mt-2 text-xs text-slate-600">{progress}% comprado{list.completedAt ? ` · ${summary.itemCount - bought} pendentes ao finalizar` : ''}</span>
                 <span className="mt-5 flex w-full flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
                   <span className="font-bold">{currency.format(estimate)} <span className="text-xs font-normal">{list.completedAt ? 'comprado' : 'estimado'}</span></span>
                   <span className="flex items-center gap-2 text-xs font-semibold text-brand-800">
