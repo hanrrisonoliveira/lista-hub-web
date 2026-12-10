@@ -7,6 +7,8 @@ import { sanitizeAnalyticsEvent } from './services/analytics'
 import { parseRecoveryRoute } from './services/passwordRecovery'
 import { homeRoutes } from './services/homeRoutes'
 import { registerServiceWorker } from './services/offlineData'
+import '@fontsource-variable/inter/wght.css'
+import '@fontsource-variable/plus-jakarta-sans/wght.css'
 import './styles/global.css'
 
 const root = document.getElementById('root')

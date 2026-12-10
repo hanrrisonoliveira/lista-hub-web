@@ -200,12 +200,9 @@ export function CatalogManager({
         disabled={Boolean(pending)}
         onClick={() => openForm(null)}
       />
-      <div className="surface-panel p-5 sm:p-7">
-        <p className="mb-3 text-xs font-bold tracking-widest text-brand-700">SUA ORGANIZAÇÃO</p>
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
-        <p className="mt-3 text-sm leading-6 text-slate-600">
-          {description}
-        </p>
+      <div>
+        <h1 className="page-title">{title}</h1>
+        <p className="page-description">{description}</p>
       </div>
       <p className="text-xs text-slate-600">
         {saved

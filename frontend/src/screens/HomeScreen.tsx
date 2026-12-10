@@ -223,7 +223,7 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
   }
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+    <div className="bottom-nav-space min-h-dvh lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
       <a
         href="#main-content"
         onClick={(event) => {
@@ -280,7 +280,7 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
           <p role="status" className="sr-only">{loading ? 'Carregando suas listas…' : ''}</p>
           <fieldset disabled={view !== 'profile' && (loading || busy || Boolean(planning.loadingError))} className="min-w-0 border-0 p-0">
             <Suspense fallback={<ScreenFallback />}>
-              {view === 'profile' ? <ProfileScreen user={user} /> : view === 'completed' || view === 'archived' ? (
+              {view === 'profile' ? <ProfileScreen user={user} leaving={leaving} logoutError={logoutError} onSignOut={() => { void onSignOut() }} /> : view === 'completed' || view === 'archived' ? (
                 <ListsHistoryScreen
                   status={view}
                   lists={lists}

@@ -6,6 +6,8 @@ import { homeRoutes, legacyHistoryPath } from './services/homeRoutes'
 import { recoveryToken } from './services/passwordRecovery'
 
 const HomeScreen = lazy(() => import('./screens/HomeScreen').then((m) => ({ default: m.HomeScreen })))
+const LandingScreen = lazy(() => import('./screens/LandingScreen').then((m) => ({ default: m.LandingScreen })))
+const PrivacyScreen = lazy(() => import('./screens/PrivacyScreen').then((m) => ({ default: m.PrivacyScreen })))
 const PasswordRecoveryScreen = lazy(() => import('./screens/PasswordRecoveryScreen').then((m) => ({ default: m.PasswordRecoveryScreen })))
 
 function RecoveryPage({ kind, onBack }: { kind: 'forgot' | 'reset'; onBack: () => void }) {
@@ -24,7 +26,7 @@ function RecoveryPage({ kind, onBack }: { kind: 'forgot' | 'reset'; onBack: () =
 
 export default function App() {
   const location = useLocation()
-  const publicPage = ['/login', '/recuperar-senha', '/redefinir-senha'].some((path) => matchPath(path, location.pathname))
+  const publicPage = ['/login', '/recuperar-senha', '/redefinir-senha', '/privacidade'].some((path) => matchPath(path, location.pathname))
   const { user, loading, error, signIn, signOut, reload } = useAuth(!publicPage)
   const navigate = useNavigate()
   const [leaving, setLeaving] = useState(false)
@@ -79,7 +81,9 @@ export default function App() {
   return (
     <Suspense fallback={loadingPage}>
       <Routes>
-        <Route path="/" element={accountStatus ?? <Navigate to={user ? '/visao-geral' : '/login'} replace />} />
+        {/* Visitors see the public page right away; signed-in people go to their lists. */}
+        <Route path="/" element={user ? <Navigate to="/visao-geral" replace /> : <LandingScreen />} />
+        <Route path="/privacidade" element={<PrivacyScreen />} />
         <Route path="/login" element={user ? <Navigate to="/visao-geral" replace /> : <LoginScreen onSignIn={login} />} />
         <Route path="/recuperar-senha" element={<RecoveryPage key="forgot" kind="forgot" onBack={backFromRecovery} />} />
         <Route path="/redefinir-senha" element={<RecoveryPage key="reset" kind="reset" onBack={backFromRecovery} />} />

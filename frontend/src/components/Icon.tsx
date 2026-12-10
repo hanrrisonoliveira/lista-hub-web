@@ -15,6 +15,8 @@ interface IconProps {
     | 'menu'
     | 'trash'
     | 'archive'
+    | 'home'
+    | 'user'
   className?: string
 }
 
@@ -34,6 +36,8 @@ const paths: Record<IconProps['name'], string> = {
   menu: 'M4 6h16M4 12h16M4 18h16',
   trash: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7',
   archive: 'M3 3h18v5H3V3Zm2 5v13h14V8M9 12h6',
+  home: 'M3 11 12 4l9 7v9h-6v-6H9v6H3v-9Z',
+  user: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 8 0 0 1 16 0',
 }
 
 export function Icon({ name, className = '' }: IconProps) {

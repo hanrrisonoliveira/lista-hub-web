@@ -14,14 +14,11 @@ export function ScreenLoadingSkeleton({ view }: ScreenLoadingSkeletonProps) {
 
   return (
     <div aria-busy="true" className="space-y-6">
-      <div className="surface-panel p-5 sm:p-7">
-        <p className="mb-3 text-xs font-bold tracking-widest text-brand-700">
-          {catalog ? 'SUA ORGANIZAÇÃO' : view === 'list' ? 'SUA LISTA DE COMPRAS' : 'SEU PLANEJAMENTO MENSAL'}
-        </p>
+      <div>
         {view === 'list' ? (
           <div aria-hidden="true" className="h-9 w-2/3 max-w-sm rounded bg-slate-200 motion-safe:animate-pulse" />
-        ) : <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>}
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
+        ) : <h1 className="page-title">{title}</h1>}
+        <p className="page-description">
           {view === 'list' ? 'Planeje com calma. Leve só o que precisa.' : description}
         </p>
       </div>

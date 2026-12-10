@@ -1,14 +1,15 @@
 import { useState, type SubmitEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { AuthError } from '../services/auth'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 interface LoginScreenProps {
   onSignIn: (email: string, password: string, name?: string) => Promise<void>
 }
 
 export function LoginScreen({ onSignIn }: LoginScreenProps) {
-  const [register, setRegister] = useState(false)
+  const location = useLocation()
+  const [register, setRegister] = useState(() => (location.state as { register?: unknown } | null)?.register === true)
   const [visible, setVisible] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -41,23 +42,22 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
   return (
     <main className="screen-enter grid min-h-dvh lg:grid-cols-2">
       <section
-        className="relative hidden flex-col justify-between overflow-hidden bg-brand-900 p-12 text-white lg:flex xl:p-20"
+        className="relative hidden flex-col justify-between overflow-hidden bg-navigation p-12 text-white lg:flex xl:p-20"
         aria-label="Sobre o ListaHub"
       >
-        <div className="flex items-center gap-3 text-2xl font-extrabold">
-          <Icon name="basket" className="size-8" />
-          ListaHub.
-        </div>
+        <Link to="/" className="flex w-fit items-center gap-3 font-display text-2xl font-extrabold focus-visible:outline-accent">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-primary">
+            <Icon name="basket" className="size-5" />
+          </span>
+          Lista<span className="-ml-3 text-accent">Hub</span>
+        </Link>
         <div className="relative z-10 max-w-lg py-16">
-          <p className="mb-5 text-xs font-bold tracking-widest text-brand-200">
-            MAIS ORGANIZAÇÃO. MAIS TRANQUILIDADE.
-          </p>
-          <h1 className="text-5xl font-extrabold leading-tight tracking-tight">
+          <h1 className="text-5xl font-extrabold leading-tight">
             Suas compras,
             <br />
             em ordem.
           </h1>
-          <p className="mt-6 max-w-sm text-lg leading-8 text-brand-200">
+          <p className="mt-6 max-w-sm text-lg leading-8 text-slate-300">
             Um espaço para planejar suas listas e acompanhar cada compra com mais clareza.
           </p>
           <div className="mt-10 rounded-2xl border border-white/15 bg-white/5 p-6">
@@ -65,12 +65,12 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
               <Icon name="list" />
               Tudo começa com uma boa lista
             </div>
-            <p className="mt-3 text-sm leading-6 text-brand-200">
+            <p className="mt-3 text-sm leading-6 text-slate-300">
               Organize os produtos, escolha suas marcas e planeje o orçamento do próximo mercado.
             </p>
           </div>
         </div>
-        <p className="text-sm text-brand-200">Um pouco mais de organização no seu dia.</p>
+        <p className="text-sm text-slate-300">Um pouco mais de organização no seu dia.</p>
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-40 -right-40 size-[480px] rounded-full border-[80px] border-white/5"
@@ -78,19 +78,16 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
       </section>
       <section className="flex items-center justify-center px-6 py-12 sm:px-12">
         <div className="w-full max-w-sm">
-          <div className="mb-12 flex items-center gap-3 text-2xl font-extrabold lg:hidden">
-            <span className="rounded-xl bg-brand-700 p-3 text-white">
-              <Icon name="basket" />
+          <Link to="/" className="mb-10 flex w-fit items-center gap-2 font-display text-xl font-extrabold lg:hidden">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-on-primary">
+              <Icon name="basket" className="size-5" />
             </span>
-            Lista<span className="-ml-3 text-brand-700">Hub.</span>
-          </div>
-          <p className="mb-3 text-xs font-bold tracking-widest text-brand-700">
-            SEU PLANEJAMENTO EM UM SÓ LUGAR
-          </p>
-          <h2 className="text-3xl font-extrabold tracking-tight">
+            Lista<span className="-ml-2 text-primary">Hub</span>
+          </Link>
+          <h2 className="text-3xl font-extrabold">
             {register ? 'Crie sua conta' : 'Entrar no ListaHub'}
           </h2>
-          <p className="mt-3 text-sm leading-6 text-slate-600">
+          <p className="mt-2 text-sm leading-6 text-muted">
             {register
               ? 'Comece a organizar suas compras com o ListaHub.'
               : 'Entre na sua conta para acessar o ListaHub.'}
@@ -143,7 +140,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
                     type={visible ? 'text' : 'password'}
                     required
                     minLength={register ? 8 : 1}
-                    maxLength={register ? 64 : 128}
+                    maxLength={register ? 32 : 128}
                     autoComplete="off"
                     aria-describedby={register ? 'password-help' : undefined}
                     className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-4 pr-24 text-base"
@@ -159,7 +156,7 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
                 </div>
                 {register && (
                   <p id="password-help" className="mt-2 text-xs text-slate-500">
-                    Use pelo menos 8 caracteres.
+                    Use de 8 a 32 caracteres.
                   </p>
                 )}
               </div>
@@ -199,6 +196,12 @@ export function LoginScreen({ onSignIn }: LoginScreenProps) {
               {register ? 'Entrar' : 'Criar conta'}
             </button>
           </p>
+          {register && (
+            <p className="mt-4 text-center text-xs leading-5 text-muted">
+              Ao criar a conta, você concorda com a{' '}
+              <Link to="/privacidade" className="font-semibold text-primary underline underline-offset-4">Política de Privacidade</Link>.
+            </p>
+          )}
         </div>
       </section>
     </main>

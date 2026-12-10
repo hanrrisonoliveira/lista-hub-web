@@ -25,7 +25,7 @@ interface HomeHeaderProps {
 
 export function HomeHeader({ title, userName, leaving, logoutError, onSignOut }: HomeHeaderProps) {
   return (
-    <header className="flex min-h-20 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:px-8 xl:px-10">
+    <header className="hidden min-h-20 flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-5 py-4 sm:px-8 lg:flex xl:px-10">
       <p className="hidden text-sm text-slate-500 sm:block">
         Meu espaço{' '}
         <span className="mx-2 text-slate-300" aria-hidden="true">

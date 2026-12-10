@@ -20,7 +20,7 @@ export const publicUser = {
 export const tokenHash = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 export const loginLimits = { perOrigin: 10, perAccount: 50 } as const;
-export const passwordLength = { min: 8, max: 64 } as const;
+export const passwordLength = { min: 8, max: 32 } as const;
 // Refresh lastSeenAt at most once per minute so reads do not write every time.
 const touchIntervalMs = 60000;
 

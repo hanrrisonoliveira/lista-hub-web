@@ -39,7 +39,7 @@ test("troca autenticada exige senha atual, renova sessão e invalida outros aces
     assert.equal((await app.inject({ method: "POST", url: "/api/auth/change-password", headers: { cookie }, payload: { currentPassword: password, password: newPassword } })).statusCode, 403);
     assert.equal((await change(cookie, "incorreta")).json().error.code, "INVALID_CURRENT_PASSWORD");
     assert.equal((await change(cookie, password, "curta")).statusCode, 400);
-    assert.equal((await change(cookie, password, "x".repeat(65))).statusCode, 400);
+    assert.equal((await change(cookie, password, "x".repeat(33))).statusCode, 400);
     assert.equal((await change(cookie, password, password)).json().error.code, "SAME_PASSWORD");
     assert.equal((await me(cookie)).statusCode, 200);
     assert.equal(await db.passwordResetToken.count({ where: { userId } }), 1);

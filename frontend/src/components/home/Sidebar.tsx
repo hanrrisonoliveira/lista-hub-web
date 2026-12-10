@@ -56,21 +56,18 @@ export function Sidebar({
     .join('').toLocaleUpperCase('pt-BR') || 'U'
 
   return (
-    <aside className="workspace-sidebar scrollbar-hidden flex h-full flex-col overflow-y-auto bg-navigation p-5 text-white lg:sticky lg:top-0 lg:h-dvh lg:p-6">
+    <aside className="workspace-sidebar scrollbar-hidden flex h-full flex-col overflow-y-auto border-r border-line bg-surface p-5 text-ink lg:sticky lg:top-0 lg:h-dvh lg:p-6">
       <div className="flex items-center gap-3">
-        <span className="flex size-11 items-center justify-center rounded-xl bg-accent text-navigation">
-          <Icon name="basket" className="size-6" />
+        <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-on-primary">
+          <Icon name="basket" className="size-5" />
         </span>
-        <span className="text-2xl font-extrabold tracking-tight">
-          Lista
-          <span className="text-white">
-            Hub<span className="text-accent">.</span>
-          </span>
+        <span className="font-display text-2xl font-extrabold tracking-tight">
+          Lista<span className="text-primary">Hub</span>
         </span>
         {onClose && (
           <button
             type="button"
-            className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white"
+            className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-canvas hover:text-ink"
             aria-label="Fechar menu"
             onClick={onClose}
           >
@@ -82,23 +79,17 @@ export function Sidebar({
         to="/perfil"
         onClick={onClose}
         aria-current={isProfile ? 'page' : undefined}
-        className="sidebar-profile group mt-7 block shrink-0 rounded-2xl border border-white/15 bg-linear-to-br from-white/10 to-white/3 p-4 transition-[background-color,border-color,box-shadow,transform] duration-160 hover:border-accent/50 hover:bg-white/5 motion-safe:active:scale-[0.98] motion-reduce:transition-none"
+        className="sidebar-profile mt-6 flex shrink-0 items-center gap-3 rounded-2xl border border-line p-3 transition-[background-color,border-color,transform] duration-160 hover:bg-canvas motion-safe:active:scale-[0.98] motion-reduce:transition-none"
       >
-        <span className="mb-3 block text-[11px] font-bold tracking-[0.14em] text-slate-300">MINHA CONTA</span>
-        <span className="flex items-center gap-3">
-          <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-extrabold text-accent-ink ring-4 ring-white/5">{initials}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-bold text-white" title={userName}>{userName || 'Sua conta'}</span>
-            <span className="mt-0.5 block text-xs text-slate-300">Dados e segurança</span>
-          </span>
+        <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-extrabold text-accent-ink">{initials}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-bold" title={userName}>{userName || 'Sua conta'}</span>
+          <span className="mt-0.5 block text-xs text-muted">Meu perfil · dados e segurança</span>
         </span>
-        <span className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs font-semibold text-accent">
-          Meu perfil
-          <Icon name="chevron-right" className="size-4" />
-        </span>
+        <Icon name="chevron-right" className="size-4 text-muted" />
       </Link>
       <nav aria-label="Navegação principal" className="mt-7">
-        <p className="text-xs font-semibold tracking-widest text-slate-400">PLANEJAMENTO</p>
+        <p className="sidebar-label">Planejamento</p>
         <button
           type="button"
           onClick={onSelectDashboard}
@@ -116,17 +107,15 @@ export function Sidebar({
         >
           <Icon name="basket" />
           <span>Modelo mensal</span>
-          <span className="ml-auto rounded-md bg-white/10 px-2 py-0.5 text-xs text-white">
+          <span className="ml-auto nav-count">
             {templateCount}
           </span>
         </button>
         <div className="mb-2 mt-6 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-xs font-semibold tracking-widest text-slate-400">
-            MINHAS LISTAS
-          </h2>
+          <h2 className="sidebar-label">Minhas listas</h2>
           <button
             type="button"
-            className="flex size-11 items-center justify-center rounded-xl text-accent hover:bg-white/10 hover:text-amber-300"
+            className="flex size-11 items-center justify-center rounded-xl text-primary hover:bg-primary-soft"
             aria-label="Criar nova lista"
             onClick={onCreate}
           >
@@ -135,20 +124,20 @@ export function Sidebar({
         </div>
         <div className="flex flex-col gap-1">
           <section aria-label="Listas em andamento" className="mb-2">
-            <h3 className="flex min-h-11 items-center gap-3 px-3 py-3 text-sm font-semibold text-slate-300">
+            <h3 className="flex min-h-11 items-center gap-3 px-3 py-3 text-sm font-semibold text-muted">
               <Icon name="basket" />
               <span className="min-w-0 flex-1">Listas em andamento</span>
-              <span className="shrink-0 rounded-md bg-white/10 px-2 py-0.5 text-xs text-white">
+              <span className="shrink-0 nav-count">
                 {menuLists.length}
               </span>
             </h3>
             {menuLists.length === 0 && (
               <div className="py-2">
-                <p className="px-3 text-xs text-slate-300">Nenhuma lista em andamento</p>
+                <p className="px-3 text-xs text-muted">Nenhuma lista em andamento</p>
                 <button
                   type="button"
                   onClick={onCreate}
-                  className="nav-item mt-2 font-semibold text-accent"
+                  className="nav-item mt-2 font-semibold text-primary"
                 >
                   <Icon name="plus" className="size-4" />
                   Criar lista
@@ -164,7 +153,7 @@ export function Sidebar({
                 className="nav-item pl-5"
               >
                 <span
-                  className={`size-2 shrink-0 rounded-full ${list.id === selectedId ? 'bg-accent' : 'bg-slate-400'}`}
+                  className={`size-2 shrink-0 rounded-full ${list.id === selectedId ? 'bg-primary' : 'bg-slate-300'}`}
                   aria-hidden="true"
                 />
                 <span className="min-w-0 [overflow-wrap:anywhere]">{list.name}</span>
@@ -182,13 +171,13 @@ export function Sidebar({
             >
               <Icon name={status === 'completed' ? 'check' : 'archive'} />
               <span className="min-w-0 flex-1">{status === 'completed' ? 'Listas finalizadas' : 'Listas arquivadas'}</span>
-              <span className="shrink-0 rounded-md bg-white/10 px-2 py-0.5 text-xs text-white">
+              <span className="shrink-0 nav-count">
                 {lists.filter((list) => listStatus(list) === status).length}
               </span>
             </button>
           ))}
         </div>
-        <h2 className="mt-7 text-xs font-semibold tracking-widest text-slate-400">CADASTROS DE LISTAS</h2>
+        <h2 className="sidebar-label mt-7">Cadastros de listas</h2>
         <button
           type="button"
           onClick={onSelectListCategories}
@@ -198,7 +187,7 @@ export function Sidebar({
           <Icon name="list" />
           Categorias de listas
         </button>
-        <h2 className="mt-7 text-xs font-semibold tracking-widest text-slate-400">CADASTROS DE PRODUTOS</h2>
+        <h2 className="sidebar-label mt-7">Cadastros de produtos</h2>
         <button
           type="button"
           onClick={onSelectCategories}
@@ -218,21 +207,6 @@ export function Sidebar({
           Marcas de produtos
         </button>
       </nav>
-      <div className="mt-auto pt-8">
-        <div className="rounded-2xl border border-white/10 p-4">
-          <Icon name="wallet" className="mb-3 text-accent" />
-          <p className="text-sm font-semibold leading-6 text-white">
-            Menos esquecimentos.
-            <br />
-            Mais tranquilidade.
-          </p>
-          <p className="mt-2 text-xs leading-5 text-slate-300">
-            Uma boa compra começa com uma boa lista.
-          </p>
-          <div className="mt-4 h-1 w-8 rounded-full bg-accent" />
-        </div>
-        <p className="mt-4 text-xs text-slate-400">Uma lista para cada momento.</p>
-      </div>
     </aside>
   )
 }

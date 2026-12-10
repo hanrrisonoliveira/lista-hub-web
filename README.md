@@ -234,7 +234,7 @@ Novas rotas:
 
 Cadastro recebe `{ "name": "Maria", "email": "maria@example.com", "password": "minha senha longa" }`.
 Login recebe `{ "email": "maria@example.com", "password": "minha senha longa" }`.
-Criação, alteração e redefinição de senha: 8 a 64 caracteres; nome: 1 a 80 caracteres; email: até 254 caracteres.
+Criação, alteração e redefinição de senha: 8 a 32 caracteres; nome: 1 a 80 caracteres; email: até 254 caracteres.
 Emails são normalizados para minúsculas; senhas não são aparadas ou normalizadas.
 
 Após entrar, **Meu perfil** no menu lateral abre `/perfil`, com nome, e-mail e formulário

@@ -29,6 +29,19 @@ Os controles possuem rótulos acessíveis e foco visível. Há um link para pula
 ao conteúdo, avisos para leitores de tela e diálogos nativos com fechamento
 por Escape e contenção de foco. Os estados também são indicados por texto.
 
+## Páginas públicas
+
+Visitantes sem sessão veem a página inicial em `/`, com um resumo do produto e
+os atalhos de cadastro e entrada; quem já está conectado vai direto para a visão
+geral. A Política de Privacidade fica em `/privacidade`. Antes de publicar,
+preencha os campos entre colchetes em `src/screens/PrivacyScreen.tsx`
+(responsável e e-mail de contato).
+
+As prévias de compartilhamento (Open Graph) usam `public/og-image.png`
+(1200×630) e precisam de endereços absolutos. Na Vercel, o domínio de produção
+é detectado no build; em outros ambientes, defina `SITE_URL`
+(por exemplo `SITE_URL=https://seudominio.com.br npm run build`).
+
 ## Executar
 
 Execute os comandos nesta pasta (`frontend/`). Requer Node.js 22.12+ ou 24 LTS e npm.
