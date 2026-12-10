@@ -97,12 +97,9 @@ export function MonthlyTemplateScreen({
           requestAnimationFrame(() => inputRef.current?.focus())
         }}
       />
-      <div className="surface-panel p-5 sm:p-7">
-        <p className="mb-3 text-xs font-bold tracking-widest text-brand-700">
-          SEU PLANEJAMENTO MENSAL
-        </p>
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Lista padrão mensal</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
+      <div>
+        <h1 className="page-title">Lista padrão mensal</h1>
+        <p className="page-description">
           Defina os produtos que você compra todo mês. Use este modelo para começar uma nova compra,
           sem precisar anotar tudo de novo.
         </p>

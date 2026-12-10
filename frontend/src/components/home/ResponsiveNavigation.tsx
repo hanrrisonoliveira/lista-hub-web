@@ -15,6 +15,19 @@ export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
             : !props.isDashboard ? selectedList?.name : undefined
   const menu = useRef<HTMLDialogElement>(null)
   const [isOpen, setIsOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+
+  // The page h1 already shows the title; the bar repeats it only once that h1 scrolls away.
+  useEffect(() => {
+    function update() {
+      setScrolled(window.scrollY > 72)
+    }
+
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+
+    return () => window.removeEventListener('scroll', update)
+  }, [])
 
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 64rem)')
@@ -74,7 +87,11 @@ export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
           </button>
         )}
         {mobileTitle && (
-          <span className="min-w-0 flex-1 truncate font-bold sm:hidden" title={mobileTitle}>
+          <span
+            aria-hidden="true"
+            className={`min-w-0 flex-1 truncate font-bold transition-opacity duration-200 sm:hidden ${scrolled ? 'opacity-100' : 'opacity-0'}`}
+            title={mobileTitle}
+          >
             {mobileTitle}
           </span>
         )}

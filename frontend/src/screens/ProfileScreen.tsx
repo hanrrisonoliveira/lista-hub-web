@@ -3,7 +3,14 @@ import { auth, AuthError, type AuthUser } from '../services/auth'
 import { Toast } from '../components/Toast'
 import { validatePasswordChange } from '../services/passwordChange'
 
-export function ProfileScreen({ user }: { user: AuthUser }) {
+interface ProfileScreenProps {
+  user: AuthUser
+  leaving: boolean
+  logoutError: string
+  onSignOut: () => void
+}
+
+export function ProfileScreen({ user, leaving, logoutError, onSignOut }: ProfileScreenProps) {
   const [pending, setPending] = useState(false)
   const [visible, setVisible] = useState({ currentPassword: false, password: false, confirmation: false })
   const [toast, setToast] = useState<{ message: string; variant: 'success' | 'error'; action?: { href: string; label: string } }>({ message: '', variant: 'success' })
@@ -50,13 +57,25 @@ export function ProfileScreen({ user }: { user: AuthUser }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <section className="surface-panel p-5 sm:p-7">
-        <p className="mb-3 text-xs font-bold tracking-widest text-brand-700">SUA CONTA</p>
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Meu perfil</h1>
-        <p className="mt-3 text-sm leading-6 text-slate-600">Confira seus dados e mantenha sua senha atualizada.</p>
-        <dl className="mt-6 grid gap-5 border-t border-slate-200 pt-6 sm:grid-cols-2">
-          <div><dt className="text-sm text-slate-500">Nome</dt><dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{user.name}</dd></div>
-          <div><dt className="text-sm text-slate-500">E-mail</dt><dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{user.email}</dd></div>
+      <div className="page-heading">
+        <div className="min-w-0">
+          <h1 className="page-title">Meu perfil</h1>
+          <p className="page-description">Confira seus dados e mantenha sua senha atualizada.</p>
+        </div>
+        <button
+          type="button"
+          disabled={leaving}
+          onClick={onSignOut}
+          className="secondary-button disabled:cursor-wait"
+        >
+          {leaving ? 'Saindo…' : 'Sair da conta'}
+        </button>
+        {logoutError && <p role="alert" className="w-full text-sm text-red-700">{logoutError}</p>}
+      </div>
+      <section className="surface-panel p-5 sm:p-7" aria-label="Dados da conta">
+        <dl className="grid gap-5 sm:grid-cols-2">
+          <div><dt className="text-sm text-muted">Nome</dt><dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{user.name}</dd></div>
+          <div><dt className="text-sm text-muted">E-mail</dt><dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{user.email}</dd></div>
         </dl>
       </section>
       <section className="surface-panel p-5 sm:p-7" aria-labelledby="change-password-title">

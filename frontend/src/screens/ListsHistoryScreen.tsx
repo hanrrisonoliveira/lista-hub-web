@@ -28,19 +28,15 @@ export function ListsHistoryScreen({ status, lists, loading, busy, onOpenList, o
     <div className="space-y-6 sm:space-y-8">
       <div className="page-heading">
         <div className="min-w-0">
-          <p className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-widest text-brand-700">
-            <Icon name={archived ? 'archive' : 'check'} className="size-4" />
-            HISTÓRICO DE COMPRAS
-          </p>
-          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
+          <h1 className="page-title">{title}</h1>
+          <p className="page-description">
             {archived
               ? 'Consulte suas compras guardadas. Restaure uma lista para que ela volte às finalizadas.'
               : 'Consulte suas compras finalizadas, incluindo as pendências preservadas. Abra uma lista para reabri-la ou arquive para guardar o histórico.'}
           </p>
         </div>
-        <button type="button" className="secondary-button" onClick={onBack}>
-          <Icon name="arrow" className="rotate-180" /> Voltar à visão geral
+        <button type="button" className="secondary-button hidden sm:inline-flex" onClick={onBack}>
+          <Icon name="arrow" className="rotate-180" /> Visão geral
         </button>
       </div>
       <section aria-label={title} aria-busy={loading}>

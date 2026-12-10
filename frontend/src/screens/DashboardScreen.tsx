@@ -54,17 +54,9 @@ export function DashboardScreen({
     <div className="mobile-action-screen space-y-6 sm:space-y-8">
       <MobileAddButton label="Criar lista" onClick={onCreateList} />
       <div className="page-heading">
-        <div>
-          <p className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-widest text-brand-700">
-            <span className="size-2 rounded-full bg-accent" aria-hidden="true" />
-            SEU PLANEJAMENTO
-          </p>
-          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Suas compras, em ordem.
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-slate-600">
-            Uma visão geral para planejar melhor o próximo mercado.
-          </p>
+        <div className="min-w-0">
+          <h1 className="page-title">Suas compras, em ordem.</h1>
+          <p className="page-description">Uma visão geral para planejar melhor o próximo mercado.</p>
         </div>
         <button className="primary-button hidden sm:inline-flex" onClick={onCreateList}>
           <Icon name="plus" />

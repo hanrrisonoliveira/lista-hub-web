@@ -15,7 +15,7 @@ export function ListHeader({ list, readOnly, onRename, onDelete, onBack }: ListH
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-2xl font-extrabold [overflow-wrap:anywhere] sm:text-3xl">{list.name}</h1>
+        <h1 className="page-title">{list.name}</h1>
         <p className="mt-1 text-sm text-muted [overflow-wrap:anywhere]">
           {listCategoryName(list)} · {listStatusLabel[listStatus(list)]}
         </p>
