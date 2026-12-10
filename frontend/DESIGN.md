@@ -22,7 +22,7 @@ Nos componentes, prefira os tokens semânticos aos degraus da paleta
 | Texto principal | `ink` | `#152238` | Conteúdo e títulos |
 | Texto secundário | `muted` | `#4A5670` | Legendas e descrições |
 | Divisória | `line` | `#E2E8F2` | Bordas de cartões e separadores |
-| Sucesso | `success` / `success-ink` | `#16A34A` / `#166534` | Itens comprados; texto usa `success-ink` |
+| Sucesso | `success` / `success-ink` | `#16A34A` / `#166534` | Confirmações; texto usa `success-ink` |
 | Perigo | `danger` | `#B91C1C` | Ações destrutivas |
 | Destaque | `accent` | `#F5B544` | Selos e ações de destaque, sempre com texto escuro |
 | Marinho | `navigation` | `#152238` | Reservado ao resumo do carrinho |

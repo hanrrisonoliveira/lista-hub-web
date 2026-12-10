@@ -290,6 +290,48 @@ body:has(dialog[open]) .page-feedback {
   .scrollbar-hidden::-webkit-scrollbar {
     display: none;
   }
+  .filter-chip {
+    @apply inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-sm font-semibold text-muted hover:border-slate-300 hover:text-ink;
+  }
+  .filter-chip[aria-pressed='true'] {
+    @apply border-primary bg-primary text-on-primary;
+  }
+  /* Round purchase checkbox; the 44px hit area comes from its wrapper and label. */
+  .item-check {
+    appearance: none;
+    display: grid;
+    place-content: center;
+    width: 1.625rem;
+    height: 1.625rem;
+    margin: 0;
+    border: 2px solid var(--color-slate-500);
+    border-radius: 9999px;
+    background: var(--color-surface);
+    cursor: pointer;
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
+  .item-check::after {
+    content: '';
+    width: 0.875rem;
+    height: 0.875rem;
+    background: var(--color-on-primary);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center / contain no-repeat;
+    transform: scale(0);
+    transition: transform 160ms ease-out;
+  }
+  .item-check:checked {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+  }
+  .item-check:checked::after {
+    transform: scale(1);
+  }
+  .item-check:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
   .primary-button {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover;
   }
