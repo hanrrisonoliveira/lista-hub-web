@@ -54,4 +54,11 @@ Bordas de campos usam `slate-300` para manter contraste mínimo de 3:1.
 - Animações respeitam `prefers-reduced-motion`. Não acrescente bibliotecas de
   ícones apenas para modificar a aparência.
 
+## Páginas públicas
+
+A página inicial (`/`), o login e a Privacidade seguem a mesma direção: fundo
+`canvas`, títulos em Plus Jakarta Sans e o marinho em blocos de destaque. Textos
+de marketing só afirmam o que o app faz hoje. Ao mudar a identidade, gere de
+novo `public/og-image.png` em 1200×630.
+
 Referência visual: canvas "Lista Hub — direções visuais", direção B.
