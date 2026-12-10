@@ -162,7 +162,7 @@ export async function registerDocumentation(app: FastifyInstance) {
         title: "ListaHub API",
         version: "0.1.0",
         description:
-          "API de autenticação e listas de compras. Faça login ou cadastro pelo Try it out para receber o cookie HttpOnly de sessão. O navegador o envia automaticamente nas próximas requisições. Escritas exigem X-Requested-With: Listahub e uma origem permitida. Novas senhas têm 8 a 64 caracteres. O login aceita senhas anteriores de até 128 caracteres. Valores monetários aceitam até duas casas decimais. Erros seguem { error: { code, message } }.",
+          "API de autenticação e listas de compras. Faça login ou cadastro pelo Try it out para receber o cookie HttpOnly de sessão. O navegador o envia automaticamente nas próximas requisições. Escritas exigem X-Requested-With: Listahub e uma origem permitida. Novas senhas têm 8 a 32 caracteres. O login aceita senhas anteriores de até 128 caracteres. Valores monetários aceitam até duas casas decimais. Erros seguem { error: { code, message } }.",
       },
       servers: [{ url: "/", description: "Servidor atual" }],
       tags: [{ name: "Autenticação" }, { name: "Listas" }, { name: "Planejamento" }, { name: "Saúde" }],
