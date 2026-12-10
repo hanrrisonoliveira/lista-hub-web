@@ -10,8 +10,25 @@ body:has(dialog[open]) .page-feedback {
 }
 
 @theme {
-  --color-canvas: #f4f6fa;
-  --color-ink: #18243b;
+  /* Fonts are bundled locally so the app keeps its typography offline. */
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans Variable', 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+
+  /* Semantic roles: components should prefer these over raw palette steps. */
+  --color-canvas: #f5f7fb;
+  --color-surface: #ffffff;
+  --color-ink: #152238;
+  --color-muted: #4a5670;
+  --color-line: #e2e8f2;
+  --color-primary: #2449ad;
+  --color-primary-hover: #203d88;
+  --color-primary-soft: #e4edff;
+  --color-on-primary: #ffffff;
+  --color-success: #16a34a;
+  --color-success-ink: #166534;
+  --color-danger: #b91c1c;
+
+  /* Palette steps kept for existing utilities and soft states. */
   --color-brand-50: #f0f5ff;
   --color-brand-100: #e4edff;
   --color-brand-200: #c9d9fb;
@@ -32,7 +49,7 @@ body:has(dialog[open]) .page-feedback {
   }
   body {
     margin: 0;
-    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-family: var(--font-sans);
     color: var(--color-ink);
     background: var(--color-canvas);
     line-height: 1.5;
@@ -40,6 +57,8 @@ body:has(dialog[open]) .page-feedback {
   h1,
   h2,
   h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
     text-wrap: balance;
     overflow-wrap: anywhere;
   }
@@ -90,7 +109,7 @@ body:has(dialog[open]) .page-feedback {
 
 @layer components {
   .page-heading {
-    @apply flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7;
+    @apply flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-line bg-surface p-5 sm:p-7;
   }
   .nav-item {
     @apply flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white;
@@ -109,13 +128,13 @@ body:has(dialog[open]) .page-feedback {
     box-shadow: inset 3px 0 0 var(--color-accent);
   }
   .surface-panel {
-    @apply min-w-0 rounded-2xl border border-slate-200 bg-white;
+    @apply min-w-0 rounded-2xl border border-line bg-surface;
   }
   .secondary-button {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50;
   }
   .danger-button {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-700 px-4 py-3 text-sm font-semibold text-white hover:bg-red-800;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-danger px-4 py-3 text-sm font-semibold text-white hover:bg-red-800;
   }
   .summary-card {
     container: summary / inline-size;
@@ -230,7 +249,7 @@ body:has(dialog[open]) .page-feedback {
     display: none;
   }
   .primary-button {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-800;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover;
   }
   .icon-button {
     @apply inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-brand-50 hover:text-brand-800;
