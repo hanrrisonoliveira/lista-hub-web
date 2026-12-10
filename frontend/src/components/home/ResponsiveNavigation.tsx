@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../Icon'
+import { BottomNavigation } from './BottomNavigation'
 import { Sidebar, type SidebarProps } from './Sidebar'
 
 type ResponsiveNavigationProps = Omit<SidebarProps, 'onClose'>
@@ -61,18 +62,7 @@ export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
       <div className="hidden lg:block">
         <Sidebar {...props} />
       </div>
-      <div className="sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white px-5 py-3 lg:hidden">
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="Abrir menu de navegação"
-          aria-expanded={isOpen}
-          aria-controls="mobile-navigation"
-          aria-haspopup="dialog"
-          onClick={openMenu}
-        >
-          <Icon name="menu" className="size-6" />
-        </button>
+      <div className="sticky top-0 z-30 flex min-h-16 items-center gap-2 border-b border-line bg-surface/95 px-4 py-2 backdrop-blur lg:hidden">
         {mobileTitle && (
           <button
             type="button"
@@ -88,11 +78,22 @@ export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
             {mobileTitle}
           </span>
         )}
-        <span className={`${mobileTitle ? 'hidden sm:flex' : 'flex'} items-center gap-2 text-xl font-extrabold tracking-tight`}>
-          <Icon name="basket" className="size-6 text-brand-700" />
-          Lista<span className="-ml-2 text-brand-700">Hub.</span>
+        <span className={`${mobileTitle ? 'hidden sm:flex' : 'flex'} items-center gap-2 font-display text-xl font-extrabold tracking-tight`}>
+          <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-on-primary">
+            <Icon name="basket" className="size-5" />
+          </span>
+          Lista<span className="-ml-2 text-primary">Hub</span>
         </span>
       </div>
+      <BottomNavigation
+        isDashboard={props.isDashboard}
+        isTemplate={props.isTemplate}
+        isProfile={props.isProfile}
+        menuOpen={isOpen}
+        onSelectDashboard={props.onSelectDashboard}
+        onSelectTemplate={props.onSelectTemplate}
+        onOpenMenu={openMenu}
+      />
       <dialog
         ref={menu}
         id="mobile-navigation"
@@ -101,7 +102,7 @@ export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
         onClick={(event) => {
           if (event.target === event.currentTarget) closeMenu()
         }}
-        className="navigation-dialog fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-slate-900 backdrop:bg-slate-950/40"
+        className="navigation-dialog fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-ink backdrop:bg-slate-950/40"
       >
         <div className="navigation-panel h-full w-80 max-w-[90vw] shadow-xl">
           <Sidebar

@@ -223,7 +223,7 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
   }
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+    <div className="bottom-nav-space min-h-dvh lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
       <a
         href="#main-content"
         onClick={(event) => {
