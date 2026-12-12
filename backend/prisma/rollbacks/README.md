@@ -24,6 +24,8 @@ Antes de uma reversão:
 | list_lifecycle | Remove datas de finalização e arquivamento; preserva listas e produtos | Exportar id, completedAt e archivedAt; restaurar as datas por ID após reaplicação |
 | list_category | Remove a categoria da lista; preserva categorias dos produtos | Exportar id e category; restaurar os nomes por ID após reaplicação |
 | list_categories_catalog | Remove o cadastro de categorias de listas; preserva os nomes nas listas | Exportar o catálogo completo, inclusive categorias sem listas; restaurar os registros após reaplicação |
+| item_note | Remove o detalhe dos produtos das listas e do modelo mensal; preserva os demais campos | Exportar id e note de ShoppingItem e MonthlyTemplateItem; restaurar por ID após reaplicação |
+| category_position | Remove a ordem das categorias no mercado; as listas voltam a agrupar em ordem alfabética | Exportar id e position de Category; restaurar por ID após reaplicação |
 
 Ao reverter list_lifecycle, a versão anterior pode voltar a permitir edição de listas
 antes finalizadas ou arquivadas. Mantenha as escritas suspensas até restaurar e validar

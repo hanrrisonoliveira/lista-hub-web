@@ -53,6 +53,11 @@ const list = {
             type: "string",
             description: "Omitida quando não definida.",
           },
+          note: {
+            type: "string",
+            example: "integral, 1 kg",
+            description: "Detalhe livre do produto, até 80 caracteres. Omitido quando vazio; envie null ou texto vazio para remover.",
+          },
           quantity: { type: "integer", example: 2 },
           price: { type: "number", example: 18.9 },
           purchased: { type: "boolean", example: false },
@@ -79,7 +84,23 @@ const templateResponse = {
     },
   } },
 };
+const suggestionsResponse = {
+  type: "object", required: ["suggestions"], properties: { suggestions: {
+    type: "array", maxItems: 60,
+    description: "Produtos de todas as listas da conta, sem repetir nomes, com os dados do uso mais recente. Ordenados por usos e data.",
+    items: {
+      type: "object", required: ["name", "category", "quantity", "price", "uses", "lastUsedAt"],
+      properties: {
+        ...Object.fromEntries(Object.entries(recurringProperties).filter(([name]) => name !== "id")),
+        uses: { type: "integer", example: 4, description: "Quantas vezes o produto apareceu nas listas." },
+        lastUsedAt: { type: "string", format: "date-time" },
+      },
+    },
+  } },
+};
 const operations: Record<string, [string, string]> = {
+  "GET /api/suggestions": ["listSuggestions", "Consultar produtos usados recentemente"],
+  "PUT /api/categories/order": ["orderCategories", "Definir a ordem das categorias no mercado"],
   "GET /api/list-categories": ["listListCategories", "Consultar categorias de listas"],
   "POST /api/list-categories": ["createListCategory", "Cadastrar categoria de lista"],
   "PATCH /api/list-categories/:name": ["renameListCategory", "Renomear categoria e atualizar listas em andamento"],
@@ -145,10 +166,12 @@ const examples: Record<string, object> = {
   createItem: {
     name: "Arroz",
     category: "Mercearia",
+    note: "integral, 1 kg",
     quantity: 2,
     price: 18.9,
   },
   updateItem: { purchased: true, brand: null },
+  orderCategories: { names: ["Hortifrúti", "Padaria", "Mercearia", "Limpeza", "Sem categoria"] },
 };
 
 export async function registerDocumentation(app: FastifyInstance) {
@@ -182,7 +205,7 @@ export async function registerDocumentation(app: FastifyInstance) {
       const operation = operations[`${method} ${url}`];
 
       if (!operation) return { schema: { ...schema, hide: true }, url };
-      const lists = url.startsWith("/api/lists");
+      const lists = url.startsWith("/api/lists") || url === "/api/suggestions";
       const catalog = url.startsWith("/api/list-categories") ? "listCategories" : url.startsWith("/api/categories") ? "categories" : url.startsWith("/api/brands") ? "brands" : undefined;
       const template = url === "/api/monthly-template";
       const planning = Boolean(catalog) || template;
@@ -246,6 +269,7 @@ export async function registerDocumentation(app: FastifyInstance) {
           type: "null",
           description: "Operação concluída, sem corpo.",
         };
+      else if (url === "/api/suggestions") response[200] = suggestionsResponse;
       else if (lists) {
         response[method === "POST" && (url === "/api/lists" || url.endsWith("/items")) ? 201 : 200] =
           method === "GET" && url === "/api/lists"

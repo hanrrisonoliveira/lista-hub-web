@@ -10,6 +10,7 @@ export interface ItemInput {
   category?: string;
   brand?: string | null;
   alternativeBrand?: string | null;
+  note?: string | null;
   quantity: number;
   price: number;
   purchased?: boolean;
@@ -59,6 +60,7 @@ const present = (list: StoredList, summary?: ListSummary) => ({
       category,
       brand,
       alternativeBrand,
+      note,
       quantity,
       price,
       purchased,
@@ -69,6 +71,7 @@ const present = (list: StoredList, summary?: ListSummary) => ({
       category,
       brand: brand ?? undefined,
       alternativeBrand: alternativeBrand ?? undefined,
+      note: note ?? undefined,
       quantity,
       price: Number(price),
       purchased,
@@ -97,7 +100,16 @@ function clean(input: Partial<ItemInput>) {
     }
   }
 
+  if (data.note !== undefined) data.note = itemNote(data.note);
+
   return data;
+}
+
+// Detalhe opcional, como "integral" ou "2 kg": texto em branco remove o detalhe.
+export function itemNote(note?: string | null) {
+  const value = note?.trim().replace(/\s+/g, " ");
+
+  return value || null;
 }
 
 function listName(name: string) {
@@ -185,6 +197,35 @@ export class ListsService {
 
       return lists.map((list) => list.completedAt ? present(list, summaries.get(list.id) ?? emptySummary) : present(list));
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+  }
+  // Produtos de todas as listas da conta, com os dados do uso mais recente, para adicionar rápido.
+  async suggestions(userId: string) {
+    const rows = await this.db.$queryRaw<{
+      name: string; category: string; brand: string | null; alternativeBrand: string | null; note: string | null;
+      quantity: number; price: Prisma.Decimal; uses: number; lastUsedAt: Date;
+    }[]>`
+      SELECT * FROM (
+        SELECT DISTINCT ON (lower(i.name)) i.name, i.category, i.brand, i."alternativeBrand", i.note,
+          i.quantity, i.price, i."createdAt" AS "lastUsedAt",
+          (count(*) OVER (PARTITION BY lower(i.name)))::int AS uses
+        FROM "ShoppingItem" i JOIN "ShoppingList" l ON l.id = i."listId"
+        WHERE l."userId" = ${userId}::uuid
+        ORDER BY lower(i.name), i."createdAt" DESC, i.id DESC
+      ) products
+      ORDER BY uses DESC, "lastUsedAt" DESC, name
+      LIMIT 60`;
+
+    return rows.map((row) => ({
+      name: row.name,
+      category: row.category,
+      brand: row.brand ?? undefined,
+      alternativeBrand: row.alternativeBrand ?? undefined,
+      note: row.note ?? undefined,
+      quantity: row.quantity,
+      price: Number(row.price),
+      uses: row.uses,
+      lastUsedAt: row.lastUsedAt.toISOString(),
+    }));
   }
   async get(userId: string, id: string) {
     const list = await this.db.shoppingList.findFirst({

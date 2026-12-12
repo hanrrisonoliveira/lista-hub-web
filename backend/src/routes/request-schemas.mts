@@ -5,6 +5,7 @@ export const productProperties = {
   category: name,
   brand: { anyOf: [name, { type: "null" }] },
   alternativeBrand: { anyOf: [name, { type: "null" }] },
+  note: { anyOf: [{ type: "string", maxLength: 80 }, { type: "null" }] },
   quantity: { type: "integer", minimum: 1, maximum: 999 },
   price: money,
 };

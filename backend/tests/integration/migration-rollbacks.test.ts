@@ -16,6 +16,8 @@ const migrations = [
   ["20261016000100_list_lifecycle", "completedAt"],
   ["20261016000200_list_category", "category"],
   ["20261016000300_list_categories_catalog", "ListCategory"],
+  ["20261212000100_item_note", "note"],
+  ["20261212000200_category_position", "position"],
 ] as const;
 
 test("todas as migrações permitem rollback e reaplicação; exportação recupera compras parciais e excedentes", async () => {
@@ -51,8 +53,8 @@ test("todas as migrações permitem rollback e reaplicação; exportação recup
     for (const script of [...scripts].reverse()) {
       await client.query(script.rollback);
 
-      if (["purchasedQuantity", "completedAt", "category"].includes(script.marker)) {
-        const table = script.marker === "purchasedQuantity" ? "ShoppingItem" : "ShoppingList";
+      if (["purchasedQuantity", "completedAt", "category", "note", "position"].includes(script.marker)) {
+        const table = ["purchasedQuantity", "note"].includes(script.marker) ? "ShoppingItem" : script.marker === "position" ? "Category" : "ShoppingList";
 
         assert.equal((await client.query("SELECT count(*)::int AS n FROM information_schema.columns WHERE table_schema = $1 AND table_name = $2 AND column_name = $3", [schema, table, script.marker])).rows[0].n, 0);
         if (script.marker === "purchasedQuantity")

@@ -105,6 +105,11 @@ export function usePlanning() {
       ]))
     },
     reload: () => setRetry((value) => value + 1),
+    orderCategories: (names: string[]) => mutate(async () => {
+      const data = await planningApi.orderCategories(names)
+
+      if (active.current) setCategories(data.categories)
+    }),
     create: (kind: 'categories' | 'brands', name: string) => mutate(async () => {
       const data = await planningApi.create(kind, name)
 

@@ -39,6 +39,7 @@ export function ShoppingItemRow({
             <span className={`block break-words font-semibold ${item.purchased ? 'text-muted line-through' : ''}`}>
               {item.name}
             </span>
+            {item.note && <span className="block break-words text-sm text-muted">{item.note}</span>}
             <span className="mt-0.5 block text-xs leading-5 text-muted">
               {item.brand && <span className="block break-words">Marca: {item.brand}</span>}
               {item.alternativeBrand && <span className="block break-words">Alternativa: {item.alternativeBrand}</span>}

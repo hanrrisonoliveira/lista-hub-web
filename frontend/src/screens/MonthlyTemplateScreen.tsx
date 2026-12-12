@@ -6,12 +6,15 @@ import { MoneyInput } from '../components/MoneyInput'
 import { CategoryField } from '../components/CategoryField'
 import { ListCategoryField } from '../components/ListCategoryField'
 import { BrandFields } from '../components/BrandFields'
+import { NoteField } from '../components/NoteField'
 import { resolveProductBrands } from '../services/brandNames'
 import { groupItemsByCategory } from '../services/categoryNames'
 import type { MonthlyTemplate, RecurringItem } from '../types/shopping'
 
 interface MonthlyTemplateScreenProps {
   listCategories: string[]
+  /** Ordem do mercado salva para as categorias de produtos. */
+  categoryOrder: string[]
   template: MonthlyTemplate
   saved: boolean
   categories: string[]
@@ -28,6 +31,7 @@ const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: '
 
 export function MonthlyTemplateScreen({
   listCategories,
+  categoryOrder,
   template,
   saved,
   categories,
@@ -67,6 +71,7 @@ export function MonthlyTemplateScreen({
         {
           name: String(data.get('name')).trim(),
           ...selectedBrands,
+          note: String(data.get('note') ?? '').trim() || undefined,
           category: String(data.get('newCategory') ?? data.get('category') ?? 'Sem categoria'),
           quantity: Number(data.get('quantity')),
           price: Number(data.get('price')),
@@ -134,7 +139,7 @@ export function MonthlyTemplateScreen({
             </div>
           ) : (
             <div className="mt-4 space-y-4">
-              {groupItemsByCategory(template.items).map((group) => (
+              {groupItemsByCategory(template.items, categoryOrder).map((group) => (
                 <section key={group.category} aria-label={group.category}>
                   <h3 className="break-words rounded-lg bg-brand-50 px-3 py-2 text-sm font-bold text-brand-800">
                     {group.category} · {group.items.length}
@@ -144,6 +149,7 @@ export function MonthlyTemplateScreen({
                       <li key={item.id} className="flex flex-wrap items-center gap-3 py-4">
                         <div className="min-w-0 flex-1 basis-36">
                           <p className="break-words font-semibold">{item.name}</p>
+                          {item.note && <p className="break-words text-sm text-slate-600">{item.note}</p>}
                           {item.brand && (
                             <p className="break-words text-xs text-slate-600">
                               Marca: {item.brand}
@@ -274,6 +280,7 @@ export function MonthlyTemplateScreen({
                 maxLength={80}
               />
             </label>
+            <NoteField defaultValue={editing?.note} />
             <CategoryField
               categories={categories}
               saved={categoriesSaved}

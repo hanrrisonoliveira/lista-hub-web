@@ -36,6 +36,7 @@ export async function listsRoutes(
   await app.register(async (routes) => {
     routes.addHook("onRequest", requireAuth(auth));
     routes.get("/api/lists", c.all);
+    routes.get("/api/suggestions", c.suggestions);
     routes.post(
       "/api/lists",
       {

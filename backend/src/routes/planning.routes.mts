@@ -18,6 +18,12 @@ export async function planningRoutes(app: FastifyInstance, service: PlanningServ
       routes.delete<{ Params: { name: string } }>(`/api/${kind}/:name`, { schema: { params } }, async (req) => ({ [kind]: await service.change(req.authUser!.id, kind, req.params.name) }));
     }
 
+    routes.put<{ Body: { names: string[] } }>("/api/categories/order", {
+      schema: { body: {
+        type: "object", additionalProperties: false, required: ["names"],
+        properties: { names: { type: "array", maxItems: 500, items: name } },
+      } },
+    }, async (req) => ({ categories: await service.orderCategories(req.authUser!.id, req.body.names) }));
     routes.get("/api/monthly-template", async (req) => ({ template: await service.template(req.authUser!.id) }));
     routes.put<{ Body: TemplateInput }>("/api/monthly-template", {
       bodyLimit: 262144,

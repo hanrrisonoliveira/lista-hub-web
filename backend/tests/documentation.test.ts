@@ -64,7 +64,7 @@ test("Swagger documenta as rotas e mantém proteção nas escritas", async () =>
         (count: number, path) => count + Object.keys(path as object).length,
         0,
       ),
-      35,
+      37,
     );
     assert.equal(
       spec.components.securitySchemes.session.name,
@@ -84,6 +84,11 @@ test("Swagger documenta as rotas e mantém proteção nas escritas", async () =>
     }
 
     assert.deepEqual(spec.paths["/api/monthly-template"].put.security, [{ session: [] }]);
+    assert.deepEqual(spec.paths["/api/suggestions"].get.security, [{ session: [] }]);
+    assert.deepEqual(spec.paths["/api/suggestions"].get.tags, ["Listas"]);
+    assert.ok(spec.paths["/api/suggestions"].get.responses[200].content["application/json"].schema.properties.suggestions);
+    assert.deepEqual(spec.paths["/api/categories/order"].put.security, [{ session: [] }]);
+    assert.ok(spec.paths["/api/categories/order"].put.responses[200]);
     assert.ok(spec.paths["/api/categories/{name}"].delete.responses[200]);
     assert.ok(spec.paths["/api/brands/{name}"].patch.responses[409]);
     assert.equal(
