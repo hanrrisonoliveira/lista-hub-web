@@ -23,7 +23,7 @@ export const listsApi = {
   updateItem: (
     id: string,
     itemId: string,
-    data: Partial<ItemInput> | { brand?: string | null; alternativeBrand?: string | null },
+    data: Partial<ItemInput> | Partial<Omit<ShoppingItem, 'brand' | 'alternativeBrand' | 'note'>> & { brand?: string | null; alternativeBrand?: string | null; note?: string | null },
   ) => request<{ list: ShoppingList }>(`/${id}/items/${itemId}`, 'PATCH', data),
   removeItem: (id: string, itemId: string) => request<void>(`/${id}/items/${itemId}`, 'DELETE'),
 }

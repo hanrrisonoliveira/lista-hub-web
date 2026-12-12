@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { AppError } from "../middlewares/error-handler.mjs";
-import type { ItemInput } from "./lists.service.mjs";
+import { itemNote, type ItemInput } from "./lists.service.mjs";
 import { checkCatalogLimits, checkLimit, defaultLimits, maxItems, type AccountLimits } from "./security-limits.mjs";
 
 export const defaultCategory = "Sem categoria";
@@ -54,13 +54,21 @@ async function readCatalog(db: Prisma.TransactionClient, userId: string, kind: C
     db.shoppingItem.findMany({ where: { list: { userId, completedAt: null } }, select: { category: true, brand: true, alternativeBrand: true } }),
     db.monthlyTemplateItem.findMany({ where: { template: { userId } }, select: { category: true, brand: true, alternativeBrand: true } }),
   ]);
-  const names = [...entries.map((entry) => entry.name), ...[...items, ...recurring].flatMap((item) => kind === "categories" ? [item.category] : [item.brand, item.alternativeBrand])];
+  // Categorias com ordem no mercado vêm primeiro, nessa ordem; as demais seguem em ordem alfabética.
+  const positioned = entries
+    .flatMap((entry) => "position" in entry && typeof entry.position === "number" ? [{ name: entry.name, position: entry.position }] : [])
+    .sort((a, b) => a.position - b.position);
+  const names = [...positioned.map((entry) => entry.name), ...entries.map((entry) => entry.name), ...[...items, ...recurring].flatMap((item) => kind === "categories" ? [item.category] : [item.brand, item.alternativeBrand])];
   const unique = new Map<string, string>();
 
-  if (kind === "categories") unique.set(key(defaultCategory), defaultCategory);
+  if (kind === "categories") names.push(defaultCategory);
   for (const name of names) if (name && !unique.has(key(name))) unique.set(key(name), normalizeName(name));
+  const values = [...unique.values()];
 
-  return [...unique.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  return [
+    ...values.slice(0, positioned.length),
+    ...values.slice(positioned.length).sort((a, b) => a.localeCompare(b, "pt-BR")),
+  ];
 }
 
 async function readTemplate(db: Prisma.TransactionClient, userId: string) {
@@ -68,7 +76,7 @@ async function readTemplate(db: Prisma.TransactionClient, userId: string) {
 
   return {
     name: template?.name ?? "Produtos do mês",
-    items: (template?.items ?? []).map(({ id, name, category, brand, alternativeBrand, quantity, price }) => ({ id, name, category, brand: brand ?? undefined, alternativeBrand: alternativeBrand ?? undefined, quantity, price: Number(price) })),
+    items: (template?.items ?? []).map(({ id, name, category, brand, alternativeBrand, note, quantity, price }) => ({ id, name, category, brand: brand ?? undefined, alternativeBrand: alternativeBrand ?? undefined, note: note ?? undefined, quantity, price: Number(price) })),
   };
 }
 
@@ -113,8 +121,12 @@ export class PlanningService {
         const where = { userId, key: key(current) };
 
         if (kind === "categories") {
-          await tx.category.deleteMany({ where });
-          if (next) await tx.category.create({ data: { userId, name: next, key: key(next) } });
+          const existing = await tx.category.findUnique({ where: { userId_key: where } });
+
+          // Renomear mantém a posição da categoria na ordem do mercado.
+          if (existing && next) await tx.category.update({ where: { id: existing.id }, data: { name: next, key: key(next) } });
+          else if (existing) await tx.category.delete({ where: { id: existing.id } });
+          else if (next) await tx.category.create({ data: { userId, name: next, key: key(next) } });
           const category = { equals: current, mode: "insensitive" as const };
 
           await tx.shoppingItem.updateMany({ where: { list: { userId, completedAt: null }, category }, data: { category: next ?? defaultCategory } });
@@ -140,6 +152,35 @@ export class PlanningService {
     return this.catalog(userId, kind);
   }
 
+  async orderCategories(userId: string, raw: string[]) {
+    const names = raw.map(normalizeName);
+
+    if (new Set(names.map(key)).size !== names.length)
+      throw new AppError(400, "VALIDATION_ERROR", "Categorias repetidas na ordem.");
+
+    await this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
+      const catalog = new Map((await readCatalog(tx, userId, "categories")).map((name) => [key(name), name]));
+
+      if (names.some((name) => !catalog.has(key(name)))) throw notFound();
+      await tx.category.updateMany({ where: { userId }, data: { position: null } });
+
+      for (const [position, name] of names.entries()) {
+        const stored = catalog.get(key(name))!;
+
+        await tx.category.upsert({
+          where: { userId_key: { userId, key: key(stored) } },
+          create: { userId, name: stored, key: key(stored), position },
+          update: { position },
+        });
+      }
+
+      await checkCatalogLimits(tx, userId, this.limits);
+    });
+
+    return this.catalog(userId, "categories");
+  }
+
   async template(userId: string) {
     return readTemplate(this.db, userId);
   }
@@ -151,6 +192,7 @@ export class PlanningService {
       name: normalizeName(item.name), category: normalizeName(item.category ?? defaultCategory),
       brand: item.brand ? normalizeName(item.brand) : null,
       alternativeBrand: item.alternativeBrand ? normalizeName(item.alternativeBrand) : null,
+      note: itemNote(item.note),
       quantity: item.quantity, price: item.price, position,
       ...(item.id ? { id: item.id } : {}),
     }));

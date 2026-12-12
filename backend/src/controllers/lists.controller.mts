@@ -14,6 +14,9 @@ export function listsController(service: ListsService) {
     transition: (action: ListAction) => async (req: Request) => ({
       list: await service.transition(req.authUser!.id, req.params.id, action),
     }),
+    suggestions: async (req: Request) => ({
+      suggestions: await service.suggestions(req.authUser!.id),
+    }),
     all: async (req: Request) => ({
       lists: await service.all(req.authUser!.id),
     }),

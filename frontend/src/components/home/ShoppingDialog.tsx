@@ -5,6 +5,7 @@ import { MoneyInput } from '../MoneyInput'
 import { CategoryField } from '../CategoryField'
 import { ListCategoryField } from '../ListCategoryField'
 import { BrandFields } from '../BrandFields'
+import { NoteField } from '../NoteField'
 import { resolveProductBrands } from '../../services/brandNames'
 import type { ShoppingItem } from '../../types/shopping'
 import { purchasedQuantity } from '../../services/purchaseQuantity'
@@ -170,6 +171,7 @@ export function ShoppingDialog({
                 defaultValue={contentMode === 'rename-list' ? listCategory : undefined}
               />
             )}
+            {isProduct && <NoteField defaultValue={item?.note} />}
             {isProduct && (
               <CategoryField
                 categories={categories}

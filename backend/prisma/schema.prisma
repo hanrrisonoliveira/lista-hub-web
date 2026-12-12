@@ -28,6 +28,7 @@ model Category {
   userId String @db.Uuid
   name   String @db.VarChar(80)
   key    String @db.VarChar(80)
+  position Int?
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, key])
@@ -68,6 +69,7 @@ model MonthlyTemplateItem {
   category         String          @default("Sem categoria") @db.VarChar(80)
   brand            String?         @db.VarChar(80)
   alternativeBrand String?         @db.VarChar(80)
+  note             String?         @db.VarChar(80)
   quantity         Int
   price            Decimal         @db.Decimal(12, 2)
   position         Int
@@ -99,6 +101,7 @@ model ShoppingItem {
   category         String       @default("Sem categoria") @db.VarChar(80)
   brand            String?      @db.VarChar(80)
   alternativeBrand String?      @db.VarChar(80)
+  note             String?      @db.VarChar(80)
   quantity         Int
   price            Decimal      @db.Decimal(12, 2)
   purchased        Boolean      @default(false)

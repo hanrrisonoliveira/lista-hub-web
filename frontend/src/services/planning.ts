@@ -8,6 +8,7 @@ export const planningApi = {
   changeListCategory: (name: string, next?: string) =>
     request<{ listCategories: string[] }>(`list-categories/${encodeURIComponent(name)}`, next === undefined ? 'DELETE' : 'PATCH', next === undefined ? undefined : { name: next }),
   categories: () => request<{ categories: string[] }>('categories'),
+  orderCategories: (names: string[]) => request<{ categories: string[] }>('categories/order', 'PUT', { names }),
   brands: () => request<{ brands: string[] }>('brands'),
   template: () => request<{ template: MonthlyTemplate }>('monthly-template'),
   saveTemplate: (template: MonthlyTemplate) => request<{ template: MonthlyTemplate }>('monthly-template', 'PUT', template),

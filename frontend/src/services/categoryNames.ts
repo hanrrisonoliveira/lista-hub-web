@@ -39,7 +39,14 @@ export function renameCategory(categories: string[], current: string, name: stri
   return categories.map((category) => (category === current ? next : category))
 }
 
-export function groupItemsByCategory<T extends { category: string }>(items: T[]) {
+/**
+ * Agrupa os produtos por categoria. As categorias seguem `order` (a ordem do
+ * mercado salva pela conta); as que não estão nela vêm depois, em ordem alfabética.
+ */
+export function groupItemsByCategory<T extends { category: string }>(items: T[], order: string[] = []) {
+  const rank = new Map(order.map((name, index) => [normalizeCategory(name).toLocaleLowerCase('pt-BR'), index]))
+  const position = (category: string) => rank.get(category.toLocaleLowerCase('pt-BR')) ?? Number.POSITIVE_INFINITY
+
   const groups = new Map<string, T[]>()
 
   for (const item of items) {
@@ -51,6 +58,6 @@ export function groupItemsByCategory<T extends { category: string }>(items: T[])
   }
 
   return Array.from(groups, ([category, products]) => ({ category, items: products })).sort(
-    (a, b) => a.category.localeCompare(b.category, 'pt-BR'),
+    (a, b) => position(a.category) - position(b.category) || a.category.localeCompare(b.category, 'pt-BR'),
   )
 }

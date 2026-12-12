@@ -4,6 +4,8 @@ export interface ShoppingItem {
   category: string
   brand?: string
   alternativeBrand?: string
+  /** Detalhe curto opcional, como "integral" ou "2 kg". */
+  note?: string
   quantity: number
   price: number
   purchased: boolean
@@ -36,4 +38,10 @@ export type RecurringItem = Omit<ShoppingItem, 'purchased' | 'purchasedQuantity'
 export interface MonthlyTemplate {
   name: string
   items: RecurringItem[]
+}
+
+/** Produto já comprado pela conta, com os dados do último uso. */
+export interface ProductSuggestion extends Omit<RecurringItem, 'id'> {
+  uses: number
+  lastUsedAt: string
 }

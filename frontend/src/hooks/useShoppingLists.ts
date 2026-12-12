@@ -107,7 +107,7 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void,
     })
   const updateItem = (
     id: string,
-    data: Partial<ShoppingItem> | { brand?: string | null; alternativeBrand?: string | null },
+    data: Partial<ShoppingItem> | Partial<Omit<ShoppingItem, 'brand' | 'alternativeBrand' | 'note'>> & { brand?: string | null; alternativeBrand?: string | null; note?: string | null },
   ) =>
     mutate(async () => {
       if (!selectedList) throw new Error('Selecione uma lista.')

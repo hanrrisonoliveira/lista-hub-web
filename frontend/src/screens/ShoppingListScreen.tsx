@@ -5,11 +5,14 @@ import { CompleteListDialog } from '../components/CompleteListDialog'
 import { CartSummary } from '../components/shopping-list/CartSummary'
 import { ListHeader } from '../components/shopping-list/ListHeader'
 import { ShoppingItemRow } from '../components/shopping-list/ShoppingItemRow'
+import { QuickAddPanel } from '../components/shopping-list/QuickAddPanel'
+import { useProductSuggestions } from '../hooks/useProductSuggestions'
+import { buildQuickAddTiles, type QuickProduct } from '../services/suggestions'
 import { listStatus, type ListAction } from '../services/listLifecycle'
 import type { DialogMode } from '../components/home/ShoppingDialog'
 import { groupItemsByCategory } from '../services/categoryNames'
 import { purchasedQuantity, purchaseExcess, budgetEstimate } from '../services/purchaseQuantity'
-import type { ShoppingList } from '../types/shopping'
+import type { RecurringItem, ShoppingItem, ShoppingList } from '../types/shopping'
 
 type Filter = 'all' | 'pending' | 'purchased'
 
@@ -26,11 +29,17 @@ interface ShoppingListScreenProps {
   toggleItem: (id: string) => Promise<void>
   removeItem: (id: string) => Promise<void>
   applyAlternativeBrand: (id: string) => Promise<void>
+  /** Ordem do mercado salva para as categorias de produtos. */
+  categoryOrder: string[]
+  templateItems: RecurringItem[]
+  onQuickAdd: (product: QuickProduct) => Promise<void>
+  onIncreaseQuantity: (item: ShoppingItem) => Promise<void>
 }
 
 export function ShoppingListScreen({
   selectedList, onOpenDialog, onDeleteList, onEditItem, onEditPurchase, onBack, onAnnounce,
   toggleItem, removeItem, applyAlternativeBrand, busy, onListAction,
+  categoryOrder, templateItems, onQuickAdd, onIncreaseQuantity,
 }: ShoppingListScreenProps) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
@@ -38,6 +47,8 @@ export function ShoppingListScreen({
   const readOnly = Boolean(selectedList.completedAt)
   const status = listStatus(selectedList)
   const items = selectedList.items
+  const suggestions = useProductSuggestions(!readOnly)
+  const quickTiles = readOnly ? [] : buildQuickAddTiles(suggestions, templateItems, items)
   const purchased = items.filter((item) => item.purchased).length
   const estimate = budgetEstimate(items)
   const excess = purchaseExcess(items)
@@ -108,6 +119,22 @@ export function ShoppingListScreen({
           </>}
         </div>
       </section>
+      <QuickAddPanel
+        tiles={quickTiles}
+        onAdd={(tile) => {
+          void onQuickAdd(tile.product).then(() => {
+            onAnnounce(`${tile.product.name} adicionado à lista.`)
+          }).catch(() => {})
+        }}
+        onIncrease={(tile) => {
+          if (!tile.inList) return
+          const item = tile.inList
+
+          void onIncreaseQuantity(item).then(() => {
+            onAnnounce(`${item.name}: ${item.quantity + 1} na lista.`)
+          }).catch(() => {})
+        }}
+      />
       <section aria-labelledby="list-products-title" className="surface-panel overflow-hidden">
         <h2 id="list-products-title" className="sr-only">Produtos da lista</h2>
         <div className="flex flex-col gap-3 p-4 sm:p-5">
@@ -172,7 +199,7 @@ export function ShoppingListScreen({
           </p>
         ) : (
           <div className="border-t border-line px-3 pb-2 sm:px-4">
-            {groupItemsByCategory(visibleItems).map((group) => (
+            {groupItemsByCategory(visibleItems, categoryOrder).map((group) => (
               <section key={group.category} aria-label={group.category}>
                 <h3 className="flex justify-between gap-3 px-2 pb-1 pt-4 font-sans text-sm font-semibold text-muted">
                   <span className="break-words">{group.category}</span>

@@ -41,3 +41,14 @@ test('agrupa produtos por categoria sem alterar a lista ou perder o estado de co
   )
   assert.deepEqual(groupItemsByCategory([]), [])
 })
+
+test('agrupa na ordem do mercado e deixa as demais categorias em ordem alfabética', () => {
+  const items = [
+    { category: 'Bebidas' }, { category: 'Limpeza' }, { category: 'Açougue' }, { category: 'Hortifrúti' },
+  ]
+
+  assert.deepEqual(
+    groupItemsByCategory(items, ['hortifrúti', 'Limpeza']).map((group) => group.category),
+    ['Hortifrúti', 'Limpeza', 'Açougue', 'Bebidas'],
+  )
+})

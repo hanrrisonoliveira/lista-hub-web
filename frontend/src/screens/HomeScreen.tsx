@@ -177,6 +177,7 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
         ),
         brand: String(data.get('brand') ?? '').trim() || null,
         alternativeBrand: String(data.get('alternativeBrand') ?? '').trim() || null,
+        note: String(data.get('note') ?? '').trim() || null,
         quantity: Number(data.get('quantity')),
         price: Number(data.get('price')),
       })
@@ -207,6 +208,7 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
         name,
         brand: String(data.get('brand') ?? '').trim() || undefined,
         alternativeBrand: String(data.get('alternativeBrand') ?? '').trim() || undefined,
+        note: String(data.get('note') ?? '').trim() || undefined,
         category: normalizeCategory(
           String(data.get('newCategory') ?? data.get('category') ?? 'Sem categoria'),
         ),
@@ -340,6 +342,7 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
                 <CategoriesScreen
                   categories={categories}
                   saved={categoryStore.saved}
+                  onSaveOrder={planning.orderCategories}
                   onCreate={(name) => planning.create('categories', name)}
                   onRename={async (current, name) => {
                     try {
@@ -379,6 +382,7 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
               ) : isTemplate ? (
                 <MonthlyTemplateScreen
                   listCategories={listCategories}
+                  categoryOrder={categories}
                   template={monthly.template}
                   saved={monthly.saved}
                   categories={categories}
@@ -425,6 +429,10 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
                     setSuccessMessage(`${item?.name ?? 'Produto'} removido da lista.`)
                   }}
                   applyAlternativeBrand={applyAlternativeBrand}
+                  categoryOrder={categories}
+                  templateItems={monthly.template.items}
+                  onQuickAdd={(product) => addItem(product)}
+                  onIncreaseQuantity={(item) => editItem(item.id, { quantity: Math.min(item.quantity + 1, 999) })}
                 />
               ) : null}
             </Suspense>
