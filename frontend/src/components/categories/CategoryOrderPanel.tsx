@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { Icon } from '../Icon'
 
 interface CategoryOrderPanelProps {
+  market: boolean
   categories: string[]
   saved: boolean
   onSave: (names: string[]) => Promise<void>
 }
 
-/** Permite colocar as categorias na ordem em que a pessoa percorre o mercado. */
-export function CategoryOrderPanel({ categories, saved, onSave }: CategoryOrderPanelProps) {
+/** Define a ordem das categorias nas listas; no mercado, a dos corredores. */
+export function CategoryOrderPanel({ market, categories, saved, onSave }: CategoryOrderPanelProps) {
   const [draft, setDraft] = useState<string[] | null>(null)
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
@@ -48,10 +49,10 @@ export function CategoryOrderPanel({ categories, saved, onSave }: CategoryOrderP
 
   return (
     <section aria-labelledby="category-order-title" className="surface-panel mt-6 p-5 sm:p-6">
-      <h2 id="category-order-title" className="text-lg font-bold">Ordem no mercado</h2>
+      <h2 id="category-order-title" className="text-lg font-bold">{market ? 'Ordem no mercado' : 'Ordem nas listas'}</h2>
       <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">
-        Coloque as categorias na ordem em que você passa pelos corredores. As listas e o modelo mensal
-        mostram os produtos nessa sequência.
+        {market ? 'Coloque as categorias na ordem em que você passa pelos corredores.' : 'Coloque as categorias na ordem em que prefere ver os itens.'}
+        {' '}As listas e os modelos deste tipo seguem essa sequência.
       </p>
       <ol className="mt-4 divide-y divide-line">
         {order.map((category, index) => (

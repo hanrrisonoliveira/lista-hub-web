@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '../Icon'
 import type { ShoppingList } from '../../types/shopping'
+import { itemCountLabel, listTypeInfo } from '../../services/listTypes'
 import { listSummary } from '../../services/purchaseQuantity'
 
 interface DeleteListDialogProps {
@@ -42,12 +43,12 @@ export function DeleteListDialog({ list, onCancel, onConfirm, busy }: DeleteList
       {contentList && (
         <div className="space-y-5">
           <h2 id={`${id}-title`} className="text-xl font-bold">
-            Excluir lista de compras?
+            Excluir lista?
           </h2>
           <p id={`${id}-description`} className="break-words text-sm leading-6 text-slate-600">
             A lista <strong className="text-slate-900">{contentList.name}</strong> e seus{' '}
-            {listSummary(contentList).itemCount} produtos serão removidos. Esta ação não pode ser desfeita.
-            Sua lista padrão mensal será preservada.
+            {itemCountLabel(listTypeInfo(contentList.type), listSummary(contentList).itemCount)} serão removidos. Esta ação não pode ser desfeita.
+            Seus modelos serão preservados.
           </p>
           <div className="flex flex-wrap justify-end gap-3">
             {error && (

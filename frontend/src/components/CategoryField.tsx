@@ -5,12 +5,14 @@ interface CategoryFieldProps {
   categories: string[]
   defaultValue?: string
   saved: boolean
+  placeholder?: string
 }
 
 export function CategoryField({
   categories,
   defaultValue = defaultCategory,
   saved,
+  placeholder = 'Ex.: Produtos para o bebê',
 }: CategoryFieldProps) {
   const id = useId()
   const [value, setValue] = useState(defaultValue)
@@ -43,14 +45,14 @@ export function CategoryField({
             id={`${id}-new`}
             name="newCategory"
             className="field mt-2"
-            placeholder="Ex.: Produtos para o bebê"
+            placeholder={placeholder}
             autoComplete="off"
             maxLength={80}
             pattern=".*\S.*"
             required
           />
           <p className="mt-2 text-xs text-slate-600">
-            A categoria será criada ao salvar o produto.
+            A categoria será criada ao salvar.
           </p>
         </div>
       )}

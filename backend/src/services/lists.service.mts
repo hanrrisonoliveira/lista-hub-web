@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { AppError } from "../middlewares/error-handler.mjs";
 import { registerLabels } from "./planning.service.mjs";
 import { registerListCategory } from "./list-categories.service.mjs";
+import { defaultListType, itemForType, newItemForType, type ListType } from "./list-types.mjs";
 import { purchaseState } from "./purchase-state.mjs";
 import { checkLimit, defaultLimits, maxItems, type AccountLimits } from "./security-limits.mjs";
 
@@ -16,11 +17,16 @@ export interface ItemInput {
   purchased?: boolean;
   purchasedQuantity?: number;
 }
+export interface NewItemInput extends Omit<ItemInput, "quantity" | "price"> {
+  quantity?: number;
+  price?: number;
+}
 export interface ListInput {
   name: string;
+  type?: ListType;
   category?: string;
   budget?: number;
-  items?: ItemInput[];
+  items?: NewItemInput[];
 }
 export type ListAction = "complete" | "archive" | "restore" | "reopen";
 const include = {
@@ -47,6 +53,7 @@ const summarize = (items: StoredList["items"]): ListSummary => ({
 const present = (list: StoredList, summary?: ListSummary) => ({
   id: list.id,
   name: list.name,
+  type: list.type,
   category: list.category,
   budget: Number(list.budget),
   completedAt: list.completedAt?.toISOString() ?? null,
@@ -133,8 +140,8 @@ function listCategory(category?: string) {
 export class ListsService {
   constructor(private db: PrismaClient, private readonly limits: AccountLimits = defaultLimits) {}
   private async lockList(tx: Prisma.TransactionClient, userId: string, id: string) {
-    const rows = await tx.$queryRaw<{ id: string; category: string; completedAt: Date | null; archivedAt: Date | null }[]>`
-      SELECT id, category, "completedAt", "archivedAt" FROM "ShoppingList"
+    const rows = await tx.$queryRaw<{ id: string; type: ListType; category: string; completedAt: Date | null; archivedAt: Date | null }[]>`
+      SELECT id, type, category, "completedAt", "archivedAt" FROM "ShoppingList"
       WHERE id = ${id}::uuid AND "userId" = ${userId}::uuid FOR UPDATE`;
 
     if (!rows.length) throw missing();
@@ -146,6 +153,8 @@ export class ListsService {
 
     if (list.completedAt)
       throw new AppError(409, "LIST_CLOSED", "Reabra a lista para editar seus dados e produtos.");
+
+    return list;
   }
   async transition(userId: string, id: string, action: ListAction) {
     return this.db.$transaction(async (tx) => {
@@ -162,7 +171,7 @@ export class ListsService {
           where: { listId: id }, select: { category: true, brand: true, alternativeBrand: true },
         });
 
-        await registerLabels(tx, userId, items, this.limits);
+        await registerLabels(tx, userId, list.type, items, this.limits);
       }
 
       const data = action === "complete" ? { completedAt: list.completedAt ?? new Date() }
@@ -198,8 +207,8 @@ export class ListsService {
       return lists.map((list) => list.completedAt ? present(list, summaries.get(list.id) ?? emptySummary) : present(list));
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
   }
-  // Produtos de todas as listas da conta, com os dados do uso mais recente, para adicionar rápido.
-  async suggestions(userId: string) {
+  // Itens de todas as listas da conta do mesmo tipo, com os dados do uso mais recente, para adicionar rápido.
+  async suggestions(userId: string, type: ListType = defaultListType) {
     const rows = await this.db.$queryRaw<{
       name: string; category: string; brand: string | null; alternativeBrand: string | null; note: string | null;
       quantity: number; price: Prisma.Decimal; uses: number; lastUsedAt: Date;
@@ -209,7 +218,7 @@ export class ListsService {
           i.quantity, i.price, i."createdAt" AS "lastUsedAt",
           (count(*) OVER (PARTITION BY lower(i.name)))::int AS uses
         FROM "ShoppingItem" i JOIN "ShoppingList" l ON l.id = i."listId"
-        WHERE l."userId" = ${userId}::uuid
+        WHERE l."userId" = ${userId}::uuid AND l.type = ${type}::"ListType"
         ORDER BY lower(i.name), i."createdAt" DESC, i.id DESC
       ) products
       ORDER BY uses DESC, "lastUsedAt" DESC, name
@@ -240,7 +249,14 @@ export class ListsService {
   async create(userId: string, input: ListInput) {
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
-      const items = (input.items ?? []).map((item) => ({ ...clean(item), ...purchaseState(item) })) as ItemInput[];
+      const type = input.type ?? defaultListType;
+      // Items are sorted by creation time: distinct times keep the order in which they were sent.
+      const start = Date.now() - (input.items?.length ?? 0);
+      const items = (input.items ?? []).map((entry, index) => {
+        const item = newItemForType(type, entry);
+
+        return { ...clean(item), ...purchaseState(item), createdAt: new Date(start + index) };
+      }) as (ItemInput & { createdAt: Date })[];
 
       checkLimit(items.length, maxItems);
       checkLimit(await tx.shoppingList.count({ where: { userId } }) + 1, this.limits.maxLists);
@@ -248,29 +264,30 @@ export class ListsService {
         data: {
           userId,
           name: listName(input.name),
+          type,
           category: await registerListCategory(tx, userId, listCategory(input.category)),
-          budget: input.budget ?? 0,
+          budget: type === "CHECKLIST" ? 0 : input.budget ?? 0,
           items: { create: items },
         },
         include,
       });
 
-      await registerLabels(tx, userId, items, this.limits);
+      await registerLabels(tx, userId, type, items, this.limits);
 
       return present(list);
     });
   }
-  async update(userId: string, id: string, input: Partial<ListInput>) {
+  async update(userId: string, id: string, input: Partial<Omit<ListInput, "type" | "items">>) {
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
-      await this.editable(tx, userId, id);
+      const { type } = await this.editable(tx, userId, id);
 
       return present(await tx.shoppingList.update({
         where: { id },
         data: {
           ...(input.name !== undefined ? { name: listName(input.name) } : {}),
           ...(input.category !== undefined ? { category: await registerListCategory(tx, userId, listCategory(input.category)) } : {}),
-          ...(input.budget !== undefined ? { budget: input.budget } : {}),
+          ...(input.budget !== undefined ? { budget: type === "CHECKLIST" ? 0 : input.budget } : {}),
         },
         include,
       }));
@@ -282,17 +299,18 @@ export class ListsService {
     )
       throw missing();
   }
-  async addItem(userId: string, id: string, input: ItemInput) {
-    const data = clean(input) as ItemInput;
-
+  async addItem(userId: string, id: string, input: NewItemInput) {
     await this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
-      await this.editable(tx, userId, id);
+      const { type } = await this.editable(tx, userId, id);
+      const item = newItemForType(type, input);
+      const data = clean(item) as ItemInput;
+
       checkLimit(await tx.shoppingItem.count({ where: { listId: id } }) + 1, maxItems);
       await tx.shoppingItem.create({
-        data: { ...data, ...purchaseState(input), listId: id },
+        data: { ...data, ...purchaseState(item), listId: id },
       });
-      await registerLabels(tx, userId, [data], this.limits);
+      await registerLabels(tx, userId, type, [data], this.limits);
     });
 
     return this.get(userId, id);
@@ -303,11 +321,11 @@ export class ListsService {
     itemId: string,
     input: Partial<ItemInput>,
   ) {
-    const data = clean(input);
-
     await this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
-      await this.editable(tx, userId, id);
+      const { type } = await this.editable(tx, userId, id);
+      const item = itemForType(type, input);
+      const data = clean(item);
       const current = await tx.shoppingItem.findFirst({
         where: { id: itemId, listId: id, list: { userId } },
       });
@@ -317,12 +335,12 @@ export class ListsService {
         !(
           await tx.shoppingItem.updateMany({
             where: { id: itemId, listId: id, list: { userId } },
-            data: { ...data, ...purchaseState(input, current) },
+            data: { ...data, ...purchaseState(item, current) },
           })
         ).count
       )
         throw missing();
-      await registerLabels(tx, userId, [data], this.limits);
+      await registerLabels(tx, userId, type, [data], this.limits);
     });
 
     return this.get(userId, id);

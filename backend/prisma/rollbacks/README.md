@@ -26,6 +26,7 @@ Antes de uma reversão:
 | list_categories_catalog | Remove o cadastro de categorias de listas; preserva os nomes nas listas | Exportar o catálogo completo, inclusive categorias sem listas; restaurar os registros após reaplicação |
 | item_note | Remove o detalhe dos produtos das listas e do modelo mensal; preserva os demais campos | Exportar id e note de ShoppingItem e MonthlyTemplateItem; restaurar por ID após reaplicação |
 | category_position | Remove a ordem das categorias no mercado; as listas voltam a agrupar em ordem alfabética | Exportar id e position de Category; restaurar por ID após reaplicação |
+| list_types | Remove o tipo das listas, as categorias e os modelos que não são MARKET e os modelos MARKET extras (fica o mais antigo de cada conta); listas SHOPPING/CHECKLIST e seus itens viram listas comuns | Exportar id e type de ShoppingList, e as categorias, os modelos e os itens de modelo que serão removidos (não MARKET e MARKET extras); restaurar por ID após reaplicação |
 
 Ao reverter list_lifecycle, a versão anterior pode voltar a permitir edição de listas
 antes finalizadas ou arquivadas. Mantenha as escritas suspensas até restaurar e validar

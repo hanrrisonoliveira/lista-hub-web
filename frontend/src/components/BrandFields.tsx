@@ -6,6 +6,8 @@ interface BrandFieldsProps {
   brand?: string
   alternativeBrand?: string
   twoColumns?: boolean
+  /** Listas de compras gerais usam só uma marca. */
+  withAlternative?: boolean
 }
 
 export function BrandFields({
@@ -14,6 +16,7 @@ export function BrandFields({
   brand = '',
   alternativeBrand = '',
   twoColumns = false,
+  withAlternative = true,
 }: BrandFieldsProps) {
   const id = useId()
   const [preferred, setPreferred] = useState(brand)
@@ -21,7 +24,7 @@ export function BrandFields({
 
   return (
     <div className={twoColumns ? 'grid gap-4 sm:grid-cols-2' : 'space-y-4'}>
-      {(['brand', 'alternativeBrand'] as const).map((field) => {
+      {(withAlternative ? ['brand', 'alternativeBrand'] as const : ['brand'] as const).map((field) => {
         const isPreferred = field === 'brand'
         const value = isPreferred ? preferred : alternative
         const other = isPreferred ? alternative : preferred
@@ -29,7 +32,7 @@ export function BrandFields({
         return (
           <div key={field} className="space-y-2">
             <label htmlFor={`${id}-${field}`} className="block text-sm font-semibold">
-              {isPreferred ? 'Marca preferida (opcional)' : 'Marca alternativa (opcional)'}
+              {!withAlternative ? 'Marca (opcional)' : isPreferred ? 'Marca preferida (opcional)' : 'Marca alternativa (opcional)'}
             </label>
             <select
               id={`${id}-${field}`}

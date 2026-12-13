@@ -6,6 +6,13 @@ datasource db {
   provider = "postgresql"
 }
 
+/// MARKET: compras de mercado; SHOPPING: outras compras; CHECKLIST: itens sem preço nem quantidade.
+enum ListType {
+  MARKET
+  SHOPPING
+  CHECKLIST
+}
+
 model User {
   id              String           @id @default(uuid()) @db.Uuid
   name            String           @db.VarChar(80)
@@ -18,7 +25,7 @@ model User {
   categories      Category[]
   listCategories  ListCategory[]
   brands          Brand[]
-  monthlyTemplate MonthlyTemplate?
+  monthlyTemplates MonthlyTemplate[]
   passwordResetTokens PasswordResetToken[]
   recoveryEmails RecoveryEmail[]
 }
@@ -28,10 +35,11 @@ model Category {
   userId String @db.Uuid
   name   String @db.VarChar(80)
   key    String @db.VarChar(80)
+  type   ListType @default(MARKET)
   position Int?
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, key])
+  @@unique([userId, type, key])
 }
 
 model ListCategory {
@@ -54,12 +62,17 @@ model Brand {
   @@unique([userId, key])
 }
 
+/// Modelos reutilizáveis da conta. O nome vem de quando havia apenas o modelo mensal.
 model MonthlyTemplate {
   id     String                @id @default(uuid()) @db.Uuid
-  userId String                @unique @db.Uuid
+  userId String                @db.Uuid
   name   String                @db.VarChar(80)
+  type   ListType              @default(MARKET)
+  createdAt DateTime           @default(now())
   user   User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   items  MonthlyTemplateItem[]
+
+  @@index([userId, createdAt])
 }
 
 model MonthlyTemplateItem {
@@ -82,6 +95,7 @@ model ShoppingList {
   id        String         @id @default(uuid()) @db.Uuid
   userId    String         @db.Uuid
   name      String         @db.VarChar(80)
+  type      ListType       @default(MARKET)
   category  String         @default("Sem categoria") @db.VarChar(80)
   budget    Decimal        @default(0) @db.Decimal(12, 2)
   createdAt DateTime       @default(now())

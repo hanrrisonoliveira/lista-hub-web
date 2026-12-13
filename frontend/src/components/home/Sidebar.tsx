@@ -106,7 +106,7 @@ export function Sidebar({
           className="nav-item mt-2"
         >
           <Icon name="basket" />
-          <span>Modelo mensal</span>
+          <span>Modelos</span>
           <span className="ml-auto nav-count">
             {templateCount}
           </span>
@@ -125,7 +125,7 @@ export function Sidebar({
         <div className="flex flex-col gap-1">
           <section aria-label="Listas em andamento" className="mb-2">
             <h3 className="flex min-h-11 items-center gap-3 px-3 py-3 text-sm font-semibold text-muted">
-              <Icon name="basket" />
+              <Icon name="list" />
               <span className="min-w-0 flex-1">Listas em andamento</span>
               <span className="shrink-0 nav-count">
                 {menuLists.length}
@@ -187,7 +187,7 @@ export function Sidebar({
           <Icon name="list" />
           Categorias de listas
         </button>
-        <h2 className="sidebar-label mt-7">Cadastros de produtos</h2>
+        <h2 className="sidebar-label mt-7">Cadastros de itens</h2>
         <button
           type="button"
           onClick={onSelectCategories}
@@ -195,7 +195,7 @@ export function Sidebar({
           className="nav-item mt-3"
         >
           <Icon name="edit" />
-          Categorias de produtos
+          Categorias de itens
         </button>
         <button
           type="button"

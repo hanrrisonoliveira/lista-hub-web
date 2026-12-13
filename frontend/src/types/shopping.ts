@@ -1,3 +1,6 @@
+/** Mercado, outras compras ou checklist sem preços. Definido na criação da lista. */
+export type ListType = 'MARKET' | 'SHOPPING' | 'CHECKLIST'
+
 export interface ShoppingItem {
   id: string
   name: string
@@ -22,6 +25,7 @@ export interface ListSummary {
 export interface ShoppingList {
   id: string
   name: string
+  type: ListType
   category: string
   budget: number
   completedAt: string | null
@@ -35,10 +39,14 @@ export interface ShoppingList {
 
 export type RecurringItem = Omit<ShoppingItem, 'purchased' | 'purchasedQuantity'>
 
-export interface MonthlyTemplate {
+export interface ListTemplate {
+  id: string
   name: string
+  type: ListType
   items: RecurringItem[]
 }
+
+export type NewTemplate = Pick<ListTemplate, 'name' | 'type'> & { items: Omit<RecurringItem, 'id'>[] }
 
 /** Produto já comprado pela conta, com os dados do último uso. */
 export interface ProductSuggestion extends Omit<RecurringItem, 'id'> {

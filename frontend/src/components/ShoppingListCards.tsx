@@ -3,6 +3,7 @@ import { Icon } from './Icon'
 import { CompleteListDialog } from './CompleteListDialog'
 import { listSummary } from '../services/purchaseQuantity'
 import { listStatus, listStatusLabel, type ListAction } from '../services/listLifecycle'
+import { itemCountLabel, listTypeInfo } from '../services/listTypes'
 import { listCategoryName } from '../services/listCategories'
 import type { ShoppingList } from '../types/shopping'
 
@@ -26,6 +27,7 @@ export function ShoppingListCards({ lists, busy, onOpenList, onDeleteList, onLis
       <ul className={`grid gap-4 ${className}`}>
         {lists.map((list) => {
           const summary = listSummary(list)
+          const info = listTypeInfo(list.type)
           const bought = summary.purchasedCount
           const estimate = list.completedAt
             ? summary.spentTotal
@@ -47,7 +49,7 @@ export function ShoppingListCards({ lists, busy, onOpenList, onDeleteList, onLis
               >
                 <span className="mb-4 flex w-full flex-wrap items-center justify-between gap-3">
                   <span className="rounded-xl bg-slate-100 p-2 text-brand-700">
-                    <Icon name="basket" />
+                    <Icon name={info.icon} />
                   </span>
                   <span className={`rounded-full px-3 py-1 text-xs font-semibold ${progress === 100 ? 'bg-brand-100 text-brand-800' : 'bg-accent-soft text-accent-ink'}`}>
                     {status}
@@ -55,10 +57,10 @@ export function ShoppingListCards({ lists, busy, onOpenList, onDeleteList, onLis
                 </span>
                 <span className="w-full [overflow-wrap:anywhere] text-lg font-bold">{list.name}</span>
                 <span className="mt-2 w-full [overflow-wrap:anywhere] text-xs font-semibold text-brand-800">
-                  Categoria: {listCategoryName(list)}
+                  {info.label} · {listCategoryName(list)}
                 </span>
                 <span className="mt-2 text-xs text-slate-600">
-                  {summary.itemCount} produtos · {bought} comprados
+                  {itemCountLabel(info, summary.itemCount)} · {bought} {bought === 1 ? info.done : info.donePlural}
                 </span>
                 <span
                   className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
@@ -69,9 +71,11 @@ export function ShoppingListCards({ lists, busy, onOpenList, onDeleteList, onLis
                     style={{ width: `${progress}%` }}
                   />
                 </span>
-                <span className="mt-2 text-xs text-slate-600">{progress}% comprado{list.completedAt ? ` · ${summary.itemCount - bought} pendentes ao finalizar` : ''}</span>
+                <span className="mt-2 text-xs text-slate-600">{progress}% {info.done}{list.completedAt ? ` · ${summary.itemCount - bought} pendentes ao finalizar` : ''}</span>
                 <span className="mt-5 flex w-full flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
-                  <span className="font-bold">{currency.format(estimate)} <span className="text-xs font-normal">{list.completedAt ? 'comprado' : 'estimado'}</span></span>
+                  {info.hasPrices
+                    ? <span className="font-bold">{currency.format(estimate)} <span className="text-xs font-normal">{list.completedAt ? 'comprado' : 'estimado'}</span></span>
+                    : <span className="font-bold">{summary.itemCount - bought} <span className="text-xs font-normal">{summary.itemCount - bought === 1 ? 'pendente' : 'pendentes'}</span></span>}
                   <span className="flex items-center gap-2 text-xs font-semibold text-brand-800">
                     Abrir lista
                     <Icon name="arrow" className="size-4" />

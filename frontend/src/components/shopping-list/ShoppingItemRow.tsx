@@ -1,10 +1,12 @@
 import { Icon } from '../Icon'
+import type { ListTypeInfo } from '../../services/listTypes'
 import { purchasedQuantity, purchaseDetail } from '../../services/purchaseQuantity'
 import type { ShoppingItem } from '../../types/shopping'
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 interface ShoppingItemRowProps {
+  info: ListTypeInfo
   item: ShoppingItem
   readOnly: boolean
   onToggle: () => void
@@ -15,11 +17,26 @@ interface ShoppingItemRowProps {
 }
 
 export function ShoppingItemRow({
-  item, readOnly, onToggle, onEditPurchase, onEdit, onRemove, onUseAlternative,
+  info, item, readOnly, onToggle, onEditPurchase, onEdit, onRemove, onUseAlternative,
 }: ShoppingItemRowProps) {
   const bought = purchasedQuantity(item)
   const checkId = `item-check-${item.id}`
   const shownQuantity = readOnly || bought > 0 ? bought : item.quantity
+  const actions = !readOnly && (
+    <span className={`ml-auto flex shrink-0 items-center ${info.hasPrices ? '' : '-mt-2'}`}>
+      <button type="button" className="icon-button" aria-label={`Editar ${item.name}`} onClick={onEdit}>
+        <Icon name="edit" />
+      </button>
+      <button
+        type="button"
+        className="icon-button hover:bg-red-50 hover:text-red-800"
+        aria-label={`Remover ${item.name}`}
+        onClick={onRemove}
+      >
+        <Icon name="trash" />
+      </button>
+    </span>
+  )
 
   return (
     <li className="flex gap-2 py-3">
@@ -40,23 +57,23 @@ export function ShoppingItemRow({
               {item.name}
             </span>
             {item.note && <span className="block break-words text-sm text-muted">{item.note}</span>}
-            <span className="mt-0.5 block text-xs leading-5 text-muted">
+            {info.hasPrices && <span className="mt-0.5 block text-xs leading-5 text-muted">
               {item.brand && <span className="block break-words">Marca: {item.brand}</span>}
               {item.alternativeBrand && <span className="block break-words">Alternativa: {item.alternativeBrand}</span>}
               <span className="block">
                 Planejado: {item.quantity} × {currency.format(item.price)}
                 <span className="ml-2">{purchaseDetail(item)}</span>
               </span>
-            </span>
+            </span>}
           </label>
-          <p className={`shrink-0 text-right font-semibold tabular-nums ${item.purchased ? 'text-muted' : ''}`}>
+          {info.hasPrices ? <p className={`shrink-0 text-right font-semibold tabular-nums ${item.purchased ? 'text-muted' : ''}`}>
             {currency.format(item.price * shownQuantity)}
             <span className="block text-xs font-normal text-muted">
               {readOnly ? 'comprado' : bought > 0 ? 'no carrinho' : 'planejado'}
             </span>
-          </p>
+          </p> : actions}
         </div>
-        <div className="mt-1 flex flex-wrap items-center gap-1">
+        {info.hasPrices && <div className="mt-1 flex flex-wrap items-center gap-1">
           {readOnly ? (
             <span className="py-2 text-xs text-muted">Comprado: {bought.toLocaleString('pt-BR')} un.</span>
           ) : (
@@ -80,22 +97,8 @@ export function ShoppingItemRow({
               Usar {item.alternativeBrand}
             </button>
           )}
-          {!readOnly && (
-            <span className="ml-auto flex items-center">
-              <button type="button" className="icon-button" aria-label={`Editar ${item.name}`} onClick={onEdit}>
-                <Icon name="edit" />
-              </button>
-              <button
-                type="button"
-                className="icon-button hover:bg-red-50 hover:text-red-800"
-                aria-label={`Remover ${item.name}`}
-                onClick={onRemove}
-              >
-                <Icon name="trash" />
-              </button>
-            </span>
-          )}
-        </div>
+          {actions}
+        </div>}
       </div>
     </li>
   )

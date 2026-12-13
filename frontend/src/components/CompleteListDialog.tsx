@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ShoppingList } from '../types/shopping'
+import { itemCountLabel, listTypeInfo } from '../services/listTypes'
 import { purchasedQuantity } from '../services/purchaseQuantity'
 
 interface CompleteListDialogProps {
@@ -15,6 +16,7 @@ export function CompleteListDialog({ list, busy, onCancel, onConfirm }: Complete
   const dialog = useRef<HTMLDialogElement>(null)
   const id = useId()
   const [error, setError] = useState('')
+  const info = listTypeInfo(list.type)
   const pending = list.items.filter((item) => !item.purchased).length
   const spent = list.items.reduce((sum, item) => sum + item.price * purchasedQuantity(item), 0)
 
@@ -37,18 +39,18 @@ export function CompleteListDialog({ list, busy, onCancel, onConfirm }: Complete
       }}
       className="animated-dialog m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl backdrop:bg-slate-950/50"
     >
-      <h2 id={`${id}-title`} className="text-xl font-bold">Finalizar lista de compras?</h2>
+      <h2 id={`${id}-title`} className="text-xl font-bold">Finalizar lista?</h2>
       <p id={`${id}-description`} className="mt-4 break-words text-sm leading-6 text-slate-600">
-        A lista <strong>{list.name}</strong> será finalizada com {pending} {pending === 1 ? 'produto pendente' : 'produtos pendentes'}.
-        {' '}As quantidades compradas serão mantidas. Você poderá reabrir a lista para continuar ou arquivá-la para guardar o histórico.
+        A lista <strong>{list.name}</strong> será finalizada com {itemCountLabel(info, pending)} {pending === 1 ? 'pendente' : 'pendentes'}.
+        {' '}{info.hasPrices ? 'As quantidades compradas serão mantidas.' : 'O que já foi feito continuará marcado.'} Você poderá reabrir a lista para continuar ou arquivá-la para guardar o histórico.
       </p>
-      <p className="mt-4 rounded-xl bg-brand-50 p-4 text-sm font-semibold text-brand-900">
+      {info.hasPrices && <p className="mt-4 rounded-xl bg-brand-50 p-4 text-sm font-semibold text-brand-900">
         Total comprado: {currency.format(spent)}
-      </p>
+      </p>}
       {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
       <div className="mt-6 flex flex-wrap justify-end gap-3">
         <button autoFocus type="button" className="secondary-button" disabled={busy} onClick={onCancel}>
-          Continuar comprando
+          {info.hasPrices ? 'Continuar comprando' : 'Continuar a lista'}
         </button>
         <button
           type="button"

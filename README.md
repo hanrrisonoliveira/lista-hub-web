@@ -190,7 +190,7 @@ Depois de atualizar as dependências e migrations, execute
 O link vale por 15 minutos e funciona uma única vez. Uma nova emissão invalida
 o link anterior. Ao redefinir a senha, todas as sessões e links restantes são
 revogados e uma confirmação é enviada por e-mail. A conta mantém suas listas,
-marcas, categorias e modelo mensal.
+marcas, categorias e modelos.
 
 As solicitações retornam a mesma resposta para contas existentes, inexistentes
 e que excederam o limite por e-mail (3 em 15 minutos). Há também limites por IP.
@@ -291,13 +291,13 @@ pertence à conta retorna 404.
 | Método | Rota | Ação |
 | --- | --- | --- |
 | GET | `/api/lists` | Listas da conta: `{ lists: [...] }`. Listas em andamento vêm com itens; finalizadas e arquivadas vêm com `items: []`, `itemsLoaded: false` e totais em `summary` |
-| POST | `/api/lists` | Criar lista: `{ name, category?, budget?, items? }` (201) |
+| POST | `/api/lists` | Criar lista: `{ name, type?, category?, budget?, items? }` (201) |
 | GET | `/api/lists/:id` | Consultar lista com todos os itens |
 | POST | `/api/lists/:id/complete` | Finalizar, mesmo com produtos pendentes |
 | POST | `/api/lists/:id/archive` | Arquivar lista finalizada |
 | POST | `/api/lists/:id/restore` | Restaurar como finalizada |
 | POST | `/api/lists/:id/reopen` | Reabrir para edição e continuação da compra |
-| PATCH | `/api/lists/:id` | Alterar nome, categoria e/ou orçamento |
+| PATCH | `/api/lists/:id` | Alterar nome, categoria e/ou orçamento; enviar `type` retorna 400 |
 | DELETE | `/api/lists/:id` | Excluir lista e seus itens (204) |
 | POST | `/api/lists/:id/items` | Adicionar produto (201) |
 | PATCH | `/api/lists/:id/items/:itemId` | Editar produto ou status de comprado |
@@ -307,7 +307,7 @@ Criação de produto recebe `{ name, quantity, price, category?, brand?,
 alternativeBrand?, purchased? }`. Quantidade é inteira entre 1 e 999;
 preço e orçamento são não negativos, com até duas casas decimais.
 Nomes têm até 80 caracteres. Marcas podem receber `null` para remover o vínculo.
-Respostas de criação/edição retornam `{ list: { id, name, category, budget, completedAt, archivedAt, items } }`;
+Respostas de criação/edição retornam `{ list: { id, name, type, category, budget, completedAt, archivedAt, items } }`;
 preços e orçamento são números na API e `Decimal(12,2)` no PostgreSQL.
 Criar uma lista com itens (até 500) salva tudo em uma única operação atômica.
 Cada lista tem uma categoria livre e opcional de até 80 caracteres, independente
@@ -362,7 +362,7 @@ personalizadas, incluindo cadastros automáticos; exceder o limite reverte a ope
 com 409 `QUOTA_EXCEEDED`.
 
 Renomear uma categoria atualiza somente as listas em andamento; excluir move essas
-listas para “Sem categoria”. Produtos, modelo mensal e listas finalizadas/arquivadas
+listas para “Sem categoria”. Produtos, modelos e listas finalizadas/arquivadas
 são preservados. Reabrir uma lista registra novamente sua categoria histórica caso
 ela tenha sido excluída do cadastro. A migration `20261016000300_list_categories_catalog`
 cria o cadastro a partir dos nomes já usados pelas listas existentes, sem alterar as listas.
@@ -405,12 +405,12 @@ Sessões invalidadas não são reativadas pela reversão.
 O frontend oferece autenticação e listas de compras persistidas por usuário,
 incluindo edição de listas e produtos, orçamento, status de compra e exclusão.
 As listas são restauradas ao abrir a conta e descartadas da tela no logout.
-O modelo mensal pode gerar uma nova lista persistida com produtos pendentes.
+Os modelos podem gerar uma nova lista persistida com produtos pendentes.
 
-Categorias, marcas e modelo mensal são persistidos no PostgreSQL por usuário e
+Categorias, marcas e modelos são persistidos no PostgreSQL por usuário e
 restaurados ao abrir a conta, inclusive em outro navegador. Renomear ou excluir
-uma categoria/marca atualiza os produtos nas listas e no modelo mensal em uma
-única transação. A categoria “Sem categoria” é fixa; excluir outra categoria move
+uma categoria/marca atualiza os produtos nas listas e nos modelos em uma
+única transação (categorias, apenas nos do mesmo tipo). A categoria “Sem categoria” é fixa; excluir outra categoria move
 seus produtos para ela. Excluir uma marca remove a marca preferida/alternativa
 dos produtos vinculados, sem excluir os produtos. Nomes são normalizados e não
 se repetem por conta, desconsiderando maiúsculas/minúsculas.
@@ -432,22 +432,68 @@ O parâmetro `:name` é o nome atual com codificação URL (`encodeURIComponent`
 
 | Método | Rota | Ação |
 | --- | --- | --- |
-| GET | `/api/categories` | Consultar categorias: `{ categories: string[] }` |
+| GET | `/api/categories` | Consultar categorias do tipo (`?type=`, padrão MARKET): `{ categories: string[] }` |
 | POST | `/api/categories` | Cadastrar categoria com `{ name }` (201; idempotente) |
 | PATCH | `/api/categories/:name` | Renomear com `{ name }` e atualizar produtos |
 | DELETE | `/api/categories/:name` | Excluir e atualizar produtos |
+| PUT | `/api/categories/order` | Salvar a ordem com `{ names }` |
 | GET | `/api/brands` | Consultar marcas: `{ brands: string[] }` |
 | POST | `/api/brands` | Cadastrar marca com `{ name }` (201; idempotente) |
 | PATCH | `/api/brands/:name` | Renomear com `{ name }` e atualizar produtos |
 | DELETE | `/api/brands/:name` | Excluir e remover dos produtos |
-| GET | `/api/monthly-template` | Consultar `{ template: { name, items } }` |
-| PUT | `/api/monthly-template` | Substituir modelo com `{ name, items }` |
+| GET | `/api/templates` | Modelos da conta, por ordem de criação: `{ templates: [{ id, name, type, items }] }` |
+| POST | `/api/templates` | Criar modelo com `{ name, type?, items? }` (201, `{ template }`) |
+| PUT | `/api/templates/:id` | Substituir nome e itens com `{ name, items }` (200, `{ template }`); enviar `type` retorna 400 |
+| DELETE | `/api/templates/:id` | Excluir modelo e seus itens (204) |
+| GET | `/api/suggestions` | Sugestões de produtos de todas as listas do tipo (`?type=`, padrão MARKET) |
+| GET | `/api/monthly-template` | Compatibilidade: `{ template: { name, items } }` do modelo MARKET mais antigo (com `id` e `type` quando existe) |
+| PUT | `/api/monthly-template` | Compatibilidade: substituir esse modelo com `{ name, items }`; cria se a conta não tiver |
 
-Escritas nos cadastros retornam o cadastro atualizado. O modelo mensal aceita
+Escritas nos cadastros retornam o cadastro atualizado. Cada modelo aceita
 até 500 produtos, com os mesmos limites de nome, quantidade e preço das listas;
 produtos não têm `purchased` e podem enviar `id` UUID para preservar sua identidade.
 Salvar o modelo é atômico e retorna `{ template }`. A geração de uma lista usa o
 modelo carregado da conta e cria os produtos como pendentes pela rota de listas.
+
+### Tipos de lista
+
+Toda lista tem um tipo, definido na criação e imutável: **MARKET** (padrão,
+compras de mercado), **SHOPPING** (compras gerais) ou **CHECKLIST** (lista de
+tarefas). `POST /api/lists` aceita `type` opcional e toda resposta de lista
+inclui `type`; `PATCH /api/lists/:id` com `type` retorna 400. Em MARKET e
+SHOPPING, `quantity` e `price` são obrigatórios ao criar produtos (400
+`VALIDATION_ERROR` se faltarem). Em CHECKLIST só `name` é obrigatório: a API
+grava sempre quantidade 1, preço 0, sem marca/marca alternativa e orçamento 0,
+ignorando os valores enviados. O item é marcado como feito com `purchased: true`
+(`purchasedQuantity` passa a 1); enviar apenas `purchasedQuantity` maior que 0
+também marca como feito.
+
+As sugestões (`GET /api/suggestions?type=`) e as categorias de produtos são
+separadas por tipo; tipo inválido retorna 400. Todas as rotas `/api/categories`
+(GET, POST, PATCH, DELETE e PUT `/order`) aceitam `?type=` (padrão MARKET).
+Renomear ou excluir uma categoria afeta apenas as listas em andamento e os
+modelos daquele tipo; “Sem categoria” existe em todos. As marcas continuam
+compartilhadas, e a cota de categorias por conta soma todos os tipos.
+
+### Modelos
+
+Cada conta pode ter até 50 modelos (409 `QUOTA_EXCEEDED` ao exceder), de
+qualquer tipo, listados por ordem de criação. O tipo é definido na criação e
+não muda (`type` em `PUT` retorna 400). Os itens aceitam `id` UUID para preservar
+a identidade; o `id` de um item de outro modelo retorna 404 e ids repetidos
+retornam 400. Modelo de outra conta ou inexistente retorna 404. As rotas
+`/api/monthly-template` continuam por compatibilidade e apontam para o modelo
+MARKET mais antigo da conta.
+
+A migration `20261213000100_list_types` cria o enum `ListType`, adiciona `type`
+(padrão MARKET) a listas, categorias e modelos e `createdAt` aos modelos. A
+unicidade de categorias passa a ser por conta, tipo e nome, e a conta deixa de ter
+um único modelo. Contas existentes mantêm tudo como MARKET.
+
+> **Aviso de deploy:** a migration roda antes da publicação e troca índices
+> únicos. Entre a migration e a publicação, a versão anterior pode responder erro
+> 500 ao salvar o modelo mensal, cadastrar uma categoria de produto ou salvar a
+> ordem. Nada é perdido: basta repetir a ação após a publicação.
 
 Verificação de email e compartilhamento ficam para entregas posteriores.
 
@@ -475,8 +521,8 @@ migrations e testes de integração do backend contra um PostgreSQL 17; e
 `npm audit` das dependências de produção das duas pastas.
 
 `npm test` no backend verifica hashing, origens, Swagger e eventos de segurança. `npm run test:integration` exige o banco
-com migrations aplicadas e testa autenticação, listas, itens, categorias, marcas,
-modelo mensal, validação, isolamento entre contas e persistência real com Fastify inject.
+com migrations aplicadas e testa autenticação, listas, tipos de lista, itens, categorias, marcas,
+modelos, validação, isolamento entre contas e persistência real com Fastify inject.
 Também verifica cotas concorrentes, reversão atômica ao exceder limites, login
 distribuído entre IPs/instâncias, sessões simultâneas e inatividade. O teste de
 migration cria um schema isolado dentro de uma transação, verifica expiração,
@@ -530,8 +576,9 @@ consultadas no mercado. Alterações continuam exigindo conexão. A cópia dos d
 ## Navegação do frontend
 
 O frontend usa React Router com BrowserRouter. As telas têm caminhos próprios:
-`/login`, `/visao-geral`, `/listas-finalizadas`, `/listas-arquivadas`, `/listas/:listId`, `/modelo-mensal`, `/categorias`,
-`/marcas`, `/recuperar-senha` e `/redefinir-senha`. Voltar/Avançar usam o histórico
+`/login`, `/visao-geral`, `/listas-finalizadas`, `/listas-arquivadas`, `/listas/:listId`, `/modelos`, `/modelos/:templateId`, `/categorias`,
+`/marcas`, `/recuperar-senha` e `/redefinir-senha`. `/modelo-mensal` redireciona
+para `/modelos`. Voltar/Avançar usam o histórico
 do navegador, e a URL identifica a lista ao recarregar. Rotas privadas exigem
 autenticação; o logout substitui a rota atual por `/login`. O backend continua
 validando o proprietário de cada recurso.

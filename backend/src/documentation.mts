@@ -14,10 +14,11 @@ const error = {
 };
 const list = {
   type: "object",
-  required: ["id", "name", "category", "budget", "completedAt", "archivedAt", "itemsLoaded", "summary", "items"],
+  required: ["id", "name", "type", "category", "budget", "completedAt", "archivedAt", "itemsLoaded", "summary", "items"],
   properties: {
     id: { type: "string", format: "uuid" },
     name: { type: "string", example: "Compras do mês" },
+    type: { type: "string", enum: ["MARKET", "SHOPPING", "CHECKLIST"], description: "Tipo da lista, definido na criação. Em CHECKLIST, quantidade é sempre 1 e preço e orçamento são sempre 0." },
     category: { type: "string", example: "Mercado", description: "Categoria livre da lista, independente das categorias dos produtos. Padrão: Sem categoria." },
     budget: { type: "number", example: 500 },
     completedAt: { type: "string", format: "date-time", nullable: true },
@@ -75,19 +76,22 @@ const listResponse = {
 const recurringProperties = Object.fromEntries(
   Object.entries(list.properties.items.items.properties).filter(([name]) => name !== "purchased" && name !== "purchasedQuantity"),
 );
-const templateResponse = {
-  type: "object", required: ["template"], properties: { template: {
-    type: "object", required: ["name", "items"], properties: {
-      name: { type: "string" }, items: { type: "array", items: {
-        type: "object", required: ["id", "name", "category", "quantity", "price"], properties: recurringProperties,
-      } },
-    },
-  } },
+const template = {
+  type: "object", required: ["name", "items"], properties: {
+    id: { type: "string", format: "uuid" },
+    name: { type: "string", example: "Viagem" },
+    type: { type: "string", enum: ["MARKET", "SHOPPING", "CHECKLIST"] },
+    items: { type: "array", items: {
+      type: "object", required: ["id", "name", "category", "quantity", "price"], properties: recurringProperties,
+    } },
+  },
 };
+const templateResponse = { type: "object", required: ["template"], properties: { template } };
+const templatesResponse = { type: "object", required: ["templates"], properties: { templates: { type: "array", items: template } } };
 const suggestionsResponse = {
   type: "object", required: ["suggestions"], properties: { suggestions: {
     type: "array", maxItems: 60,
-    description: "Produtos de todas as listas da conta, sem repetir nomes, com os dados do uso mais recente. Ordenados por usos e data.",
+    description: "Itens das listas da conta do tipo informado (padrão MARKET), sem repetir nomes, com os dados do uso mais recente. Ordenados por usos e data.",
     items: {
       type: "object", required: ["name", "category", "quantity", "price", "uses", "lastUsedAt"],
       properties: {
@@ -113,8 +117,12 @@ const operations: Record<string, [string, string]> = {
   "POST /api/brands": ["createBrand", "Cadastrar marca"],
   "PATCH /api/brands/:name": ["renameBrand", "Renomear marca e seus produtos"],
   "DELETE /api/brands/:name": ["deleteBrand", "Excluir marca e remover dos produtos"],
-  "GET /api/monthly-template": ["getMonthlyTemplate", "Consultar modelo mensal da conta"],
-  "PUT /api/monthly-template": ["saveMonthlyTemplate", "Salvar modelo mensal com até 500 produtos"],
+  "GET /api/templates": ["listTemplates", "Consultar modelos da conta"],
+  "POST /api/templates": ["createTemplate", "Criar modelo com até 500 itens"],
+  "PUT /api/templates/:id": ["updateTemplate", "Substituir nome e itens do modelo"],
+  "DELETE /api/templates/:id": ["deleteTemplate", "Excluir modelo"],
+  "GET /api/monthly-template": ["getMonthlyTemplate", "Consultar o modelo de mercado mais antigo (compatibilidade)"],
+  "PUT /api/monthly-template": ["saveMonthlyTemplate", "Salvar o modelo de mercado mais antigo (compatibilidade)"],
   "POST /api/auth/register": ["register", "Cadastrar usuário e iniciar sessão"],
   "POST /api/auth/login": ["login", "Iniciar sessão"],
   "POST /api/auth/change-password": ["changePassword", "Alterar senha, renovar sessão atual e encerrar outros acessos"],
@@ -162,6 +170,8 @@ const examples: Record<string, object> = {
     budget: 500,
     items: [{ name: "Arroz", category: "Mercearia", quantity: 2, price: 18.9 }],
   },
+  createTemplate: { name: "Viagem", type: "CHECKLIST", items: [{ name: "Passaporte", category: "Documentos" }] },
+  updateTemplate: { name: "Viagem", items: [{ name: "Passaporte", category: "Documentos" }] },
   updateList: { budget: 600 },
   createItem: {
     name: "Arroz",
@@ -207,7 +217,8 @@ export async function registerDocumentation(app: FastifyInstance) {
       if (!operation) return { schema: { ...schema, hide: true }, url };
       const lists = url.startsWith("/api/lists") || url === "/api/suggestions";
       const catalog = url.startsWith("/api/list-categories") ? "listCategories" : url.startsWith("/api/categories") ? "categories" : url.startsWith("/api/brands") ? "brands" : undefined;
-      const template = url === "/api/monthly-template";
+      const templates = url.startsWith("/api/templates");
+      const template = templates || url === "/api/monthly-template";
       const planning = Boolean(catalog) || template;
       const health = url.startsWith("/health");
       const write = !["GET", "HEAD", "OPTIONS"].includes(method);
@@ -260,7 +271,8 @@ export async function registerDocumentation(app: FastifyInstance) {
             "Lista/produto inexistente ou pertencente a outra conta (NOT_FOUND).",
         };
       if (planning) {
-        response[method === "POST" ? 201 : 200] = template ? templateResponse : {
+        if (templates && method === "DELETE") response[204] = { type: "null", description: "Operação concluída, sem corpo." };
+        else response[method === "POST" ? 201 : 200] = template ? (templates && method === "GET" ? templatesResponse : templateResponse) : {
           type: "object", required: [catalog!], properties: { [catalog!]: { type: "array", items: { type: "string" } } },
         };
         if (write) response[409] = { ...error, description: "Nome já cadastrado (NAME_IN_USE)." };

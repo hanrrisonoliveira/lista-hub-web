@@ -15,7 +15,7 @@ const sections = [
     title: 'Quais dados coletamos',
     body: [
       'Dados da conta: nome, e-mail e senha. A senha é guardada apenas como um resumo criptográfico (hash) e nunca em texto.',
-      'Conteúdo que você cria: listas, produtos, quantidades, preços, marcas, categorias, orçamento e modelo mensal.',
+      'Conteúdo que você cria: listas, produtos, quantidades, preços, marcas, categorias, orçamento e modelos.',
       'Dados técnicos de segurança: para limitar tentativas de login, registramos por até 15 minutos um resumo do e-mail e do endereço IP usados, sem guardar o IP em si.',
       'Medição de acesso: usamos o Vercel Web Analytics para contar visitas às páginas de forma agregada, sem cookies de rastreamento. Retiramos parâmetros e fragmentos dos endereços antes do envio.',
     ],

@@ -1,18 +1,18 @@
 import type { HomeRoute } from '../../services/homeRoutes'
 
-const titles: Record<Exclude<HomeRoute['view'], 'list'>, string> = {
+const titles: Record<Exclude<HomeRoute['view'], 'list' | 'template'>, string> = {
   profile: 'Meu perfil',
-  template: 'Lista padrão mensal',
+  templates: 'Modelos',
   brands: 'Marcas de produtos',
   'list-categories': 'Categorias de listas',
-  categories: 'Categorias de produtos',
+  categories: 'Categorias de itens',
   dashboard: 'Visão geral',
   completed: 'Listas finalizadas',
   archived: 'Listas arquivadas',
 }
 
-export function screenTitle(view: HomeRoute['view'], listName?: string) {
-  return view === 'list' ? listName : titles[view]
+export function screenTitle(view: HomeRoute['view'], itemName?: string) {
+  return view === 'list' || view === 'template' ? itemName : titles[view]
 }
 
 interface HomeHeaderProps {

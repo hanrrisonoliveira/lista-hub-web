@@ -6,9 +6,10 @@ import type { HomeRoute } from '../src/services/homeRoutes.ts'
 
 test('React Router reconhece telas e o ID de uma lista em URLs sem hash', () => {
   const routes: HomeRoute[] = [
-    { view: 'dashboard' }, { view: 'template' }, { view: 'brands' }, { view: 'categories' }, { view: 'profile' },
+    { view: 'dashboard' }, { view: 'templates' }, { view: 'brands' }, { view: 'categories' }, { view: 'profile' },
     { view: 'completed' }, { view: 'archived' },
     { view: 'list-categories' },
+    { view: 'template', templateId: '25f171fa-b0e0-4a43-9b24-091742fa15c0' },
     { view: 'list', listId: '71b9da8f-bc4f-4bd1-b076-d27769da2189' },
   ]
 
@@ -19,6 +20,7 @@ test('React Router reconhece telas e o ID de uma lista em URLs sem hash', () => 
     assert.ok(!path.includes('#'))
     assert.equal(matches.at(-1)?.route.view, route.view)
     if (route.view === 'list') assert.equal(matches.at(-1)?.params.listId, route.listId)
+    if (route.view === 'template') assert.equal(matches.at(-1)?.params.templateId, route.templateId)
   }
 
   assert.equal(matchRoutes([...homeRoutes], '/listas/'), null)

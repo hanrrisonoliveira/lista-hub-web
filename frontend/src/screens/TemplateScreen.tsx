@@ -9,13 +9,12 @@ import { BrandFields } from '../components/BrandFields'
 import { NoteField } from '../components/NoteField'
 import { resolveProductBrands } from '../services/brandNames'
 import { groupItemsByCategory } from '../services/categoryNames'
-import type { MonthlyTemplate, RecurringItem } from '../types/shopping'
+import { itemCountLabel, listTypeInfo } from '../services/listTypes'
+import type { ListTemplate, RecurringItem } from '../types/shopping'
 
-interface MonthlyTemplateScreenProps {
+interface TemplateScreenProps {
   listCategories: string[]
-  /** Ordem do mercado salva para as categorias de produtos. */
-  categoryOrder: string[]
-  template: MonthlyTemplate
+  template: ListTemplate
   saved: boolean
   categories: string[]
   categoriesSaved: boolean
@@ -25,13 +24,15 @@ interface MonthlyTemplateScreenProps {
   onRemoveItem: (id: string) => Promise<void>
   onGenerate: (name: string, category: string) => Promise<void>
   onSuccess: (message: string) => void
+  onRename: (name: string) => Promise<void>
+  onDelete: () => Promise<void>
+  onBack: () => void
 }
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
-export function MonthlyTemplateScreen({
+export function TemplateScreen({
   listCategories,
-  categoryOrder,
   template,
   saved,
   categories,
@@ -42,14 +43,34 @@ export function MonthlyTemplateScreen({
   onRemoveItem,
   onGenerate,
   onSuccess,
-}: MonthlyTemplateScreenProps) {
+  onRename,
+  onDelete,
+  onBack,
+}: TemplateScreenProps) {
   const [editing, setEditing] = useState<RecurringItem | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const [formVersion, setFormVersion] = useState(0)
   const [brandError, setBrandError] = useState('')
   const [generating, setGenerating] = useState(false)
   const [generateError, setGenerateError] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [templateError, setTemplateError] = useState('')
+  const info = listTypeInfo(template.type)
   const total = template.items.reduce((sum, item) => sum + item.quantity * item.price, 0)
+
+  async function saveName(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const name = String(new FormData(event.currentTarget).get('templateName')).trim()
+
+    setTemplateError('')
+
+    try {
+      await onRename(name)
+      onSuccess('Nome do modelo atualizado.')
+    } catch (e) {
+      setTemplateError(e instanceof Error ? e.message : 'Não foi possível salvar o nome.')
+    }
+  }
 
   async function saveProduct(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -73,13 +94,14 @@ export function MonthlyTemplateScreen({
           ...selectedBrands,
           note: String(data.get('note') ?? '').trim() || undefined,
           category: String(data.get('newCategory') ?? data.get('category') ?? 'Sem categoria'),
-          quantity: Number(data.get('quantity')),
-          price: Number(data.get('price')),
+          // Checklists não têm esses campos.
+          quantity: Number(data.get('quantity') ?? 1),
+          price: Number(data.get('price') ?? 0),
         },
         editing?.id,
       )
     } catch (e) {
-      setBrandError(e instanceof Error ? e.message : 'Não foi possível salvar o produto.')
+      setBrandError(e instanceof Error ? e.message : 'Não foi possível salvar.')
 
       return
     }
@@ -94,7 +116,7 @@ export function MonthlyTemplateScreen({
   return (
     <div className="mobile-action-screen space-y-6">
       <MobileAddButton
-        label="Adicionar produto recorrente"
+        label={`Adicionar ${info.item} ao modelo`}
         onClick={() => {
           setEditing(null)
           setFormVersion((value) => value + 1)
@@ -103,16 +125,18 @@ export function MonthlyTemplateScreen({
         }}
       />
       <div>
-        <h1 className="page-title">Lista padrão mensal</h1>
+        <button type="button" className="mb-2 inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-primary hover:bg-primary-soft" onClick={onBack}>
+          <Icon name="arrow" className="size-4 rotate-180" /> Todos os modelos
+        </button>
+        <h1 className="page-title [overflow-wrap:anywhere]">{template.name}</h1>
         <p className="page-description">
-          Defina os produtos que você compra todo mês. Use este modelo para começar uma nova compra,
-          sem precisar anotar tudo de novo.
+          Modelo do tipo {info.label}. Use para começar uma nova lista sem anotar tudo de novo.
         </p>
       </div>
       <p className="text-xs text-slate-600">
         {saved
-          ? 'Produtos salvos na sua conta.'
-          : 'Não foi possível salvar os produtos. Tente novamente.'}
+          ? 'Modelo salvo na sua conta.'
+          : 'Não foi possível salvar o modelo. Tente novamente.'}
       </p>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section
@@ -121,25 +145,23 @@ export function MonthlyTemplateScreen({
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="recurring-title" className="text-lg font-bold">
-              Produtos recorrentes
+              {info.type === 'MARKET' ? 'Produtos' : 'Itens'} do modelo
             </h2>
             <span className="text-sm text-slate-600">
-              {template.items.length} produtos · {currency.format(total)}
+              {itemCountLabel(info, template.items.length)}{info.hasPrices && ` · ${currency.format(total)}`}
             </span>
           </div>
           {!template.items.length ? (
             <div className="py-14 text-center">
-              <Icon name="basket" className="mx-auto mb-4 size-10 text-brand-700" />
+              <Icon name={info.icon} className="mx-auto mb-4 size-10 text-brand-700" />
               <h3 className="font-semibold">O que nunca pode faltar?</h3>
               <p className="mt-2 text-sm leading-6 text-slate-600">
-                Adicione seus produtos habituais no formulário.
-                <br />
-                Por exemplo: arroz, café ou produtos de limpeza.
+                Adicione no formulário o que se repete.
               </p>
             </div>
           ) : (
             <div className="mt-4 space-y-4">
-              {groupItemsByCategory(template.items, categoryOrder).map((group) => (
+              {groupItemsByCategory(template.items, categories).map((group) => (
                 <section key={group.category} aria-label={group.category}>
                   <h3 className="break-words rounded-lg bg-brand-50 px-3 py-2 text-sm font-bold text-brand-800">
                     {group.category} · {group.items.length}
@@ -160,10 +182,10 @@ export function MonthlyTemplateScreen({
                               Se não encontrar: {item.alternativeBrand}
                             </p>
                           )}
-                          <p className="mt-1 text-xs text-slate-600">
+                          {info.hasPrices && <p className="mt-1 text-xs text-slate-600">
                             {item.quantity} × {currency.format(item.price)} ·{' '}
                             {currency.format(item.quantity * item.price)}
-                          </p>
+                          </p>}
                         </div>
                         <button
                           className="icon-button"
@@ -177,12 +199,12 @@ export function MonthlyTemplateScreen({
                         </button>
                         <button
                           className="icon-button"
-                          aria-label={`Remover ${item.name} da lista padrão`}
+                          aria-label={`Remover ${item.name} do modelo`}
                           onClick={async () => {
                             try {
                               await onRemoveItem(item.id)
                             } catch (e) {
-                              setBrandError(e instanceof Error ? e.message : 'Não foi possível remover o produto.')
+                              setBrandError(e instanceof Error ? e.message : 'Não foi possível remover.')
 
                               return
                             }
@@ -227,13 +249,13 @@ export function MonthlyTemplateScreen({
             }}
           >
             <label htmlFor="monthly-list-name" className="block text-sm font-semibold">
-              Nome da nova compra
+              Nome da nova lista
             </label>
             <input
               id="monthly-list-name"
               className="field"
               name="listName"
-              defaultValue="Compras do mês"
+              defaultValue={template.name}
               maxLength={80}
               pattern=".*\S.*"
               required
@@ -245,7 +267,7 @@ export function MonthlyTemplateScreen({
               className="primary-button w-full disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600"
             >
               <Icon name="plus" />
-              Criar compra a partir do modelo
+              Criar lista a partir do modelo
             </button>
             {generateError && (
               <p role="alert" className="text-red-700">
@@ -253,8 +275,8 @@ export function MonthlyTemplateScreen({
               </p>
             )}
             <p className="text-xs leading-5 text-slate-600">
-              Os produtos serão copiados como pendentes. Comprar ou alterar a nova lista mantém este
-              modelo intacto.
+              Os {info.items} serão copiados como pendentes. Alterar a nova lista mantém este modelo
+              intacto.
             </p>
           </form>
         </section>
@@ -263,42 +285,44 @@ export function MonthlyTemplateScreen({
           aria-labelledby="template-product-title"
         >
           <h2 id="template-product-title" className="mb-5 text-lg font-bold">
-            {editing ? 'Editar produto' : 'Adicionar produto recorrente'}
+            {editing ? `Editar ${info.item}` : `Adicionar ${info.item}`}
           </h2>
           <form key={formVersion} onSubmit={saveProduct} autoComplete="off" className="space-y-4">
             <label className="block text-sm font-semibold">
-              Nome do produto
+              Nome do {info.item}
               <input
                 className="field mt-2"
                 name="name"
                 ref={inputRef}
                 autoFocus={Boolean(editing)}
                 defaultValue={editing?.name ?? ''}
-                placeholder="Ex.: Café"
+                placeholder={info.itemExample}
                 required
                 pattern=".*\S.*"
                 maxLength={80}
               />
             </label>
-            <NoteField defaultValue={editing?.note} />
+            <NoteField defaultValue={editing?.note} placeholder={info.noteExample} />
             <CategoryField
               categories={categories}
               saved={categoriesSaved}
               defaultValue={editing?.category}
+              placeholder={info.categoryExample}
             />
-            <BrandFields
+            {info.hasPrices && <BrandFields
               brands={brands}
               saved={brandsSaved}
               brand={editing?.brand}
               alternativeBrand={editing?.alternativeBrand}
-            />
+              withAlternative={info.hasAlternativeBrand}
+            />}
             {brandError && (
               <p role="alert" className="text-sm text-red-700">
                 {brandError}
               </p>
             )}
-            <label className="block text-sm font-semibold">
-              Quantidade mensal
+            {info.hasPrices && <><label className="block text-sm font-semibold">
+              Quantidade
               <input
                 className="field mt-2"
                 name="quantity"
@@ -314,7 +338,7 @@ export function MonthlyTemplateScreen({
               name="price"
               label="Preço unitário estimado (R$)"
               defaultValue={editing?.price ?? 0}
-            />
+            /></>}
             <button className="primary-button w-full" type="submit">
               <Icon name={editing ? 'check' : 'plus'} />
               {editing ? 'Salvar alterações' : 'Adicionar ao modelo'}
@@ -334,6 +358,39 @@ export function MonthlyTemplateScreen({
           </form>
         </section>
       </div>
+      <section aria-labelledby="template-settings-title" className="surface-panel p-5 sm:p-6">
+        <h2 id="template-settings-title" className="text-lg font-bold">Dados do modelo</h2>
+        <form key={template.name} onSubmit={saveName} autoComplete="off" className="mt-4 flex flex-wrap items-end gap-3">
+          <label className="block min-w-0 flex-1 basis-60 text-sm font-semibold">
+            Nome do modelo
+            <input className="field mt-2" name="templateName" defaultValue={template.name} maxLength={80} pattern=".*\S.*" required />
+          </label>
+          <button type="submit" className="secondary-button">Salvar nome</button>
+        </form>
+        {confirmDelete ? (
+          <div className="mt-5 rounded-xl bg-slate-50 p-4">
+            <p className="text-sm text-slate-600">Excluir este modelo e seus itens? As listas já criadas serão preservadas.</p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <button
+                type="button"
+                className="danger-button"
+                onClick={() => {
+                  setTemplateError('')
+                  onDelete().catch((e: unknown) => setTemplateError(e instanceof Error ? e.message : 'Não foi possível excluir o modelo.'))
+                }}
+              >
+                Excluir modelo
+              </button>
+              <button type="button" autoFocus className="secondary-button" onClick={() => setConfirmDelete(false)}>Cancelar</button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-red-700 hover:bg-red-50" onClick={() => setConfirmDelete(true)}>
+            <Icon name="trash" /> Excluir modelo
+          </button>
+        )}
+        {templateError && <p role="alert" className="mt-3 text-sm text-red-700">{templateError}</p>}
+      </section>
     </div>
   )
 }

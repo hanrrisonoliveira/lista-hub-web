@@ -20,13 +20,16 @@ import {
 } from '../services/categoryNames'
 import { DashboardScreen } from './DashboardScreen'
 import { ShoppingListScreen } from './ShoppingListScreen'
+import { listTypeInfo } from '../services/listTypes'
+import type { ListType } from '../types/shopping'
 import type { AuthUser } from '../services/auth'
 
 // Screens outside the main flow load on first visit, keeping the first download small.
 const BrandsScreen = lazy(() => import('./BrandsScreen').then((m) => ({ default: m.BrandsScreen })))
 const CategoriesScreen = lazy(() => import('./CategoriesScreen').then((m) => ({ default: m.CategoriesScreen })))
 const ListCategoriesScreen = lazy(() => import('./ListCategoriesScreen').then((m) => ({ default: m.ListCategoriesScreen })))
-const MonthlyTemplateScreen = lazy(() => import('./MonthlyTemplateScreen').then((m) => ({ default: m.MonthlyTemplateScreen })))
+const TemplatesScreen = lazy(() => import('./TemplatesScreen').then((m) => ({ default: m.TemplatesScreen })))
+const TemplateScreen = lazy(() => import('./TemplateScreen').then((m) => ({ default: m.TemplateScreen })))
 const ListsHistoryScreen = lazy(() => import('./ListsHistoryScreen').then((m) => ({ default: m.ListsHistoryScreen })))
 const ProfileScreen = lazy(() => import('./ProfileScreen').then((m) => ({ default: m.ProfileScreen })))
 
@@ -87,27 +90,30 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
     await transitionList(id, action)
     setSuccessMessage(action === 'complete' ? 'Lista finalizada. As pendências foram preservadas.'
       : action === 'archive' ? 'Lista arquivada. Acesse Listas arquivadas no menu.'
-        : action === 'restore' ? 'Lista restaurada em Finalizadas.' : 'Lista reaberta para continuar as compras.')
+        : action === 'restore' ? 'Lista restaurada em Finalizadas.' : 'Lista reaberta.')
     requestAnimationFrame(() => document.getElementById('main-content')?.focus())
   }
 
-  const monthly = { ...planning, saved: !planning.loadingError }
+  const { templates } = planning
+  const selectedTemplate = route.view === 'template' ? templates.find((template) => template.id === route.templateId) : undefined
   const listCategories = mergeCategories([...planning.listCategories, ...getListCategories(lists.filter((list) => !list.completedAt))])
-  const categoryStore = { categories: planning.categories, saved: !planning.loadingError }
+  const categoryStore = { saved: !planning.loadingError }
   const brandStore = { brands: planning.brands, saved: !planning.loadingError }
   const brands = mergeBrands([
     ...brandStore.brands,
-    ...[...monthly.template.items, ...lists.filter((list) => !list.completedAt).flatMap((list) => list.items)]
+    ...[...templates.flatMap((template) => template.items), ...lists.filter((list) => !list.completedAt).flatMap((list) => list.items)]
       .flatMap((item) => [item.brand, item.alternativeBrand])
       .filter((name): name is string => Boolean(name)),
   ])
-  const categories = mergeCategories([
-    ...categoryStore.categories,
-    ...monthly.template.items.map((item) => item.category),
-    ...lists.filter((list) => !list.completedAt).flatMap((list) => list.items.map((item) => item.category)),
+  const categoriesFor = (type: ListType) => mergeCategories([
+    ...planning.categories[type],
+    ...[...templates, ...lists.filter((list) => !list.completedAt)]
+      .filter((entry) => listTypeInfo(entry.type).type === type)
+      .flatMap((entry) => entry.items.map((item) => item.category)),
   ])
-  const isTemplate = view === 'template'
-  const screenKey = view === 'list' ? selectedList?.id : view
+  const selectedType = listTypeInfo(selectedList?.type).type
+  const isTemplate = view === 'templates' || view === 'template'
+  const screenKey = view === 'list' ? selectedList?.id : view === 'template' ? selectedTemplate?.id : view
   const previousScreenKey = useRef(screenKey)
 
   useLayoutEffect(() => {
@@ -157,6 +163,12 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
     }
   }, [route, listsLoading, listsError, selectedList, navigate])
 
+  const missingTemplate = view === 'template' && !planning.loading && !planning.loadingError && !selectedTemplate
+
+  useEffect(() => {
+    if (missingTemplate) navigate({ view: 'templates' }, true)
+  }, [missingTemplate, navigate])
+
   function selectList(id: string) {
     navigate({ view: 'list', listId: id })
   }
@@ -178,8 +190,9 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
         brand: String(data.get('brand') ?? '').trim() || null,
         alternativeBrand: String(data.get('alternativeBrand') ?? '').trim() || null,
         note: String(data.get('note') ?? '').trim() || null,
-        quantity: Number(data.get('quantity')),
-        price: Number(data.get('price')),
+        // Checklists não têm esses campos.
+        quantity: Number(data.get('quantity') ?? 1),
+        price: Number(data.get('price') ?? 0),
       })
       setSuccessMessage(`${name} atualizado na lista.`)
     }
@@ -193,11 +206,11 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
 
     if (dialog === 'rename-item' && editingItem) {
       await renameItem(editingItem.id, name)
-      setSuccessMessage(`Nome do produto atualizado para ${name}.`)
+      setSuccessMessage(`Nome atualizado para ${name}.`)
     }
 
     if (dialog === 'list') {
-      const id = await createList(name, String(data.get('listCategory') ?? ''))
+      const id = await createList(name, String(data.get('listCategory') ?? ''), String(data.get('type') ?? 'MARKET') as ListType)
 
       selectList(id)
       setSuccessMessage(`Lista ${name} criada.`)
@@ -212,8 +225,9 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
         category: normalizeCategory(
           String(data.get('newCategory') ?? data.get('category') ?? 'Sem categoria'),
         ),
-        quantity: Number(data.get('quantity')),
-        price: Number(data.get('price')),
+        // Checklists não têm esses campos.
+        quantity: Number(data.get('quantity') ?? 1),
+        price: Number(data.get('price') ?? 0),
       })
       setSuccessMessage(`${name} adicionado à lista.`)
     }
@@ -256,9 +270,9 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
         onSelect={selectList}
         onCreate={() => setDialog('list')}
         isTemplate={isTemplate}
-        templateCount={monthly.template.items.length}
+        templateCount={templates.length}
         onSelectTemplate={() => {
-          navigate({ view: 'template' })
+          navigate({ view: 'templates' })
         }}
         isDashboard={view === 'dashboard'}
         onSelectDashboard={() => {
@@ -267,7 +281,7 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
       />
       <div className="min-w-0">
         <HomeHeader
-          title={screenTitle(view, selectedList?.name)}
+          title={screenTitle(view, view === 'template' ? selectedTemplate?.name : selectedList?.name)}
           userName={userName}
           leaving={leaving}
           logoutError={logoutError}
@@ -340,16 +354,16 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
                 />
               ) : view === 'categories' ? (
                 <CategoriesScreen
-                  categories={categories}
+                  categories={{ MARKET: categoriesFor('MARKET'), SHOPPING: categoriesFor('SHOPPING'), CHECKLIST: categoriesFor('CHECKLIST') }}
                   saved={categoryStore.saved}
-                  onSaveOrder={planning.orderCategories}
-                  onCreate={(name) => planning.create('categories', name)}
-                  onRename={async (current, name) => {
+                  onSaveOrder={(type, names) => planning.orderCategories(names, type)}
+                  onCreate={(type, name) => planning.create('categories', name, type)}
+                  onRename={async (type, current, name) => {
                     try {
-                      renameCategory(categories, current, name)
+                      renameCategory(categoriesFor(type), current, name)
                       const next = normalizeCategory(name)
 
-                      await planning.change('categories', current, next)
+                      await planning.change('categories', current, next, type)
                       reload()
 
                       return null
@@ -359,9 +373,9 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
                         : 'Não foi possível editar a categoria.'
                     }
                   }}
-                  onRemove={async (category) => {
+                  onRemove={async (type, category) => {
                     if (category === defaultCategory) return
-                    await planning.change('categories', category)
+                    await planning.change('categories', category, undefined, type)
                     reload()
                   }}
                 />
@@ -371,32 +385,50 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
                   initialLoading={loading && !hasLoaded}
                   lists={lists}
                   onListAction={changeListStatus}
-                  templateCount={monthly.template.items.length}
+                  templateCount={templates.length}
                   onOpenList={selectList}
                   onCreateList={() => setDialog('list')}
                   onDeleteList={setDeleteId}
                   onOpenTemplate={() => {
-                    navigate({ view: 'template' })
+                    navigate({ view: 'templates' })
                   }}
                 />
-              ) : isTemplate ? (
-                <MonthlyTemplateScreen
+              ) : view === 'templates' ? (
+                <TemplatesScreen
+                  templates={templates}
+                  onOpen={(templateId) => navigate({ view: 'template', templateId })}
+                  onCreate={async (template) => {
+                    const templateId = await planning.createTemplate(template)
+
+                    navigate({ view: 'template', templateId })
+                    setSuccessMessage(`Modelo ${template.name} criado.`)
+                  }}
+                />
+              ) : selectedTemplate ? (
+                <TemplateScreen
+                  key={selectedTemplate.id}
                   listCategories={listCategories}
-                  categoryOrder={categories}
-                  template={monthly.template}
-                  saved={monthly.saved}
-                  categories={categories}
+                  template={selectedTemplate}
+                  saved={!planning.loadingError}
+                  categories={categoriesFor(selectedTemplate.type)}
                   categoriesSaved={categoryStore.saved}
                   brands={brands}
                   brandsSaved={brandStore.saved}
-                  onSaveItem={monthly.saveItem}
+                  onSaveItem={(item, id) => planning.saveItem(selectedTemplate, item, id)}
                   onSuccess={setSuccessMessage}
-                  onRemoveItem={monthly.removeItem}
+                  onRemoveItem={(id) => planning.removeItem(selectedTemplate, id)}
+                  onRename={(name) => planning.renameTemplate(selectedTemplate, name)}
+                  onDelete={async () => {
+                    await planning.removeTemplate(selectedTemplate.id)
+                    navigate({ view: 'templates' }, true)
+                    setSuccessMessage(`Modelo ${selectedTemplate.name} excluído.`)
+                  }}
+                  onBack={() => navigate({ view: 'templates' })}
                   onGenerate={async (name, category) => {
-                    const id = await createFromTemplate(monthly.template, name, category)
+                    const id = await createFromTemplate(selectedTemplate, name, category)
 
                     selectList(id)
-                    setSuccessMessage(`Lista ${name} criada a partir do modelo mensal.`)
+                    setSuccessMessage(`Lista ${name} criada a partir do modelo.`)
                   }}
                 />
               ) : selectedList?.itemsLoaded === false ? (
@@ -426,11 +458,11 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
                     const item = selectedList.items.find((product) => product.id === id)
 
                     await removeItem(id)
-                    setSuccessMessage(`${item?.name ?? 'Produto'} removido da lista.`)
+                    setSuccessMessage(`${item?.name ?? 'Item'} removido da lista.`)
                   }}
                   applyAlternativeBrand={applyAlternativeBrand}
-                  categoryOrder={categories}
-                  templateItems={monthly.template.items}
+                  categoryOrder={categoriesFor(selectedType)}
+                  templateItems={templates.filter((template) => template.type === selectedType).flatMap((template) => template.items)}
                   onQuickAdd={(product) => addItem(product)}
                   onIncreaseQuantity={(item) => editItem(item.id, { quantity: Math.min(item.quantity + 1, 999) })}
                 />
@@ -440,8 +472,8 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
           <footer className="mt-8 flex flex-wrap justify-between gap-3 text-xs text-slate-500">
             <p>Feito para deixar sua rotina mais leve.</p>
             <p>
-              {view === 'profile' ? 'ListaHub · Sua conta' : isTemplate && monthly.saved
-                ? 'ListaHub · Modelo salvo na sua conta'
+              {view === 'profile' ? 'ListaHub · Sua conta' : isTemplate && !planning.loadingError
+                ? 'ListaHub · Modelos salvos na sua conta'
                 : 'ListaHub · Listas salvas na sua conta'}
             </p>
           </footer>
@@ -458,7 +490,8 @@ export function HomeScreen({ user, onSignOut, leaving, logoutError }: HomeScreen
         itemName={editingItem?.name}
         item={dialog === 'edit-item' || dialog === 'purchase' ? editingItem : undefined}
         listName={selectedList?.name}
-        categories={categories}
+        listType={selectedType}
+        categories={categoriesFor(selectedType)}
         categoriesSaved={categoryStore.saved}
         brands={brands}
         brandsSaved={brandStore.saved}

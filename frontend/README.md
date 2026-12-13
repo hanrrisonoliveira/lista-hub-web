@@ -5,8 +5,8 @@ Aplicativo de lista de compras em React, TypeScript, Vite e Tailwind CSS.
 ## Tela inicial
 
 A dashboard abre sem uma lista selecionada. Ela apresenta indicadores agregados
-de todas as compras, cartões para abrir cada lista e um atalho para o modelo
-mensal. O menu **Dashboard** e o botão **Voltar à dashboard** retornam ao resumo
+de todas as compras, cartões para abrir cada lista e um atalho para os
+modelos. O menu **Dashboard** e o botão **Voltar à dashboard** retornam ao resumo
 geral e limpam a seleção. Os produtos e o orçamento individual aparecem apenas
 ao abrir uma lista.
 
@@ -17,13 +17,19 @@ as alterações em ordem; se o servidor recusar, a lista volta ao estado salvo.
 Listas finalizadas e arquivadas chegam só com totais e carregam os produtos ao
 serem abertas.
 
-O menu **Lista padrão mensal** permite definir um modelo de produtos recorrentes,
-editar quantidades e preços e remover produtos. O modelo, as categorias e as
-marcas são salvos na conta pela API e sincronizam entre dispositivos. Cópias
+Cada lista tem um tipo escolhido ao criá-la e que não muda depois: **Mercado**,
+**Compras** ou **Checklist**. Checklists têm só o nome do item e a marcação de
+feito, sem quantidade, preço, marca ou orçamento. As categorias de produtos e as
+sugestões são separadas por tipo.
+
+O menu **Modelos** (`/modelos` e `/modelos/:templateId`; `/modelo-mensal`
+redireciona para `/modelos`) permite manter vários modelos de produtos
+recorrentes, de qualquer tipo, editar quantidades e preços e remover produtos.
+Os modelos, as categorias e as marcas são salvos na conta pela API e sincronizam entre dispositivos. Cópias
 antigas desses dados no `localStorage` são apagadas ao abrir o app.
 
-A ação **Criar compra a partir do modelo** gera uma lista independente, com todos
-os produtos pendentes. Alterar uma compra não altera o modelo mensal.
+A ação **Criar compra a partir do modelo** gera uma lista independente do mesmo
+tipo do modelo, com todos os produtos pendentes. Alterar uma compra não altera o modelo.
 
 Os controles possuem rótulos acessíveis e foco visível. Há um link para pular
 ao conteúdo, avisos para leitores de tela e diálogos nativos com fechamento

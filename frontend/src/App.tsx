@@ -88,6 +88,8 @@ export default function App() {
         <Route path="/recuperar-senha" element={<RecoveryPage key="forgot" kind="forgot" onBack={backFromRecovery} />} />
         <Route path="/redefinir-senha" element={<RecoveryPage key="reset" kind="reset" onBack={backFromRecovery} />} />
         {homeRoutes.map((route) => <Route key={route.path} path={route.path} element={route.view === 'dashboard' && historyPath ? <Navigate to={historyPath} replace /> : home} />)}
+        {/* Links salvos de quando havia um único modelo. */}
+        <Route path="/modelo-mensal" element={<Navigate to="/modelos" replace />} />
         <Route path="*" element={<Navigate to="/visao-geral" replace />} />
       </Routes>
     </Suspense>
