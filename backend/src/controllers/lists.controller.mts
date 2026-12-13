@@ -1,10 +1,13 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type {
   ItemInput,
+  NewItemInput,
   ListInput,
   ListsService,
   ListAction,
 } from "../services/lists.service.mjs";
+
+import type { ListType } from "../services/list-types.mjs";
 
 type Params = { id: string; itemId: string };
 type Request<B = never> = FastifyRequest<{ Params: Params; Body: B }>;
@@ -14,8 +17,8 @@ export function listsController(service: ListsService) {
     transition: (action: ListAction) => async (req: Request) => ({
       list: await service.transition(req.authUser!.id, req.params.id, action),
     }),
-    suggestions: async (req: Request) => ({
-      suggestions: await service.suggestions(req.authUser!.id),
+    suggestions: async (req: FastifyRequest<{ Querystring: { type?: ListType } }>) => ({
+      suggestions: await service.suggestions(req.authUser!.id, req.query.type),
     }),
     all: async (req: Request) => ({
       lists: await service.all(req.authUser!.id),
@@ -35,7 +38,7 @@ export function listsController(service: ListsService) {
 
       return reply.code(204).send();
     },
-    addItem: async (req: Request<ItemInput>, reply: FastifyReply) =>
+    addItem: async (req: Request<NewItemInput>, reply: FastifyReply) =>
       reply.code(201).send({
         list: await service.addItem(req.authUser!.id, req.params.id, req.body),
       }),

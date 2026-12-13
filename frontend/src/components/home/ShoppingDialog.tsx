@@ -3,11 +3,13 @@ import type { SubmitEvent } from 'react'
 import { Icon } from '../Icon'
 import { MoneyInput } from '../MoneyInput'
 import { CategoryField } from '../CategoryField'
+import { ListTypeField } from '../ListTypeField'
 import { ListCategoryField } from '../ListCategoryField'
 import { BrandFields } from '../BrandFields'
 import { NoteField } from '../NoteField'
 import { resolveProductBrands } from '../../services/brandNames'
-import type { ShoppingItem } from '../../types/shopping'
+import { listTypeInfo } from '../../services/listTypes'
+import type { ListType, ShoppingItem } from '../../types/shopping'
 import { purchasedQuantity } from '../../services/purchaseQuantity'
 
 export type DialogMode = 'item' | 'list' | 'budget' | 'rename-item' | 'edit-item' | 'rename-list' | 'purchase'
@@ -18,6 +20,7 @@ interface ShoppingDialogProps {
   itemName?: string
   item?: ShoppingItem
   listName?: string
+  listType?: ListType
   listCategory?: string
   listCategories: string[]
   categories: string[]
@@ -35,6 +38,7 @@ export function ShoppingDialog({
   itemName,
   item,
   listName,
+  listType,
   listCategory,
   listCategories,
   categories,
@@ -50,6 +54,7 @@ export function ShoppingDialog({
   const [openVersion, setOpenVersion] = useState(0)
   const [brandError, setBrandError] = useState('')
   const contentMode = mode ?? lastMode
+  const info = listTypeInfo(listType)
   const isProduct = contentMode === 'item' || contentMode === 'edit-item'
 
   useEffect(() => {
@@ -112,12 +117,12 @@ export function ShoppingDialog({
               <h2 id="dialog-title" className="text-xl font-bold">
                 {contentMode === 'item' || contentMode === 'edit-item'
                   ? contentMode === 'item'
-                    ? 'Adicionar produto'
-                    : 'Editar produto'
+                    ? `Adicionar ${info.item}`
+                    : `Editar ${info.item}`
                   : contentMode === 'rename-list'
                     ? 'Editar lista'
                     : contentMode === 'rename-item'
-                      ? 'Editar nome do produto'
+                      ? `Editar nome do ${info.item}`
                       : contentMode === 'list'
                         ? 'Criar nova lista'
                         : contentMode === 'purchase'
@@ -139,7 +144,7 @@ export function ShoppingDialog({
                 {contentMode === 'item' ||
                 contentMode === 'rename-item' ||
                 contentMode === 'edit-item'
-                  ? 'Nome do produto'
+                  ? `Nome do ${info.item}`
                   : 'Nome da lista'}
                 <input
                   autoFocus
@@ -159,38 +164,41 @@ export function ShoppingDialog({
                   pattern=".*\S.*"
                   placeholder={
                     contentMode === 'item' || contentMode === 'rename-item'
-                      ? 'Ex.: Arroz'
-                      : 'Ex.: Compras do mês'
+                      ? info.itemExample
+                      : 'Ex.: Compras do mês ou Viagem'
                   }
                 />
               </label>
             )}
+            {contentMode === 'list' && <ListTypeField legend="Tipo da lista" />}
             {(contentMode === 'list' || contentMode === 'rename-list') && (
               <ListCategoryField
                 categories={listCategories}
                 defaultValue={contentMode === 'rename-list' ? listCategory : undefined}
               />
             )}
-            {isProduct && <NoteField defaultValue={item?.note} />}
+            {isProduct && <NoteField defaultValue={item?.note} placeholder={info.noteExample} />}
             {isProduct && (
               <CategoryField
                 categories={categories}
                 saved={categoriesSaved}
                 defaultValue={item?.category}
+                placeholder={info.categoryExample}
               />
             )}
-            {isProduct && (
+            {isProduct && info.hasPrices && (
               <div className="sm:col-span-2">
                 <BrandFields
                   brands={brands}
                   saved={brandsSaved}
                   brand={item?.brand}
                   alternativeBrand={item?.alternativeBrand}
-                  twoColumns
+                  twoColumns={info.hasAlternativeBrand}
+                  withAlternative={info.hasAlternativeBrand}
                 />
               </div>
             )}
-            {isProduct && (
+            {isProduct && info.hasPrices && (
               <div className="grid grid-cols-2 gap-4 sm:col-span-2">
                 <label className="text-sm font-semibold">
                   Quantidade planejada

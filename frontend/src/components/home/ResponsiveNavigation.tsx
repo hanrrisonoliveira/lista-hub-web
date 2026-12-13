@@ -7,8 +7,8 @@ type ResponsiveNavigationProps = Omit<SidebarProps, 'onClose'>
 
 export function ResponsiveNavigation(props: ResponsiveNavigationProps) {
   const selectedList = props.lists.find((list) => list.id === props.selectedId)
-  const mobileTitle = props.isProfile ? 'Meu perfil' : props.isTemplate ? 'Lista padrão mensal'
-    : props.isListCategories ? 'Categorias de listas' : props.isCategories ? 'Categorias de produtos'
+  const mobileTitle = props.isProfile ? 'Meu perfil' : props.isTemplate ? 'Modelos'
+    : props.isListCategories ? 'Categorias de listas' : props.isCategories ? 'Categorias de itens'
       : props.isBrands ? 'Marcas de produtos'
         : props.historyView === 'completed' ? 'Listas finalizadas'
           : props.historyView === 'archived' ? 'Listas arquivadas'

@@ -1,4 +1,4 @@
-﻿import type { ShoppingItem, ShoppingList } from '../types/shopping'
+﻿import type { ListType, ShoppingItem, ShoppingList } from '../types/shopping'
 
 import { apiRequest } from './api.ts'
 import type { ListAction } from './listLifecycle'
@@ -13,8 +13,8 @@ export const listsApi = {
     request<{ list: ShoppingList }>(`/${id}/${action}`, 'POST'),
   all: () => request<{ lists: ShoppingList[] }>(),
   get: (id: string) => request<{ list: ShoppingList }>(`/${id}`),
-  create: (name: string, items: Omit<ItemInput, 'purchased' | 'purchasedQuantity'>[] = [], category?: string) =>
-    request<{ list: ShoppingList }>('', 'POST', { name, items, ...(category?.trim() ? { category } : {}) }),
+  create: (name: string, items: Omit<ItemInput, 'purchased' | 'purchasedQuantity'>[] = [], category?: string, type?: ListType) =>
+    request<{ list: ShoppingList }>('', 'POST', { name, items, ...(type ? { type } : {}), ...(category?.trim() ? { category } : {}) }),
   update: (id: string, data: Partial<Pick<ShoppingList, 'name' | 'category' | 'budget'>>) =>
     request<{ list: ShoppingList }>(`/${id}`, 'PATCH', data),
   remove: (id: string) => request<void>(`/${id}`, 'DELETE'),

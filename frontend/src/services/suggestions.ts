@@ -1,9 +1,9 @@
-import type { ProductSuggestion, RecurringItem, ShoppingItem } from '../types/shopping'
+import type { ListType, ProductSuggestion, RecurringItem, ShoppingItem } from '../types/shopping'
 
 import { apiRequest } from './api.ts'
 
 export const suggestionsApi = {
-  all: () => apiRequest<{ suggestions: ProductSuggestion[] }>('suggestions'),
+  all: (type: ListType = 'MARKET') => apiRequest<{ suggestions: ProductSuggestion[] }>(type === 'MARKET' ? 'suggestions' : `suggestions?type=${type}`),
 }
 
 export type QuickProduct = Omit<RecurringItem, 'id'>
@@ -11,7 +11,7 @@ export type QuickProduct = Omit<RecurringItem, 'id'>
 export interface QuickAddTile {
   key: string
   product: QuickProduct
-  /** Em quantas listas o produto apareceu; zero quando vem apenas do modelo mensal. */
+  /** Em quantas listas o produto apareceu; zero quando vem apenas de um modelo. */
   uses: number
   /** O produto que já está na lista atual, se houver. */
   inList?: ShoppingItem
@@ -21,7 +21,7 @@ const productKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLo
 
 /**
  * Monta os blocos do "Adicionar rápido": primeiro os produtos já comprados (os
- * mais frequentes antes), depois os do modelo mensal nunca comprados. Os blocos
+ * mais frequentes antes), depois os dos modelos nunca comprados. Os blocos
  * de produtos que já estão na lista apontam para o item, para que o toque
  * aumente a quantidade.
  */

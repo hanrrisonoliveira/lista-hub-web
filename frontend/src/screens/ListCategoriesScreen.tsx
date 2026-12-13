@@ -12,7 +12,7 @@ export function ListCategoriesScreen({ categories, ...actions }: ListCategoriesS
       entries={categories}
       title="Categorias de listas"
       singular="categoria"
-      description="Organize suas listas por finalidade, como Mercado, Escola ou Casa. As categorias de produtos são gerenciadas separadamente."
+      description="Organize suas listas por finalidade, como Mercado, Escola ou Casa. As categorias de itens são gerenciadas separadamente."
       placeholder="Ex.: Mercado ou Escola"
       normalize={normalizeCategory}
       fixedEntry={defaultCategory}

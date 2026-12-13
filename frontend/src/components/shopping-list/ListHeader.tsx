@@ -1,5 +1,6 @@
 import { Icon } from '../Icon'
 import { listCategoryName } from '../../services/listCategories'
+import { listTypeInfo } from '../../services/listTypes'
 import { listStatus, listStatusLabel } from '../../services/listLifecycle'
 import type { ShoppingList } from '../../types/shopping'
 
@@ -17,7 +18,7 @@ export function ListHeader({ list, readOnly, onRename, onDelete, onBack }: ListH
       <div className="min-w-0">
         <h1 className="page-title">{list.name}</h1>
         <p className="mt-1 text-sm text-muted [overflow-wrap:anywhere]">
-          {listCategoryName(list)} · {listStatusLabel[listStatus(list)]}
+          {listTypeInfo(list.type).label} · {listCategoryName(list)} · {listStatusLabel[listStatus(list)]}
         </p>
       </div>
       <div className="flex items-center gap-1">

@@ -1,18 +1,20 @@
 import { useState } from 'react'
 import { Icon } from '../Icon'
+import type { ListTypeInfo } from '../../services/listTypes'
 import type { QuickAddTile } from '../../services/suggestions'
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const collapsedCount = 8
 
 interface QuickAddPanelProps {
+  info: ListTypeInfo
   tiles: QuickAddTile[]
   onAdd: (tile: QuickAddTile) => void
   onIncrease: (tile: QuickAddTile) => void
 }
 
 /** Um toque adiciona o produto; outro toque soma mais uma unidade. */
-export function QuickAddPanel({ tiles, onAdd, onIncrease }: QuickAddPanelProps) {
+export function QuickAddPanel({ info, tiles, onAdd, onIncrease }: QuickAddPanelProps) {
   const [expanded, setExpanded] = useState(false)
 
   if (!tiles.length) return null
@@ -23,7 +25,7 @@ export function QuickAddPanel({ tiles, onAdd, onIncrease }: QuickAddPanelProps) 
       <div className="mb-3 flex items-end justify-between gap-3">
         <div>
           <h2 id="quick-add-title" className="text-lg font-bold">Adicionar rápido</h2>
-          <p className="text-sm text-muted">Toque para adicionar. Toque de novo para somar mais uma unidade.</p>
+          <p className="text-sm text-muted">{info.hasPrices ? 'Toque para adicionar. Toque de novo para somar mais uma unidade.' : 'Toque para adicionar à lista.'}</p>
         </div>
       </div>
       <ul id="quick-add-tiles" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -55,7 +57,7 @@ export function QuickAddPanel({ tiles, onAdd, onIncrease }: QuickAddPanelProps) 
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold" title={tile.product.name}>{tile.product.name}</span>
                   <span className="block truncate text-xs text-muted">
-                    {item ? 'Na lista' : tile.product.note || currency.format(tile.product.price)}
+                    {item ? 'Na lista' : tile.product.note || (info.hasPrices ? currency.format(tile.product.price) : tile.product.category)}
                   </span>
                 </span>
                 {item && <Icon name="plus" className="ml-auto size-4 text-primary" />}

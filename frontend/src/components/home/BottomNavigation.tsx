@@ -28,7 +28,7 @@ export function BottomNavigation({
       </button>
       <button type="button" className="bottom-nav-item" aria-current={isTemplate ? 'page' : undefined} onClick={onSelectTemplate}>
         <span className="bottom-nav-icon"><Icon name="basket" /></span>
-        Modelo
+        Modelos
       </button>
       <Link to="/perfil" className="bottom-nav-item" aria-current={isProfile ? 'page' : undefined}>
         <span className="bottom-nav-icon"><Icon name="user" /></span>

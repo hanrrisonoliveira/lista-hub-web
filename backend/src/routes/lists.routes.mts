@@ -3,7 +3,7 @@ import { requireAuth } from "../middlewares/auth.mjs";
 import type { AuthService } from "../services/auth.service.mjs";
 import type { ListsService } from "../services/lists.service.mjs";
 import { listsController } from "../controllers/lists.controller.mjs";
-import { money, name, productProperties } from "./request-schemas.mjs";
+import { listType, money, name, productProperties, typeQuery } from "./request-schemas.mjs";
 
 const itemProperties = {
   ...productProperties,
@@ -14,7 +14,8 @@ const listCategory = { type: "string", maxLength: 80 };
 const item = {
   type: "object",
   additionalProperties: false,
-  required: ["name", "quantity", "price"],
+  // Quantity and price are checked by the service: checklists do not have them.
+  required: ["name"],
   properties: itemProperties,
 };
 const params = (withItem = false) => ({
@@ -36,7 +37,7 @@ export async function listsRoutes(
   await app.register(async (routes) => {
     routes.addHook("onRequest", requireAuth(auth));
     routes.get("/api/lists", c.all);
-    routes.get("/api/suggestions", c.suggestions);
+    routes.get("/api/suggestions", { schema: { querystring: typeQuery } }, c.suggestions);
     routes.post(
       "/api/lists",
       {
@@ -48,6 +49,7 @@ export async function listsRoutes(
             required: ["name"],
             properties: {
               name,
+              type: listType,
               category: listCategory,
               budget: money,
               items: { type: "array", maxItems: 500, items: item },

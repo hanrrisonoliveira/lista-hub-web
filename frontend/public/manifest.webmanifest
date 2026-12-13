@@ -1,7 +1,7 @@
 {
   "name": "Lista Hub",
   "short_name": "Lista Hub",
-  "description": "Planeje suas compras e acompanhe o que já está no carrinho.",
+  "description": "Listas de mercado, compras e checklists, com modelos reutilizáveis.",
   "lang": "pt-BR",
   "start_url": "/visao-geral",
   "scope": "/",

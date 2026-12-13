@@ -1,8 +1,10 @@
 import { Icon } from '../Icon'
+import type { ListTypeInfo } from '../../services/listTypes'
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 interface CartSummaryProps {
+  info: ListTypeInfo
   readOnly: boolean
   purchased: number
   count: number
@@ -14,7 +16,7 @@ interface CartSummaryProps {
 }
 
 export function CartSummary({
-  readOnly, purchased, count, cartTotal, estimate, excess, budget, onEditBudget,
+  info, readOnly, purchased, count, cartTotal, estimate, excess, budget, onEditBudget,
 }: CartSummaryProps) {
   const progress = count ? Math.round((purchased / count) * 100) : 0
   const overBudget = budget > 0 && estimate > budget
@@ -25,14 +27,14 @@ export function CartSummary({
         <h2 id="cart-summary-title" className="font-sans text-sm font-semibold text-slate-200">
           {readOnly ? 'Total comprado' : 'No carrinho'}
         </h2>
-        <span>{purchased} de {count} {count === 1 ? 'produto' : 'produtos'}</span>
+        <span>{purchased} de {count} {count === 1 ? info.item : info.items}</span>
       </div>
       <p className="mt-1 font-display text-4xl font-extrabold tracking-tight tabular-nums">
         {currency.format(cartTotal)}
       </p>
       <div
         role="progressbar"
-        aria-label="Produtos comprados"
+        aria-label="Itens comprados"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={progress}

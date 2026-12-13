@@ -31,8 +31,8 @@ export function ListsHistoryScreen({ status, lists, loading, busy, onOpenList, o
           <h1 className="page-title">{title}</h1>
           <p className="page-description">
             {archived
-              ? 'Consulte suas compras guardadas. Restaure uma lista para que ela volte às finalizadas.'
-              : 'Consulte suas compras finalizadas, incluindo as pendências preservadas. Abra uma lista para reabri-la ou arquive para guardar o histórico.'}
+              ? 'Consulte suas listas guardadas. Restaure uma lista para que ela volte às finalizadas.'
+              : 'Consulte suas listas finalizadas, incluindo as pendências preservadas. Abra uma lista para reabri-la ou arquive para guardar o histórico.'}
           </p>
         </div>
         <button type="button" className="secondary-button hidden sm:inline-flex" onClick={onBack}>
@@ -70,7 +70,7 @@ export function ListsHistoryScreen({ status, lists, loading, busy, onOpenList, o
             <Icon name={archived ? 'archive' : 'check'} className="mx-auto mb-4 size-10 text-brand-700" />
             <h2 className="text-lg font-bold">{category ? 'Nenhuma lista nesta categoria' : archived ? 'Nenhuma lista arquivada' : 'Nenhuma lista finalizada'}</h2>
             <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-600">
-              {category ? 'Limpe o filtro para consultar as outras categorias do histórico.' : archived ? 'Arquive uma lista finalizada para encontrá-la aqui, com os produtos e as quantidades preservados.' : 'Ao finalizar uma compra, mesmo com produtos pendentes, a lista aparecerá aqui.'}
+              {category ? 'Limpe o filtro para consultar as outras categorias do histórico.' : archived ? 'Arquive uma lista finalizada para encontrá-la aqui, com os itens preservados.' : 'Ao finalizar uma lista, mesmo com itens pendentes, ela aparecerá aqui.'}
             </p>
             <button type="button" className="secondary-button mt-6" onClick={() => category ? setCategory('') : onBack()}>{category ? 'Limpar filtro' : 'Ver listas em andamento'}</button>
           </div>}

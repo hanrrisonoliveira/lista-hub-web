@@ -3,6 +3,7 @@ import { MobileAddButton } from '../components/MobileAddButton'
 import { Icon } from '../components/Icon'
 import { CompleteListDialog } from '../components/CompleteListDialog'
 import { CartSummary } from '../components/shopping-list/CartSummary'
+import { ChecklistSummary } from '../components/shopping-list/ChecklistSummary'
 import { ListHeader } from '../components/shopping-list/ListHeader'
 import { ShoppingItemRow } from '../components/shopping-list/ShoppingItemRow'
 import { QuickAddPanel } from '../components/shopping-list/QuickAddPanel'
@@ -10,9 +11,10 @@ import { useProductSuggestions } from '../hooks/useProductSuggestions'
 import { buildQuickAddTiles, type QuickProduct } from '../services/suggestions'
 import { listStatus, type ListAction } from '../services/listLifecycle'
 import type { DialogMode } from '../components/home/ShoppingDialog'
+import { listTypeInfo } from '../services/listTypes'
 import { groupItemsByCategory } from '../services/categoryNames'
 import { purchasedQuantity, purchaseExcess, budgetEstimate } from '../services/purchaseQuantity'
-import type { RecurringItem, ShoppingItem, ShoppingList } from '../types/shopping'
+import type { ListType, RecurringItem, ShoppingItem, ShoppingList } from '../types/shopping'
 
 type Filter = 'all' | 'pending' | 'purchased'
 
@@ -29,11 +31,17 @@ interface ShoppingListScreenProps {
   toggleItem: (id: string) => Promise<void>
   removeItem: (id: string) => Promise<void>
   applyAlternativeBrand: (id: string) => Promise<void>
-  /** Ordem do mercado salva para as categorias de produtos. */
+  /** Ordem salva para as categorias deste tipo de lista. */
   categoryOrder: string[]
   templateItems: RecurringItem[]
   onQuickAdd: (product: QuickProduct) => Promise<void>
   onIncreaseQuantity: (item: ShoppingItem) => Promise<void>
+}
+
+const emptyHint: Record<ListType, string> = {
+  MARKET: 'Do café da manhã ao jantar: anote o que falta e deixe o resto com a sua lista.',
+  SHOPPING: 'Anote o que precisa comprar, com quantidade e preço, e acompanhe o total.',
+  CHECKLIST: 'Anote o que precisa ser feito e marque cada item quando terminar.',
 }
 
 export function ShoppingListScreen({
@@ -44,11 +52,14 @@ export function ShoppingListScreen({
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [confirmComplete, setConfirmComplete] = useState(false)
+  const info = listTypeInfo(selectedList.type)
   const readOnly = Boolean(selectedList.completedAt)
   const status = listStatus(selectedList)
   const items = selectedList.items
-  const suggestions = useProductSuggestions(!readOnly)
+  const suggestions = useProductSuggestions(!readOnly, info.type)
   const quickTiles = readOnly ? [] : buildQuickAddTiles(suggestions, templateItems, items)
+    // Checklists não têm quantidade: o que já está na lista não precisa de atalho.
+    .filter((tile) => info.hasPrices || !tile.inList)
   const purchased = items.filter((item) => item.purchased).length
   const estimate = budgetEstimate(items)
   const excess = purchaseExcess(items)
@@ -78,7 +89,8 @@ export function ShoppingListScreen({
         onDelete={() => onDeleteList(selectedList.id)}
         onBack={onBack}
       />
-      <CartSummary
+      {info.hasPrices ? <CartSummary
+        info={info}
         readOnly={readOnly}
         purchased={purchased}
         count={items.length}
@@ -87,13 +99,13 @@ export function ShoppingListScreen({
         excess={excess}
         budget={selectedList.budget}
         onEditBudget={() => onOpenDialog('budget')}
-      />
+      /> : <ChecklistSummary done={purchased} count={items.length} />}
       <section aria-label="Situação da lista" className="my-5 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 text-sm leading-6 text-muted">
           <p>
             {readOnly
-              ? `${items.length - purchased} ${items.length - purchased === 1 ? 'produto pendente preservado' : 'produtos pendentes preservados'}. ${selectedList.archivedAt ? 'Restaure a lista para voltar às finalizadas.' : 'Reabra para continuar comprando ou arquive para guardar o histórico.'}`
-              : 'Você pode finalizar a compra mesmo sem comprar todos os produtos.'}
+              ? `${items.length - purchased} ${items.length - purchased === 1 ? `${info.item} pendente preservado` : `${info.items} pendentes preservados`}. ${selectedList.archivedAt ? 'Restaure a lista para voltar às finalizadas.' : 'Reabra para continuar ou arquive para guardar o histórico.'}`
+              : info.hasPrices ? `Você pode finalizar a compra mesmo sem comprar todos os ${info.items}.` : 'Você pode finalizar a lista mesmo com itens pendentes.'}
           </p>
           {selectedList.completedAt && <p className="text-xs">
             Finalizada em {new Date(selectedList.completedAt).toLocaleDateString('pt-BR')}
@@ -120,6 +132,7 @@ export function ShoppingListScreen({
         </div>
       </section>
       <QuickAddPanel
+        info={info}
         tiles={quickTiles}
         onAdd={(tile) => {
           void onQuickAdd(tile.product).then(() => {
@@ -136,11 +149,11 @@ export function ShoppingListScreen({
         }}
       />
       <section aria-labelledby="list-products-title" className="surface-panel overflow-hidden">
-        <h2 id="list-products-title" className="sr-only">Produtos da lista</h2>
+        <h2 id="list-products-title" className="sr-only">Itens da lista</h2>
         <div className="flex flex-col gap-3 p-4 sm:p-5">
           <div className="flex gap-3">
             <label className="relative block min-w-0 flex-1">
-              <span className="sr-only">Buscar produtos nesta lista</span>
+              <span className="sr-only">Buscar nesta lista</span>
               <Icon name="search" className="absolute left-4 top-3.5 text-muted" />
               <input
                 className="field pl-12"
@@ -156,12 +169,12 @@ export function ShoppingListScreen({
               Adicionar item
             </button>}
           </div>
-          <div role="group" aria-label="Filtrar produtos" className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Filtrar itens" className="flex flex-wrap gap-2">
             {(
               [
                 { key: 'all', label: 'Todos', count: items.length },
                 { key: 'pending', label: 'Pendentes', count: items.length - purchased },
-                { key: 'purchased', label: 'Comprados', count: purchased },
+                { key: 'purchased', label: info.hasPrices ? 'Comprados' : 'Feitos', count: purchased },
               ] as const
             ).map((tab) => (
               <button
@@ -180,13 +193,13 @@ export function ShoppingListScreen({
         {items.length === 0 ? (
           <div className="flex min-h-80 flex-col items-center justify-center border-t border-line px-5 py-10 text-center">
             <span className="mb-5 flex size-20 items-center justify-center rounded-3xl bg-primary-soft text-primary">
-              <Icon name="basket" className="size-10" />
+              <Icon name={info.icon} className="size-10" />
             </span>
             <h3 className="text-xl font-bold sm:text-2xl">
-              {readOnly ? 'Lista finalizada sem produtos' : 'Tudo começa com o primeiro item'}
+              {readOnly ? `Lista finalizada sem ${info.items}` : 'Tudo começa com o primeiro item'}
             </h3>
             <p className="mt-2 max-w-xs text-sm leading-6 text-muted">
-              {readOnly ? 'Nenhum produto foi registrado nesta compra. Reabra a lista se quiser adicionar produtos.' : 'Do café da manhã ao jantar: anote o que falta e deixe o resto com a sua lista.'}
+              {readOnly ? 'Nada foi registrado nesta lista. Reabra se quiser adicionar itens.' : emptyHint[info.type]}
             </p>
             {!readOnly && <button type="button" className="primary-button mt-6" onClick={() => onOpenDialogAndReset('item')}>
               <Icon name="plus" />
@@ -195,7 +208,7 @@ export function ShoppingListScreen({
           </div>
         ) : visibleItems.length === 0 ? (
           <p className="border-t border-line px-6 py-16 text-center text-muted">
-            Nenhum produto encontrado neste filtro.
+            Nada encontrado neste filtro.
           </p>
         ) : (
           <div className="border-t border-line px-3 pb-2 sm:px-4">
@@ -211,11 +224,12 @@ export function ShoppingListScreen({
                   {group.items.map((item) => (
                     <ShoppingItemRow
                       key={item.id}
+                      info={info}
                       item={item}
                       readOnly={readOnly}
                       onToggle={() => {
                         void toggleItem(item.id).then(() => {
-                          onAnnounce(`${item.name} ${item.purchased ? 'marcado como pendente' : 'marcado como comprado'}.`)
+                          onAnnounce(`${item.name} ${item.purchased ? 'marcado como pendente' : `marcado como ${info.done}`}.`)
                         }).catch(() => {})
                       }}
                       onEditPurchase={() => onEditPurchase(item.id)}

@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { listsApi } from '../services/lists'
 import type { ListAction } from '../services/listLifecycle'
 import { swapProductBrand } from '../services/productBrands'
-import type { MonthlyTemplate, ShoppingItem, ShoppingList } from '../types/shopping'
+import type { ListTemplate, ListType, ShoppingItem, ShoppingList } from '../types/shopping'
 
-export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void, selectedId: string | null = null, onCategorySaved?: (category: string) => void) {
+export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[], type: ListType) => void, selectedId: string | null = null, onCategorySaved?: (category: string) => void) {
   const [lists, setLists] = useState<ShoppingList[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -88,18 +88,18 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void,
   function accept(list: ShoppingList) {
     if (active.current) {
       setLists((current) => current.map((entry) => (entry.id === list.id ? list : entry)))
-      onItemsSaved?.(list.items)
+      onItemsSaved?.(list.items, list.type)
       if (!list.completedAt) onCategorySaved?.(list.category)
     }
   }
 
-  const create = (name: string, items: Omit<ShoppingItem, 'id' | 'purchased' | 'purchasedQuantity'>[] = [], category?: string) =>
+  const create = (name: string, items: Omit<ShoppingItem, 'id' | 'purchased' | 'purchasedQuantity'>[] = [], category?: string, type?: ListType) =>
     mutate(async () => {
-      const { list } = await listsApi.create(name, items, category)
+      const { list } = await listsApi.create(name, items, category, type)
 
       if (active.current) {
         setLists((current) => [...current, list])
-        onItemsSaved?.(list.items)
+        onItemsSaved?.(list.items, list.type)
         onCategorySaved?.(list.category)
       }
 
@@ -127,12 +127,13 @@ export function useShoppingLists(onItemsSaved?: (items: ShoppingItem[]) => void,
     loadingError,
     clearError,
     reload: () => setRetry((value) => value + 1),
-    createList: (name: string, category?: string) => create(name, [], category),
-    createFromTemplate: (template: MonthlyTemplate, name: string, category?: string) =>
+    createList: (name: string, category?: string, type?: ListType) => create(name, [], category, type),
+    createFromTemplate: (template: ListTemplate, name: string, category?: string) =>
       create(
         name,
         template.items.map(({ id: _id, ...item }) => item),
         category,
+        template.type,
       ),
     addItem: (item: Omit<ShoppingItem, 'id' | 'purchased' | 'purchasedQuantity'>) =>
       mutate(async () => {

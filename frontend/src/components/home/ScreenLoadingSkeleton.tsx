@@ -1,25 +1,26 @@
 interface ScreenLoadingSkeletonProps {
-  view: 'list' | 'template' | 'list-categories' | 'categories' | 'brands'
+  view: 'list' | 'templates' | 'template' | 'list-categories' | 'categories' | 'brands'
 }
 
 export function ScreenLoadingSkeleton({ view }: ScreenLoadingSkeletonProps) {
   const catalog = view === 'categories' || view === 'brands' || view === 'list-categories'
-  const title = view === 'list-categories' ? 'Categorias de listas' : view === 'categories' ? 'Categorias de produtos'
-    : view === 'brands' ? 'Marcas de produtos' : 'Lista padrão mensal'
-  const description = view === 'list-categories' ? 'Organize suas listas por finalidade, como Mercado, Escola ou Casa. As categorias de produtos são gerenciadas separadamente.' : view === 'categories'
-    ? 'Crie e edite as categorias dos produtos das listas de compras e do modelo mensal.'
+  const detail = view === 'list' || view === 'template'
+  const title = view === 'list-categories' ? 'Categorias de listas' : view === 'categories' ? 'Categorias de itens'
+    : view === 'brands' ? 'Marcas de produtos' : 'Modelos'
+  const description = view === 'list-categories' ? 'Organize suas listas por finalidade, como Mercado, Escola ou Casa. As categorias de itens são gerenciadas separadamente.' : view === 'categories'
+    ? 'Crie e edite as categorias que agrupam os itens. Cada tipo de lista tem as suas.'
     : view === 'brands'
       ? 'Gerencie as marcas preferidas e alternativas dos produtos. Escolher uma marca continua opcional.'
-      : 'Defina os produtos que você compra todo mês. Use este modelo para começar uma nova compra, sem precisar anotar tudo de novo.'
+      : 'Guarde listas que se repetem e comece a próxima sem anotar tudo de novo.'
 
   return (
     <div aria-busy="true" className="space-y-6">
       <div>
-        {view === 'list' ? (
+        {detail ? (
           <div aria-hidden="true" className="h-9 w-2/3 max-w-sm rounded bg-slate-200 motion-safe:animate-pulse" />
         ) : <h1 className="page-title">{title}</h1>}
         <p className="page-description">
-          {view === 'list' ? 'Planeje com calma. Leve só o que precisa.' : description}
+          {detail ? 'Planeje com calma.' : description}
         </p>
       </div>
       <div aria-hidden="true" className="space-y-6 motion-safe:animate-pulse">

@@ -8,6 +8,7 @@ import { ListCategoryFilter } from '../components/ListCategoryFilter'
 import { filterListsByCategory } from '../services/listCategories'
 import { budgetEstimate } from '../services/purchaseQuantity'
 import { listStatus, type ListAction } from '../services/listLifecycle'
+import { listTypeInfo } from '../services/listTypes'
 import type { ShoppingList } from '../types/shopping'
 
 interface DashboardScreenProps {
@@ -38,6 +39,8 @@ export function DashboardScreen({
   const [category, setCategory] = useState('')
   const activeLists = allLists.filter((list) => listStatus(list) === 'active')
   const lists = filterListsByCategory(activeLists, category)
+  // Checklists não têm preço: sem nenhuma lista de compras, os valores não se aplicam.
+  const showAmounts = !lists.length || lists.some((list) => listTypeInfo(list.type).hasPrices)
   const items = lists.flatMap((list) => list.items)
   const purchased = items.filter((item) => item.purchased).length
   const pending = items.length - purchased
@@ -55,8 +58,8 @@ export function DashboardScreen({
       <MobileAddButton label="Criar lista" onClick={onCreateList} />
       <div className="page-heading">
         <div className="min-w-0">
-          <h1 className="page-title">Suas compras, em ordem.</h1>
-          <p className="page-description">Uma visão geral para planejar melhor o próximo mercado.</p>
+          <h1 className="page-title">Suas listas, em ordem.</h1>
+          <p className="page-description">Uma visão geral do mercado e de tudo o que você precisa organizar.</p>
         </div>
         <button className="primary-button hidden sm:inline-flex" onClick={onCreateList}>
           <Icon name="plus" />
@@ -66,23 +69,23 @@ export function DashboardScreen({
       <div aria-busy={initialLoading}>
         {initialLoading ? <DashboardSkeleton /> : <div className="space-y-6 sm:space-y-8">
           <ListCategoryFilter lists={activeLists} value={category} onChange={setCategory} />
-          <section aria-label="Resumo de todas as compras" className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
+          <section aria-label="Resumo das listas em andamento" className={`grid gap-4 md:grid-cols-2 ${showAmounts ? '2xl:grid-cols-4' : ''}`}>
             <SummaryCard
               label="Listas em andamento"
               value={String(lists.length).padStart(1, '0')}
-              detail={category ? `da categoria ${category}` : 'listas abertas para continuar comprando'}
+              detail={category ? `da categoria ${category}` : 'listas abertas para continuar'}
               variant="items"
             />
             <SummaryCard
-              label="Produtos pendentes"
+              label="Itens pendentes"
               value={String(pending).padStart(1, '0')}
-              detail={`${purchased} comprados de ${items.length} produtos`}
+              detail={`${purchased} de ${items.length} concluídos`}
               variant="purchased"
             />
-            <SummaryCard
+            {showAmounts && <><SummaryCard
               label="Total estimado"
               value={currency.format(total)}
-              detail="soma das listas em andamento"
+              detail="soma das listas com preços"
               variant="total"
             />
             <SummaryCard
@@ -90,7 +93,7 @@ export function DashboardScreen({
               value={currency.format(overBudgetTotal)}
               detail="soma dos excedentes das listas com orçamento definido"
               variant="overBudget"
-            />
+            /></>}
           </section>
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_288px]">
             <section
@@ -100,7 +103,7 @@ export function DashboardScreen({
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 id="dashboard-lists-title" className="text-xl font-bold">Suas listas</h2>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">Escolha uma lista em andamento para continuar suas compras.</p>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">Escolha uma lista em andamento para continuar.</p>
                 </div>
                 <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
                   {lists.length} {lists.length === 1 ? 'lista' : 'listas'}
@@ -110,7 +113,7 @@ export function DashboardScreen({
                 <div className="surface-panel px-5 py-12 text-center">
                   <Icon name="basket" className="mx-auto mb-4 size-10 text-brand-700" />
                   <h3 className="font-semibold">{category ? 'Nenhuma lista nesta categoria' : 'Comece seu planejamento'}</h3>
-                  <p className="mt-2 text-sm text-slate-600">{category ? 'Limpe o filtro para ver as outras listas em andamento.' : 'Crie uma lista para organizar sua próxima compra.'}</p>
+                  <p className="mt-2 text-sm text-slate-600">{category ? 'Limpe o filtro para ver as outras listas em andamento.' : 'Crie uma lista de mercado, de compras ou um checklist.'}</p>
                   <button className="primary-button mt-5" onClick={() => category ? setCategory('') : onCreateList()}>
                     <Icon name={category ? 'close' : 'plus'} /> {category ? 'Limpar filtro' : 'Criar lista'}
                   </button>
@@ -124,21 +127,20 @@ export function DashboardScreen({
                 className="sm:grid-cols-2 2xl:grid-cols-3"
               />}
             </section>
-            <aside className="grid gap-4 sm:grid-cols-2 xl:sticky xl:top-6 xl:grid-cols-1" aria-label="Planejamento mensal">
+            <aside className="grid gap-4 sm:grid-cols-2 xl:sticky xl:top-6 xl:grid-cols-1" aria-label="Planejamento">
               <section className="rounded-2xl bg-navigation p-6 text-white">
                 <span className="inline-flex rounded-xl bg-white/10 p-3 text-accent">
                   <Icon name="list" />
                 </span>
                 <h2 className="mt-4 text-lg font-bold">Sua rotina, já planejada.</h2>
                 <p className="mt-3 text-sm leading-6 text-slate-300">
-                  Guarde os produtos que sempre fazem parte da sua rotina e use o modelo na próxima
-                  compra.
+                  Guarde em modelos as listas que se repetem, como a compra do mês ou a mala de viagem.
                 </p>
                 <p className="mt-4 text-xs font-medium text-slate-300">
-                  {templateCount} produtos na lista padrão mensal
+                  {templateCount} {templateCount === 1 ? 'modelo salvo' : 'modelos salvos'}
                 </p>
                 <button className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-navigation hover:bg-amber-300 focus-visible:outline-accent" onClick={onOpenTemplate}>
-                  Organizar lista padrão
+                  Ver modelos
                   <Icon name="arrow" className="size-4" />
                 </button>
               </section>
